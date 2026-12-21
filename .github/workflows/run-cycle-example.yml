@@ -1,0 +1,22 @@
+# Example of the unattended run: load data, check every limit, write the Slack messages.
+# In production the daily schedule below would be switched on and the data would come
+# from Snowflake. Here it only runs when started by hand, on the fictional sample data.
+name: Run cycle (example)
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 13 * * 1-5"
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m engine.cycle --app corgi --explain template --out out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cycle-output
+          path: out/

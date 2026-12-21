@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["corgi: needs the Corgi sample app"]
+filterwarnings = ["ignore::DeprecationWarning"]

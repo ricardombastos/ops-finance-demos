@@ -1,0 +1,15 @@
+title: "Built for Corgi: portfolio monitor and new-line evaluation"
+portfolio_title: "Multi-carrier insurance portfolio and new-line monitor"
+subtitle: "A working sample of the Strategic Projects Associate role. All data is fictional."
+as_of: 2026-12-14
+channel: "#strategic-projects-weekly"
+bot_name: "Portfolio monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Strategic Projects Associate role."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+tables:
+  entities: [entity_id, name, kind, capital_usd, max_premium_to_capital]
+  policies: [month, entity_id, vertical, line, channel, stage, region, policies_bound, written_premium, earned_premium, ceded_premium]
+  quotes: [month, vertical, channel, stage, quotes, binds]
+  claims: [accident_month, calendar_month, dev_months, entity_id, vertical, line, region, claim_count, paid, incurred, ceded_incurred]

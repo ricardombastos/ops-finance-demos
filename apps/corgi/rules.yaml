@@ -1,0 +1,66 @@
+# Limits are fictional planning limits for this demo, not Corgi's.
+rules:
+  - id: loss_ratio_limit
+    label: "Net loss ratio (3 months)"
+    metric: loss_ratio_by_line
+    unit: pct
+    op: ">"
+    threshold: 0.65
+    thresholds:
+      "Tech E&O": 0.62
+      "D&O": 0.60
+      "Trucking auto liability": 0.72
+      "Commercial property": 0.70
+    forecast_horizon_days: 120
+    severity: high
+    owner: "@underwriting-lead"
+    action: "Review rate adequacy and appetite on new business for this line"
+    entity_label: "Line"
+
+  - id: trucking_frequency
+    label: "Trucking claims per 100 units (annualized)"
+    metric: claim_frequency_by_region
+    unit: rate
+    op: ">"
+    threshold: 22.0
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@transportation-ops"
+    action: "Check telematics scores and new-fleet mix in this region"
+    entity_label: "Region"
+
+  - id: broker_share
+    label: "Broker share of written premium"
+    metric: broker_share_small_business
+    unit: pct
+    op: ">"
+    threshold: 0.50
+    forecast_horizon_days: 120
+    severity: medium
+    owner: "@head-of-distribution"
+    action: "Compare commission cost and loss ratio by channel before the mix tips"
+    entity_label: "Vertical"
+
+  - id: quote_to_bind
+    label: "Quote-to-bind rate"
+    metric: quote_to_bind_by_channel
+    unit: pct
+    op: "<"
+    threshold: 0.18
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@growth-lead"
+    action: "Review price position and time to quote in this channel"
+    entity_label: "Channel"
+
+  - id: premium_to_capital
+    label: "Net written premium to capital"
+    metric: premium_to_capital
+    unit: ratio
+    op: ">"
+    threshold: 2.5
+    forecast_horizon_days: 180
+    severity: high
+    owner: "@finance-lead"
+    action: "Plan a capital contribution or raise the ceded share before growth is capped"
+    entity_label: "Carrier"

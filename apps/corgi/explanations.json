@@ -1,0 +1,14 @@
+{
+  "trucking_frequency:Central:now:34d615099c": {
+    "text": "Central trucking claim frequency is 24.8, past the 22.0 limit.\nIt has risen in each of the last 6 months, from 18.4 in June."
+  },
+  "broker_share:Small business:forecast:023b123d9d": {
+    "text": "Brokers now bring in 47.3% of small business premium, up from 36.3% in August.\nAt this rate the share reaches the 50.0% limit around Dec 20."
+  },
+  "loss_ratio_limit:Cyber:forecast:cac2c54400": {
+    "text": "Cyber's net loss ratio is 60.1%, still under its 65.0% limit, but it has climbed every month since June, when it was 51.3%.\nAt this rate it reaches the limit around Feb 27."
+  },
+  "premium_to_capital:Admitted carrier:forecast:c79f3a2a47": {
+    "text": "The admitted carrier is growing faster than its capital: premium to capital is 1.05x, up from 0.13x in August.\nAt this rate it reaches the 2.50x limit around Apr 29."
+  }
+}

@@ -1,0 +1,95 @@
+intro: >-
+  What I read about how Corgi is set up, and how each point shaped this demo. Facts are from public
+  pages and carry their source. Inferences are my own reasoning and are marked as such.
+closing: >-
+  Every number in this app is fictional. Nothing here is Corgi data, and nothing here is a view on
+  Corgi's actual results.
+groups:
+  - title: Structure
+    items:
+      - driver: Several carriers, each with its own capital
+        kind: fact
+        text: >-
+          The original underwriting entity is a risk retention group. An admitted small-commercial
+          carrier launched in August 2026, and a surplus-lines carrier is live.
+        source: Corgi disclaimers page; Insurance Business
+        url: https://www.corgi.insure/disclaimers
+        date: read 2026-12-20
+        used_for: Premium to capital is tracked per carrier, not for the group as a whole.
+      - driver: A risk retention group can only write liability
+        kind: inference
+        text: >-
+          Property, auto physical damage and other first-party lines need the admitted or surplus-lines
+          carrier. So a new line is also a choice of which balance sheet carries it.
+        source: My reading of the Liability Risk Retention Act structure
+        used_for: The new-line evaluation names a carrier and sizes the capital that carrier would need.
+      - driver: An in-group captive reinsures the startup book
+        kind: fact
+        text: The risk retention group is reported to be reinsured by a captive inside the same group.
+        source: Insurance Business
+        url: https://www.insurancebusinessmag.com/us/news/breaking-news/does-corgis-new-hire-show-that-even-startup-disrupters-need-brokers-wholesale-distribution-595166.aspx
+        date: 2026-10-27
+        used_for: Loss ratios are shown net of the ceded share, and the claims screen shows them gross.
+      - driver: Claims are handled in-house
+        kind: fact
+        text: An affiliated claims operation also serves outside carriers, MGAs and captives.
+        source: Corgi claims page
+        url: https://corgi.com/claims
+        date: read 2026-12-20
+        used_for: Claims data sits in the same model as premium, so frequency flags can fire early.
+  - title: Products and pricing
+    items:
+      - driver: Startup packages are priced by funding stage
+        kind: fact
+        text: >-
+          Published guidance: about $2,000 to $4,000 a year at seed, $10,000 to $25,000 at Series A, and
+          $30,000 to $100,000 or more at growth stage.
+        source: Corgi blog, startup insurance cost by stage
+        url: https://corgi.com/blog/startup-insurance-cost-by-stage
+        date: 2026-03-18
+        used_for: The sample startup book uses these bands, and a test checks that it stays inside them.
+      - driver: New verticals arrived fast in 2026
+        kind: fact
+        text: >-
+          Trucking, property, sports and small business were added in about a year, with products filed
+          for restaurants, retail, salons and similar businesses.
+        source: Insurance Business
+        url: https://www.insurancebusinessmag.com/us/news/breaking-news/corgi-built-its-name-insuring-ai-startups--its-new-carrier-targets-dry-cleaners-salons-and-more-587646.aspx
+        date: 2026-08-27
+        used_for: The first new-line preset is restaurants on the admitted carrier in one new state.
+      - driver: Young lines have little claims history
+        kind: inference
+        text: >-
+          A line that is a few months old looks profitable mostly because its claims have not been
+          reported yet. Reading it at face value would overstate results.
+        source: General insurance practice
+        used_for: Lines under 12 months old are left out of loss ratio flags, and the claims screen projects each quarter to its final value.
+  - title: Distribution
+    items:
+      - driver: Direct first, then partners and brokers
+        kind: fact
+        text: >-
+          Corgi began by selling direct online. It now also sells through a partner program and through
+          brokers, wholesalers and MGAs, and hired a head of distribution in October 2026.
+        source: Insurance Business; Corgi partnerships page
+        url: https://www.corgi.insure/partnerships
+        date: read 2026-12-20
+        used_for: Broker share of new premium has its own limit and a forward-looking flag.
+      - driver: Channel mix changes the economics
+        kind: inference
+        text: >-
+          Broker business usually costs commission and converts differently from direct. A quiet shift
+          in mix can move margin before anyone decides it should.
+        source: My reasoning from the distribution change
+        used_for: Growth and mix shows share and quote-to-bind by channel side by side.
+  - title: The role
+    items:
+      - driver: Strategic Projects Associate
+        kind: fact
+        text: >-
+          The posting describes working across teams on high-priority projects, with analysis and
+          clear written recommendations.
+        source: Y Combinator job posting
+        url: https://www.ycombinator.com/companies/corgi/jobs/wdBTpwK-strategic-projects-associate
+        date: read 2026-12-20
+        used_for: Every screen ends in a decision someone can take, and the new-line screen drafts the memo.
