@@ -141,7 +141,7 @@ def run_app(app: str, pages: list[PageDef]) -> None:
         result = run_cycle(app, source=source, overrides=overrides)
     ctx = Ctx(app, cfg, source, rules, overrides, result)
     moved = f"{len(overrides)} limit{'s' if len(overrides) != 1 else ''} moved" if overrides else ""
-    strip.markdown(ui.strip_html(cfg.display_title, [
+    strip.markdown(ui.strip_html(cfg.display_title.split(":")[0], [
         f"As of {cfg.as_of:%b} {cfg.as_of.day}, {cfg.as_of.year}", f"{result.source_name}, fictional", moved,
     ]), unsafe_allow_html=True)
 

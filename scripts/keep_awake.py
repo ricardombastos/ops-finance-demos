@@ -11,6 +11,19 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
 
+def _app_is_up(page, seconds: int = 120) -> bool:
+    """A hosted app is drawn inside a frame, so look in every frame, not only the top page."""
+    for _ in range(seconds // 2):
+        for frame in page.frames:
+            try:
+                if frame.query_selector('[data-testid="stApp"]'):
+                    return True
+            except Exception:  # a frame that is still navigating
+                continue
+        page.wait_for_timeout(2_000)
+    return False
+
+
 def main() -> int:
     urls = [url.strip() for url in os.environ.get("APP_URLS", "").split(",") if url.strip()]
     if not urls:
@@ -26,7 +39,8 @@ def main() -> int:
                 wake = page.get_by_role("button", name="Yes, get this app back up")
                 if wake.count():
                     wake.first.click()
-                page.wait_for_selector('[data-testid="stApp"]', timeout=120_000)
+                if not _app_is_up(page):
+                    raise PlaywrightTimeout("app did not load")
                 print(f"awake: {url}")
             except PlaywrightTimeout:
                 failures += 1
