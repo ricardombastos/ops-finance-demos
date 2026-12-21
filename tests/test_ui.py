@@ -147,7 +147,7 @@ def test_a_demo_can_carry_its_company_brand_and_it_stays_readable():
         assert light["accent"] == "#ff5c00" and light["page"] == "#fffaf7"
         assert set(light) == set(ui.PALETTES["light"])
         css = ui.variables_css("light")
-        assert "--fd-radius: 14px;" in css and "--fd-button: #ff5c00;" in css
+        assert "--fd-button: #ff5c00;" in css
 
         def luminance(color):
             channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -163,3 +163,21 @@ def test_a_demo_can_carry_its_company_brand_and_it_stays_readable():
         ui.set_brand(None)
     assert ui.palette("light")["page"] == "#ffffff"
     assert "--fd-radius: 8px;" in ui.variables_css("dark")
+
+
+def test_both_palettes_ship_in_the_stylesheet_so_they_switch_with_the_browser():
+    css = ui.variables_css()
+    assert "@media (prefers-color-scheme: light)" in css
+    assert "--fd-page: #0a0a0a;" in css and "--fd-page: #ffffff;" in css
+    assert css.index("--fd-page: #0a0a0a;") < css.index("@media")
+
+
+def test_no_pill_shapes():
+    assert "999px" not in ui.CSS
+    from engine.config import load_app
+
+    assert int(str(load_app("corgi").brand.get("radius", "8px")).replace("px", "")) <= 8
+
+
+def test_flag_rows_stack_by_their_own_width_not_the_window():
+    assert "container-type: inline-size" in ui.CSS and "@container" in ui.CSS

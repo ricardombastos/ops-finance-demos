@@ -124,7 +124,7 @@ CSS = """
   .fd-legend { color: var(--fd-faint); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
   /* Flags: rows, not cards. */
-  .fd-rows { border-top: 1px solid var(--fd-line); margin-top: 16px; }
+  .fd-rows { border-top: 1px solid var(--fd-line); margin-top: 16px; container-type: inline-size; }
   .fd-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 168px 124px; gap: 16px; align-items: center;
     padding: 14px 0; border-bottom: 1px solid var(--fd-line); transition: background-color 120ms ease; }
   .fd-row:hover { background: var(--fd-wash); }
@@ -187,8 +187,7 @@ CSS = """
   .fd-side-sub { color: var(--fd-faint); font-size: 12px; line-height: 1.45; margin-top: 2px; }
 
   /* Run badge and key tiles. */
-  .fd-badge { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 999px;
-    border: 1px solid var(--fd-border); font-size: 12px; color: var(--fd-muted); white-space: nowrap; }
+  .fd-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-muted); }
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 8px 0 4px; }
@@ -208,12 +207,26 @@ CSS = """
   .fd-log-step { color: var(--fd-muted); }
   .fd-log-text { color: var(--fd-soft); }
 
-  @media (max-width: 720px) {
-    .block-container { padding-left: 1rem; padding-right: 1rem; }
-    .fd-headline { font-size: 24px; }
+  @container (max-width: 640px) {
     .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
     .fd-row .fd-state { grid-column: 1 / -1; }
     .fd-row .fd-spark { display: none; }
+  }
+  /* Streamlit's own parts take the same colors, so nothing can disagree with the page. */
+  [data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p { color: var(--fd-soft) !important; }
+  [data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--fd-hover) !important; }
+  [data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--fd-text) !important; }
+  [data-testid="stPopoverBody"], div[data-baseweb="popover"] > div { background: var(--fd-tile) !important;
+    color: var(--fd-text) !important; border: 1px solid var(--fd-border); border-radius: 8px; }
+  .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--fd-text); }
+  [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg, [data-testid="stExpandSidebarButton"] svg { color: var(--fd-muted); fill: var(--fd-muted); }
+  [data-testid="stSlider"] [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] { color: var(--fd-text) !important; }
+  [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary p { color: var(--fd-muted) !important; }
+  [data-testid="stCode"] pre, .stCode pre { background: var(--fd-tile) !important; border: 1px solid var(--fd-line); }
+
+  @media (max-width: 720px) {
+    .block-container { padding-left: 1rem; padding-right: 1rem; }
+    .fd-headline { font-size: 24px; }
     .fd-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fd-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   }
@@ -224,13 +237,21 @@ CSS = """
 """
 
 
+def _declarations(kind: str) -> str:
+    return " ".join(f"--fd-{name}: {value};" for name, value in palette(kind).items())
+
+
 def variables_css(kind: str | None = None) -> str:
-    values = {f"--fd-{name}": value for name, value in palette(kind).items()}
+    """Color variables. With no mode given, both ship and the browser picks, so the page switches
+    at the same moment as Streamlit's own parts."""
     heading = _BRAND.get("heading_font") or "Instrument Sans"
-    values["--fd-heading"] = f"'{heading}', Geist, sans-serif"
-    values["--fd-heading-weight"] = str(_BRAND.get("heading_weight") or 600)
-    values["--fd-radius"] = str(_BRAND.get("radius") or "8px")
-    return "<style>:root {" + " ".join(f"{name}: {value};" for name, value in values.items()) + "}</style>"
+    shared = (f"--fd-heading: '{heading}', Geist, sans-serif; "
+              f"--fd-heading-weight: {_BRAND.get('heading_weight') or 600}; "
+              f"--fd-radius: {_BRAND.get('radius') or '8px'};")
+    if kind:
+        return f"<style>:root {{{_declarations(kind)} {shared}}}</style>"
+    return (f"<style>:root {{{_declarations('dark')} {shared}}} "
+            f"@media (prefers-color-scheme: light) {{:root {{{_declarations('light')}}}}}</style>")
 
 
 def apply_theme() -> None:
@@ -324,11 +345,11 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
 
     step = history_width / max(len(values) - 1, 1)
     points = [(round(2 + index * step, 1), y(value)) for index, value in enumerate(values)]
-    color = {"now": COLORS["brick"], "forecast": COLORS["accent"]}.get(kind, COLORS["muted"])
+    color = {"now": "var(--fd-brick)", "forecast": "var(--fd-accent)"}.get(kind, "var(--fd-muted)")
     parts = [
         f'<svg class="fd-spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="{escape(label)}">',
-        f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="{COLORS["baseline"]}" '
+        f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="var(--fd-baseline)" '
         'stroke-width="1" stroke-dasharray="3 3"/>',
         f'<polyline fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
         f'points="{" ".join(f"{px},{py}" for px, py in points)}"/>',
