@@ -726,7 +726,7 @@ def month_ticks(fig: go.Figure, days, extra=None) -> go.Figure:
     if extra is not None:
         stamp = pd.Timestamp(extra)
         picked, text = picked + [stamp], text + [f"{stamp:%b} {stamp.day}"]
-    fig.update_xaxes(tickmode="array", tickvals=picked, ticktext=text)
+    fig.update_xaxes(tickmode="array", tickvals=picked, ticktext=text, ticklabeloverflow="allow")
     return fig
 
 
