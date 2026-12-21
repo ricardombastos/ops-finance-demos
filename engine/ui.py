@@ -171,6 +171,10 @@ CSS = """
   .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stPopover"] button:hover {
     background: var(--fd-hover); border-color: var(--fd-border-strong); color: var(--fd-text); }
   .stButton > button[kind="primary"] { background: var(--fd-button); color: var(--fd-on-button); border-color: var(--fd-button); }
+  .stButton > button[kind="primary"] p, .stButton > button[kind="primary"] [data-testid="stIconMaterial"] {
+    color: var(--fd-on-button) !important; }
+  [data-testid="stPlotlyChart"] { background: var(--fd-tile); border: 1px solid var(--fd-border);
+    border-radius: var(--fd-card-radius); box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 0; overflow: hidden; }
   .stButton > button[kind="primary"]:hover { background: var(--fd-button); color: var(--fd-on-button); opacity: .9; }
   [data-testid="stExpander"] details { border: 0; border-bottom: 1px solid var(--fd-line); border-radius: 0; }
   [data-testid="stExpander"] summary { padding-left: 0; font-size: 13px; color: var(--fd-muted); }
@@ -192,7 +196,7 @@ CSS = """
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-card); border: 1px solid var(--fd-line); border-radius: var(--fd-card-radius);
+  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: 0 2px 12px rgba(32,32,39,.04); border-radius: var(--fd-card-radius);
     padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
   .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
   .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
@@ -280,7 +284,7 @@ CSS = """
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-card); border: 1px solid var(--fd-line); border-radius: var(--fd-card-radius);
+  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: 0 2px 12px rgba(32,32,39,.04); border-radius: var(--fd-card-radius);
     padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
   .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
   .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
@@ -536,8 +540,8 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
     parts = [
         f'<svg class="fd-spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="{escape(label)}">',
-        f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="var(--fd-baseline)" '
-        'stroke-width="1" stroke-dasharray="3 3"/>',
+        f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="var(--fd-brick)" stroke-opacity="0.45" '
+        'stroke-width="1"/>',
         f'<polyline fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
         f'points="{" ".join(f"{px},{py}" for px, py in points)}"/>',
     ]
@@ -696,9 +700,9 @@ def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | No
     many = len([trace for trace in fig.data if trace.showlegend is not False]) > 1
     fig.update_layout(
         title={"text": title, "font": {"size": 13, "color": COLORS["muted"], "family": FONT}, "x": 0, "xanchor": "left",
-               "y": 1, "yref": "container", "yanchor": "top", "pad": {"t": 4, "l": 0}},
+               "y": 1, "yref": "container", "yanchor": "top", "pad": {"t": 8, "l": 16}},
         height=height,
-        margin={"l": 0, "r": 8, "t": (30 if title else 8) + (24 if many else 0), "b": 48},
+        margin={"l": 16, "r": 28, "t": (34 if title else 12) + (24 if many else 0), "b": 52},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font={"color": COLORS["muted"], "size": 12, "family": FONT},
@@ -720,12 +724,12 @@ def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | No
     return fig
 
 
-def month_ticks(fig: go.Figure, days, extra=None) -> go.Figure:
+def month_ticks(fig: go.Figure, days, extra=None, most: int = 6) -> go.Figure:
     """Ticks on the data points themselves, named for the month each one measures (data is month-end, so a
     default date axis would label August's point "Sep"). The year shows on the first tick and whenever it changes.
     `extra` adds one dated tick, for where a projection lands."""
     days = sorted({pd.Timestamp(day) for day in days})
-    stride = max(1, -(-len(days) // 6))
+    stride = max(1, -(-len(days) // most))
     picked = days[::-1][::stride][::-1]
     text = [f"{day:%b %Y}" if index == 0 or day.year != picked[index - 1].year else f"{day:%b}"
             for index, day in enumerate(picked)]
@@ -736,10 +740,45 @@ def month_ticks(fig: go.Figure, days, extra=None) -> go.Figure:
     return fig
 
 
-def limit_line(fig: go.Figure, value: float, label: str) -> go.Figure:
-    """A limit or target: dashed, in the secondary text color, named and numbered at its left end."""
-    fig.add_hline(y=value, line={"color": COLORS["muted"], "width": 1.5, "dash": "dash"})
-    fig.add_annotation(text=label, xref="paper", x=0, y=value, xanchor="left", yanchor="bottom", yshift=2,
+def tint(color: str, alpha: float) -> str:
+    """A hex color as rgba, for soft fills."""
+    red, green, blue = (int(color.lstrip("#")[index:index + 2], 16) for index in (0, 2, 4))
+    return f"rgba({red},{green},{blue},{alpha})"
+
+
+def _extent(fig: go.Figure, value: float) -> tuple[float, float]:
+    """Lowest and highest y the figure draws, with the limit included. Stacked bars count as their totals."""
+    lows, highs, stacks = [value], [value], {}
+    stacked = fig.layout.barmode == "stack"
+    for trace in fig.data:
+        ys = [float(y) for y in (trace.y if trace.y is not None else []) if y is not None]
+        if not ys:
+            continue
+        if trace.type == "bar" and stacked:
+            for x, y in zip(trace.x, ys):
+                stacks[x] = stacks.get(x, 0.0) + y
+        else:
+            lows.append(min(ys)), highs.append(max(ys))
+    if stacks:
+        lows.append(min(stacks.values())), highs.append(max(stacks.values()))
+    return min(lows), max(highs)
+
+
+def limit_line(fig: go.Figure, value: float, label: str, breach: str = "above") -> go.Figure:
+    """A ceiling or floor, shown as the zone it guards: a soft shaded band on the far side of the limit with a
+    thin solid edge, named and numbered inside the band. `breach` says which side is out of bounds."""
+    low, high = _extent(fig, value)
+    pad = (high - low or abs(high) or 1.0) * 0.15
+    bars = any(trace.type == "bar" for trace in fig.data)
+    low, high = (0 if bars and low >= 0 else low - pad), high + pad
+    fig.update_yaxes(range=[low, high])  # fixed, so the zone fills to the plot edge without stretching the axis
+    far = high if breach == "above" else low
+    fig.add_shape(type="rect", xref="paper", x0=0, x1=1, yref="y", y0=value, y1=far, layer="below",
+                  fillcolor=tint(COLORS["brick"], 0.08), line={"width": 0})
+    fig.add_shape(type="line", xref="paper", x0=0, x1=1, yref="y", y0=value, y1=value, layer="below",
+                  line={"color": tint(COLORS["brick"], 0.55), "width": 1})
+    fig.add_annotation(text=label, xref="paper", x=0, y=value, xanchor="left", xshift=6,
+                       yanchor="bottom" if breach == "above" else "top", yshift=3 if breach == "above" else -3,
                        showarrow=False, font={"size": 11, "color": COLORS["muted"], "family": FONT})
     return fig
 

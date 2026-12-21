@@ -59,8 +59,8 @@ def book(ctx: Ctx) -> None:
         x=current["value"], y=current["entity"], orientation="h", name="Loss ratio",
         marker={"color": [ui.COLORS["ahead"] if line in flagged else ui.COLORS["baseline"]
                           for line in current["entity"]]},
-        text=[fmt(value, "pct") for value in current["value"]], textposition="outside",
-        textfont={"color": ui.COLORS["text"], "size": 12}, cliponaxis=False,
+        text=[fmt(value, "pct") for value in current["value"]], textposition="inside", insidetextanchor="end",
+        textfont={"color": "#191918", "size": 12}, cliponaxis=False,
         hovertemplate="%{y}: %{x:.1%}<extra></extra>",
     ))
     bars.add_trace(go.Scatter(
@@ -69,7 +69,7 @@ def book(ctx: Ctx) -> None:
         hovertemplate="Limit %{x:.0%}<extra></extra>",
     ))
     ui.style_fig(bars, height=320)
-    bars.update_layout(hovermode="closest", showlegend=False, annotations=[], margin={"t": 8, "r": 40, "b": 8})
+    bars.update_layout(hovermode="closest", showlegend=False, annotations=[], margin={"t": 12, "r": 48, "b": 12})
     bars.update_xaxes(tickformat=".0%", showgrid=False, showticklabels=False, showline=False, range=[0, 0.85])
     bars.update_yaxes(showgrid=False, tickfont={"color": ui.COLORS["text"]})
     ui.show_fig(bars, key="overview-lines")
@@ -103,7 +103,7 @@ def growth(ctx: Ctx) -> None:
             ui.style_fig(line, height=120, unit="usd")
             line.update_xaxes(showticklabels=False)
             line.update_yaxes(showticklabels=False, showgrid=False)
-            line.update_layout(annotations=[], margin={"t": 4, "b": 28})
+            line.update_layout(annotations=[], margin={"t": 8, "b": 12, "l": 12, "r": 12})
             ui.show_fig(line, key=f"growth-{vertical}")
 
     ui.section("Channels")
@@ -119,12 +119,17 @@ def growth(ctx: Ctx) -> None:
         direct = share.drop(columns=[c for c in ("Broker",) if c in share]).sum(axis=1)
         fig.add_trace(go.Scatter(x=share.index, y=direct, name="Direct and partner", mode="lines", showlegend=False,
                                  line={"color": ui.COLORS["baseline"], "width": 2}))
-        ui.end_label(fig, share.index[0], float(direct.iloc[0]), "Direct and partner", quiet=True)
+        climbing = direct.iloc[-1] > direct.iloc[0]
+        spot = -1 if climbing else 0
+        ui.end_label(fig, share.index[spot], float(direct.iloc[spot]), "Direct and partner", quiet=not climbing)
         if "Broker" in share:
             fig.add_trace(go.Scatter(x=share.index, y=share["Broker"], name="Broker", mode="lines", showlegend=False,
                                      line={"color": ui.COLORS["data"], "width": 2}))
-            ui.end_label(fig, share.index[0], float(share["Broker"].iloc[0]), "Broker", quiet=True)
-        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Share of written premium", unit="pct"), share.index), key="growth-mix")
+            # Name the line where it runs away from the label: at its end when rising, at its start when falling.
+            rising = share["Broker"].iloc[-1] > share["Broker"].iloc[0]
+            spot = -1 if rising else 0
+            ui.end_label(fig, share.index[spot], float(share["Broker"].iloc[spot]), "Broker", quiet=not rising)
+        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Share of written premium", unit="pct"), share.index, most=4), key="growth-mix")
     with right:
         funnel = _query(ctx, "quote_to_bind_by_channel")
         fig = go.Figure()
@@ -134,8 +139,8 @@ def growth(ctx: Ctx) -> None:
                                      showlegend=False, line={"color": color, "width": 2}))
             ui.end_label(fig, series["period"].iloc[0], float(series["value"].iloc[0]), channel, quiet=True)
         floor = _limit(ctx, "quote_to_bind", "")
-        ui.limit_line(fig, floor, f"Floor {fmt(floor, 'pct')}")
-        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), funnel["period"]),
+        ui.limit_line(fig, floor, f"Floor {fmt(floor, 'pct')}", breach="below")
+        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), funnel["period"], most=4),
                     key="growth-funnel")
 
 
@@ -219,7 +224,7 @@ def claims(ctx: Ctx) -> None:
     fig.add_trace(go.Bar(x=summary.index, y=summary["Loss ratio so far"], name="Reported so far",
                          marker={"color": ui.COLORS["baseline"], "line": gap}))
     fig.add_trace(go.Bar(x=summary.index, y=summary["Projected loss ratio"] - summary["Loss ratio so far"],
-                         name="Still to come", marker={"color": ui.COLORS["hover"], "line": gap}))
+                         name="Still to come", marker={"color": ui.tint(ui.COLORS["accent"], 0.2), "line": gap}))
     fig.update_layout(barmode="stack", bargap=0.55)
     limit = _limit(ctx, "loss_ratio_limit", line)
     ui.limit_line(fig, limit, f"Limit {fmt(limit, 'pct')}")
@@ -298,14 +303,14 @@ def newline(ctx: Ctx) -> None:
         monthly = result.monthly
         fig = go.Figure(go.Scatter(x=monthly["month"], y=monthly["cumulative_result"], mode="lines",
                                    name="Cumulative result", line={"color": ui.COLORS["data"], "width": 2}))
-        ui.limit_line(fig, 0, "Break-even")
+        ui.limit_line(fig, 0, "Break-even", breach="below")
         if result.payback_month:
             fig.add_trace(go.Scatter(x=[result.payback_month], y=[0], mode="markers", name="Payback",
                                      marker=ui.marker(ui.COLORS["text"]), hoverinfo="skip"))
             fig.add_annotation(text=f"Month {result.payback_month}", x=result.payback_month, y=0, xanchor="right", xshift=-10, yshift=12, showarrow=False,
                                font={"size": 12, "color": ui.COLORS["text"]})
-        ui.style_fig(fig, "Cumulative underwriting result, by month since launch", height=260, unit="usd")
-        fig.update_layout(showlegend=False, margin={"t": 30})
+        ui.style_fig(fig, "Cumulative result by month", height=260, unit="usd")
+        fig.update_layout(showlegend=False, margin={"t": 36})
         fig.update_xaxes(tickformat=None)
         ui.show_fig(fig, key="newline-chart")
 

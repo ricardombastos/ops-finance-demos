@@ -194,11 +194,21 @@ def test_motion_is_quick_and_never_tied_to_scroll_position():
     assert "prefers-reduced-motion" in ui.CSS
 
 
-def test_limit_line_is_dashed_named_and_numbered():
+def test_a_limit_is_a_shaded_zone_with_a_solid_edge_and_its_name():
     import plotly.graph_objects as go
     fig = ui.limit_line(go.Figure(), 0.5, "Limit 50.0%")
-    assert fig.layout.shapes[0].line.dash == "dash" and fig.layout.shapes[0].line.width == 1.5
+    zone, edge = fig.layout.shapes
+    assert zone.type == "rect" and zone.y0 == 0.5 and zone.y1 > 0.5 and zone.fillcolor.startswith("rgba(")
+    assert edge.type == "line" and edge.line.dash in (None, "solid")
     assert fig.layout.annotations[0].text == "Limit 50.0%"
+    floor = ui.limit_line(go.Figure(), 0.18, "Floor 18.0%", breach="below")
+    assert floor.layout.shapes[0].y1 < 0.18
+    assert ui.tint("#b42318", 0.08) == "rgba(180,35,24,0.08)"
+
+
+def test_charts_sit_on_a_card_and_primary_buttons_read_clearly():
+    assert '[data-testid="stPlotlyChart"] { background: var(--fd-tile);' in ui.CSS
+    assert 'button[kind="primary"] p' in ui.CSS
 
 
 def test_one_series_has_no_legend_and_months_carry_the_year():
@@ -254,3 +264,22 @@ def test_chart_series_use_ink_not_the_brand_accent():
     finally:
         ui.set_brand({})
     assert '[aria-current="page"]' in ui.CSS
+
+
+def test_a_limit_zone_does_not_stretch_the_axis():
+    import plotly.graph_objects as go
+    fig = ui.limit_line(go.Figure(go.Scatter(x=[1, 2, 3], y=[0.2, 0.25, 0.3])), 0.5, "Limit 50.0%")
+    low, high = fig.layout.yaxis.range
+    assert low < 0.2 and 0.5 < high < 0.7
+    bars = go.Figure([go.Bar(x=["a", "b"], y=[0.4, 0.5]), go.Bar(x=["a", "b"], y=[0.2, 0.3])])
+    bars.update_layout(barmode="stack")
+    low, high = ui.limit_line(bars, 0.65, "Limit 65.0%").layout.yaxis.range
+    assert low == 0 and 0.8 < high < 1.0
+
+
+def test_month_ticks_can_be_thinned_for_narrow_charts():
+    import datetime as dt
+    import plotly.graph_objects as go
+    days = [dt.date(2025, month, 28) for month in range(1, 13)] + [dt.date(2026, month, 28) for month in range(1, 12)]
+    fig = ui.month_ticks(go.Figure(), days, most=4)
+    assert len(fig.layout.xaxis.tickvals) <= 4

@@ -120,13 +120,13 @@ def series_fig(item, rule) -> go.Figure:
     if landing:
         fig.add_trace(go.Scatter(x=[dates[-1], landing], y=[values[-1], item.limit], mode="lines", hoverinfo="skip",
                                  line={"color": color, "width": 2, "dash": "dot"}))
-    ui.limit_line(fig, item.limit, f"Limit {fmt(item.limit, rule.unit)}")
+    ui.limit_line(fig, item.limit, f"Limit {fmt(item.limit, rule.unit)}", breach="above" if rule.op == ">" else "below")
     ui.end_label(fig, dates[-1], values[-1], fmt(values[-1], rule.unit))
     ui.style_fig(fig, height=260, unit=rule.unit)
     low, high = min(values + [item.limit]), max(values + [item.limit])
     pad = (high - low or abs(high) or 1.0) * 0.15
     fig.update_yaxes(range=[low - pad, high + pad])
-    fig.update_layout(showlegend=False, hovermode="closest", margin={"r": 24})
+    fig.update_layout(showlegend=False, hovermode="closest", margin={"r": 40})
     return ui.month_ticks(fig, dates, extra=landing)
 
 
