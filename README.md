@@ -63,7 +63,7 @@ That gives a running demo with one table, one metric, one rule and one planted p
 
 | Demo | Role it samples | Status |
 | --- | --- | --- |
-| [Corgi](apps/corgi/README.md) | Strategic Projects Associate | Built, runs locally |
+| [Corgi](apps/corgi/README.md) | Strategic Projects Associate | [Live](https://portfolio-monitor-demo.streamlit.app) |
 
 ## Portfolio mode
 
