@@ -12,3 +12,5 @@ run_app("corgi", [
     page("portfolio", "Portfolio", pages.portfolio, "pie_chart"),
     page("newline", "New line", pages.newline, "add_circle"),
 ])
+
+# Build marker: change this line when only engine/ changed, so the hosted app restarts. 2026-12-21b
