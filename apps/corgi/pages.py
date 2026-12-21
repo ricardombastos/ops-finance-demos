@@ -57,7 +57,7 @@ def book(ctx: Ctx) -> None:
     ui.section("Loss ratio by line", "Tick = limit")
     bars = go.Figure(go.Bar(
         x=current["value"], y=current["entity"], orientation="h", name="Loss ratio",
-        marker={"color": [ui.COLORS["accent"] if line in flagged else ui.COLORS["baseline"]
+        marker={"color": [ui.COLORS["ahead"] if line in flagged else ui.COLORS["baseline"]
                           for line in current["entity"]]},
         text=[fmt(value, "pct") for value in current["value"]], textposition="outside",
         textfont={"color": ui.COLORS["text"], "size": 12}, cliponaxis=False,
@@ -93,15 +93,15 @@ def growth(ctx: Ctx) -> None:
     by_vertical = premium.groupby(["period", "vertical"], as_index=False)["written_premium"].sum()
     verticals = sorted(by_vertical["vertical"].unique())
 
-    ui.section("Written premium", "Latest month")
+    ui.section("Written premium", f"Latest month, trend since {by_vertical['period'].min():%b %Y}")
     for column, vertical in zip(st.columns(len(verticals)), verticals):
         series = by_vertical[by_vertical["vertical"] == vertical]
         with column:
             ui.big_figure(vertical, fmt(float(series["written_premium"].iloc[-1]), "usd"))
             line = go.Figure(go.Scatter(x=series["period"], y=series["written_premium"], mode="lines",
-                                        line={"color": ui.COLORS["accent"], "width": 1.75}, name=vertical))
+                                        line={"color": ui.COLORS["accent"], "width": 2}, name=vertical))
             ui.style_fig(line, height=120, unit="usd")
-            line.update_xaxes(nticks=3)
+            line.update_xaxes(showticklabels=False)
             line.update_yaxes(showticklabels=False, showgrid=False)
             line.update_layout(annotations=[], margin={"t": 4, "b": 28})
             ui.show_fig(line, key=f"growth-{vertical}")
@@ -118,22 +118,23 @@ def growth(ctx: Ctx) -> None:
         fig = go.Figure()
         if "Broker" in share:
             fig.add_trace(go.Scatter(x=share.index, y=share["Broker"], name="Broker", mode="lines+markers",
-                                     line={"color": ui.COLORS["accent"], "width": 1.75}))
+                                     line={"color": ui.COLORS["accent"], "width": 2}))
         direct = share.drop(columns=[c for c in ("Broker",) if c in share]).sum(axis=1)
         fig.add_trace(go.Scatter(x=share.index, y=direct, name="Direct and partner", mode="lines+markers",
-                                 line={"color": ui.COLORS["baseline"], "width": 1.75}))
-        ui.show_fig(ui.style_fig(fig, "Share of written premium", unit="pct"), key="growth-mix")
+                                 line={"color": ui.COLORS["baseline"], "width": 2}))
+        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Share of written premium", unit="pct"), share.index), key="growth-mix")
     with right:
         funnel = _query(ctx, "quote_to_bind_by_channel")
         fig = go.Figure()
         for channel, series in funnel.groupby("entity"):
             color = ui.COLORS["accent"] if channel == "Broker" else ui.COLORS["baseline"]
-            dash = "dot" if channel == "Partner" else "solid"
             fig.add_trace(go.Scatter(x=series["period"], y=series["value"], name=channel, mode="lines",
-                                     line={"color": color, "width": 1.75, "dash": dash}))
-        fig.add_hline(y=_limit(ctx, "quote_to_bind", ""),
-                      line={"color": ui.COLORS["baseline"], "width": 1, "dash": "dash"})
-        ui.show_fig(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), key="growth-funnel")
+                                     showlegend=False, line={"color": color, "width": 2}))
+            ui.end_label(fig, series["period"].iloc[0], float(series["value"].iloc[0]), channel, quiet=True)
+        floor = _limit(ctx, "quote_to_bind", "")
+        ui.limit_line(fig, floor, f"Floor {fmt(floor, 'pct')}")
+        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), funnel["period"]),
+                    key="growth-funnel")
 
 
 # ---------- Claims development ----------
@@ -215,13 +216,13 @@ def claims(ctx: Ctx) -> None:
     fig.add_trace(go.Bar(x=summary.index, y=summary["Loss ratio so far"], name="Reported so far",
                          marker={"color": ui.COLORS["baseline"]}))
     fig.add_trace(go.Scatter(x=summary.index, y=summary["Projected loss ratio"], name="Projected final",
-                             mode="lines+markers", line={"color": ui.COLORS["accent"], "width": 1.75}))
-    fig.add_hline(y=_limit(ctx, "loss_ratio_limit", line),
-                  line={"color": ui.COLORS["baseline"], "width": 1, "dash": "dash"})
+                             mode="lines+markers", line={"color": ui.COLORS["accent"], "width": 2}, marker=ui.marker(ui.COLORS["accent"])))
+    limit = _limit(ctx, "loss_ratio_limit", line)
+    ui.limit_line(fig, limit, f"Limit {fmt(limit, 'pct')}")
     ui.style_fig(fig, "Loss ratio by the quarter the loss happened", height=300, unit="pct")
     fig.update_xaxes(type="category", tickformat=None, nticks=len(summary))
     ui.show_fig(fig, key="claims-chart")
-    ui.note("Before reinsurance. Dashed line = limit.")
+    ui.note("Before reinsurance.")
 
     ui.section("By quarter")
     shown = summary.copy()
@@ -229,8 +230,9 @@ def claims(ctx: Ctx) -> None:
         shown[column] = shown[column].map(lambda v: fmt(v, "usd") if pd.notna(v) else "")
     for column in ("Loss ratio so far", "Projected loss ratio"):
         shown[column] = shown[column].map(lambda v: fmt(v, "pct") if pd.notna(v) else "")
-    ui.table(shown, modeled=["Projected final", "Projected loss ratio"], index_label="Quarter of loss")
-    ui.legend()
+    shown = shown.rename(columns={"Earned premium": "Earned", "Reported so far": "Reported", "Projected final": "Projected",
+                                  "Loss ratio so far": "Ratio so far", "Projected loss ratio": "Projected ratio"})
+    ui.table(shown, modeled=["Projected", "Projected ratio"], index_label="Quarter")
 
     with st.expander("Claims triangle (reported losses by quarters since the loss)"):
         display = triangle.copy()
@@ -290,16 +292,17 @@ def newline(ctx: Ctx) -> None:
         ])
         monthly = result.monthly
         fig = go.Figure(go.Scatter(x=monthly["month"], y=monthly["cumulative_result"], mode="lines",
-                                   name="Cumulative result", line={"color": ui.COLORS["accent"], "width": 1.75}))
-        fig.add_hline(y=0, line={"color": ui.COLORS["baseline"], "width": 1, "dash": "dash"})
+                                   name="Cumulative result", line={"color": ui.COLORS["accent"], "width": 2}))
+        ui.limit_line(fig, 0, "Break-even")
         if result.payback_month:
             fig.add_trace(go.Scatter(x=[result.payback_month], y=[0], mode="markers", name="Payback",
-                                     marker={"color": ui.COLORS["text"], "size": 7}))
+                                     marker=ui.marker(ui.COLORS["text"]), hoverinfo="skip"))
+            fig.add_annotation(text=f"Month {result.payback_month}", x=result.payback_month, y=0, xanchor="right", xshift=-10, yshift=12, showarrow=False,
+                               font={"size": 12, "color": ui.COLORS["text"]})
         ui.style_fig(fig, "Cumulative underwriting result, by month since launch", height=260, unit="usd")
         fig.update_layout(showlegend=False, margin={"t": 30})
         fig.update_xaxes(tickformat=None)
         ui.show_fig(fig, key="newline-chart")
-        ui.legend()
 
     ui.section("Memo")
     memo = draft_memo(params, result)

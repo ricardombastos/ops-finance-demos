@@ -120,7 +120,7 @@ CSS = """
   .fd-fig-sub { color: var(--fd-faint); font-size: 12px; }
 
   /* Provenance: calculated is blue ink, an assumption has a gray fill. */
-  .ink-modeled { color: var(--fd-accent-ink); }
+  .ink-modeled { color: var(--fd-text); }
   .ink-assumed { background: var(--fd-hover); border-radius: 4px; padding: 0 4px; }
   .fd-legend { color: var(--fd-faint); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
@@ -193,17 +193,102 @@ CSS = """
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
   .fd-tile { background: var(--fd-card); border: 1px solid var(--fd-line); border-radius: var(--fd-card-radius);
-    padding: 18px 20px; transition: transform 420ms cubic-bezier(.32,.72,0,1), box-shadow 420ms cubic-bezier(.32,.72,0,1); }
+    padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
   .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
-  .fd-tile-value { font-family: var(--fd-heading); font-size: 36px; font-weight: var(--fd-heading-weight);
-    letter-spacing: -.04em; line-height: 1.1; color: var(--fd-text); }
+  .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
+    letter-spacing: -.04em; line-height: 1.1; color: var(--fd-text); font-variant-numeric: normal;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fd-tile-label { display: flex; align-items: center; gap: 6px; color: var(--fd-muted); font-size: 13px; margin-top: 6px; }
   .fd-icon { flex: none; vertical-align: -3px; }
   .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
-  .fd-band { border-radius: var(--fd-card-radius); padding: 4px 24px 14px; margin-top: 12px; color: var(--fd-text); }
-  .fd-band .fd-rows { border-top: 0; margin-top: 0; }
-  .fd-band .fd-row:last-child { border-bottom: 0; }
-  .fd-band .fd-rows-foot { padding-bottom: 4px; }
+  .fd-panel { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
+    box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 4px 24px 14px; margin-top: 12px; }
+  .fd-panel .fd-rows { border-top: 0; margin-top: 0; }
+  .fd-panel .fd-row:hover { background: transparent; }
+  .fd-panel .fd-row:last-child { border-bottom: 0; }
+  .fd-panel .fd-rows-foot { padding-bottom: 4px; }
+
+  /* Sliders: label left, value right, a thick filled track and a round white handle. */
+  .fd-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    font-size: 13px; color: var(--fd-muted); margin-bottom: -10px; }
+  .fd-slider-head b { font-family: var(--fd-heading); font-size: 15px; font-weight: var(--fd-heading-weight);
+    color: var(--fd-text); letter-spacing: -.02em; }
+  .fd-slider-note { color: var(--fd-faint); margin-left: 8px; font-size: 12px; }
+  [data-testid="stSlider"] { padding-bottom: 6px; }
+  [data-testid="stSlider"] [role="group"] > div > div:first-child { height: 6px !important; border-radius: 3px;
+    background: linear-gradient(to right, var(--fd-accent) var(--fd-pct, 50%), var(--fd-hover) var(--fd-pct, 50%)) !important; }
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2) { width: 18px !important; height: 18px !important;
+    background: white !important; border: 1px solid var(--fd-border-strong); border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.10);
+    transition: transform 180ms cubic-bezier(.23,1,.32,1), box-shadow 180ms cubic-bezier(.23,1,.32,1); }
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):hover,
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):focus-within { transform: scale(1.12);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--fd-accent) 18%, transparent), 0 1px 3px rgba(0,0,0,.18); }
+  [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] { display: none !important; }
+  .fd-dot.ok { background: var(--fd-baseline); }
+  .fd-table td .fd-state { justify-content: flex-start; }
+  .fd-table td.fd-left, .fd-table th.fd-left { text-align: left; }
+  .fd-table td.fd-strong { color: var(--fd-text); font-weight: 500; }
+  .fd-table td.fd-over { color: var(--fd-brick); }
+  .fd-table td svg { vertical-align: middle; }
+  .fd-log { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 16px; padding: 10px 0;
+    border-bottom: 1px solid var(--fd-line); font-size: 13px; }
+  .fd-log-step { color: var(--fd-muted); padding-top: 1px; }
+  .fd-log-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .fd-log-text { color: var(--fd-soft); }
+
+  @container (max-width: 640px) {
+    .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .fd-row .fd-row-state { grid-column: 1 / -1; }
+    .fd-row .fd-spark { display: none; }
+  }
+  /* Streamlit's own parts take the same colors, so nothing can disagree with the page. */
+  [data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p { color: var(--fd-soft) !important; }
+  [data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--fd-hover) !important; }
+  [data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--fd-text) !important; }
+  [data-testid="stPopoverBody"], div[data-baseweb="popover"] > div { background: var(--fd-tile) !important;
+    color: var(--fd-text) !important; border: 1px solid var(--fd-border); border-radius: 8px; }
+  .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--fd-text); }
+  [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg, [data-testid="stExpandSidebarButton"] svg { color: var(--fd-muted); fill: var(--fd-muted); }
+  [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary p { color: var(--fd-muted) !important; }
+  [data-testid="stCode"] pre, .stCode pre { background: var(--fd-tile) !important; border: 1px solid var(--fd-line); }
+
+  /* Streamlit's own controls take the page's colors in both modes. */
+  [data-baseweb="select"] > div { background: var(--fd-tile) !important; border-color: var(--fd-border) !important; }
+  [data-baseweb="select"] *, [data-baseweb="menu"] li, [role="listbox"] li { color: var(--fd-text) !important; }
+  [data-baseweb="popover"] ul, [data-baseweb="menu"], [role="listbox"] { background: var(--fd-tile) !important; }
+  [data-testid="stCode"] pre, [data-testid="stCode"] code, [data-testid="stCode"] span { background: transparent !important; color: var(--fd-soft) !important; }
+  [data-testid="stCode"] { background: var(--fd-card) !important; border-radius: 8px; }
+  [data-testid="stFileUploaderDropzone"] { background: var(--fd-card) !important; color: var(--fd-text) !important; }
+  [data-testid="stButtonGroup"] button { border-color: var(--fd-border) !important; background: transparent !important; }
+  [data-testid="stButtonGroup"] button p { color: var(--fd-muted) !important; }
+  [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--fd-card) !important;
+    border-color: var(--fd-border-strong) !important; }
+  [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--fd-text) !important; font-weight: 500; }
+  [data-testid="stNavSectionHeader"] { font-size: 12px; color: var(--fd-faint); text-transform: none; letter-spacing: 0; }
+  .fd-side-brand { font-family: var(--fd-heading); font-weight: 600; font-size: 14px; color: var(--fd-text); }
+  .fd-side-sub { color: var(--fd-faint); font-size: 12px; line-height: 1.45; margin-top: 2px; }
+
+  /* Run badge and key tiles. */
+  .fd-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-muted); }
+  .fd-badge b { color: var(--fd-text); font-weight: 500; }
+  .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+  .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
+  .fd-tile { background: var(--fd-card); border: 1px solid var(--fd-line); border-radius: var(--fd-card-radius);
+    padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
+  .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
+  .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
+    letter-spacing: -.04em; line-height: 1.1; color: var(--fd-text); font-variant-numeric: normal;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fd-tile-label { display: flex; align-items: center; gap: 6px; color: var(--fd-muted); font-size: 13px; margin-top: 6px; }
+  .fd-icon { flex: none; vertical-align: -3px; }
+  .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
+  .fd-panel { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
+    box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 4px 24px 14px; margin-top: 12px; }
+  .fd-panel .fd-rows { border-top: 0; margin-top: 0; }
+  .fd-panel .fd-row:hover { background: transparent; }
+  .fd-panel .fd-row:last-child { border-bottom: 0; }
+  .fd-panel .fd-rows-foot { padding-bottom: 4px; }
 
   /* Sliders: label left, value right, a thick filled track and a round white handle. */
   .fd-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
@@ -259,8 +344,8 @@ CSS = """
   [data-testid="stFileUploaderDropzone"] { background: var(--fd-card) !important; color: var(--fd-text) !important; }
   [data-testid="stBaseButton-segmented_control"], [data-testid="stBaseButton-segmented_controlActive"] {
     border-color: var(--fd-border) !important; background: transparent !important; color: var(--fd-muted) !important; }
-  [data-testid="stBaseButton-segmented_controlActive"] { background: var(--fd-text) !important; color: var(--fd-page) !important; }
-  [data-testid="stBaseButton-segmented_controlActive"] p { color: var(--fd-page) !important; }
+  [data-testid="stBaseButton-segmented_controlActive"] { background: var(--fd-card) !important; border-color: var(--fd-border-strong) !important; }
+  [data-testid="stBaseButton-segmented_controlActive"] p { color: var(--fd-text) !important; font-weight: 500; }
   [data-testid="stBaseButton-segmented_control"] p { color: var(--fd-muted) !important; }
   [data-testid="stNavSectionHeader"], [data-testid="stSidebarNavSeparator"] { color: var(--fd-faint) !important; }
   [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { color: var(--fd-muted) !important; }
@@ -268,25 +353,7 @@ CSS = """
 
   [data-testid="stSidebar"] hr { border-color: var(--fd-line) !important; background: var(--fd-line) !important; }
 
-  /* Scroll: a thin progress line, blocks rise in as they enter, trend lines draw themselves. */
-  [data-testid="stMain"] { scroll-timeline: --fd-main block; }
-  .fd-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--fd-accent);
-    transform-origin: 0 50%; transform: scaleX(0); z-index: 999999; pointer-events: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .fd-progress { animation: fd-grow linear both; animation-timeline: --fd-main; }
-      .fd-tile, .fd-row, .fd-band, .fd-fact, .fd-log, .fd-figs, [data-testid="stPlotlyChart"] {
-        animation: fd-rise cubic-bezier(.32,.72,0,1) both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
-      .fd-table tr { animation: fd-fade linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-      .fd-spark polyline { stroke-dasharray: 1; animation: fd-draw linear both; animation-timeline: view();
-        animation-range: entry 30% cover 30%; }
-    }
-  }
-  @keyframes fd-rise { from { opacity: 0; transform: translateY(16px) scale(.985); filter: blur(4px); }
-    to { opacity: 1; transform: none; filter: none; } }
-  @keyframes fd-fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes fd-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes fd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* Motion: hover only. Nothing fades in or follows the scroll. */
 
   @media (max-width: 720px) {
     .block-container { padding-left: 1rem; padding-right: 1rem; }
@@ -316,7 +383,7 @@ def variables_css(kind: str | None = None) -> str:
 
 
 def apply_theme() -> None:
-    st.markdown(variables_css() + CSS + '<div class="fd-progress"></div>', unsafe_allow_html=True)
+    st.markdown(variables_css() + CSS, unsafe_allow_html=True)
 
 
 # ---------- icons: one set, 24 box, 1.5 stroke, drawn at 16px ----------
@@ -367,13 +434,9 @@ def slider(label: str, low, high, value, step=None, *, key: str, show=str, note:
     return chosen
 
 
-def band_html(inner: str) -> str:
-    """A dark band, like the company's own dark sections. It carries the dark palette, so what is
-    inside restyles itself."""
-    dark = palette("dark")
-    fill = dark["tile"] if mode() == "dark" else dark["page"]
-    variables = " ".join(f"--fd-{name}: {value};" for name, value in dark.items())
-    return f'<div class="fd-band" style="{variables} background: {fill};">{inner}</div>'
+def panel_html(inner: str) -> str:
+    """The block that needs attention: a raised card in the page's own colors."""
+    return f'<div class="fd-panel">{inner}</div>'
 
 
 def html(markup: str) -> None:
@@ -403,7 +466,7 @@ def note(text: str) -> None:
 
 
 def legend() -> None:
-    html('<div class="fd-legend"><span><span class="ink-modeled">Blue</span> figures are calculated, not reported.</span></div>')
+    """Kept for older pages: calculated figures no longer wear a color, so there is nothing to explain."""
 
 
 def headline(flags: list[Flag]) -> str:
@@ -469,7 +532,7 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
         f'aria-label="{escape(label)}">',
         f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="var(--fd-baseline)" '
         'stroke-width="1" stroke-dasharray="3 3"/>',
-        f'<polyline pathLength="1" fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
+        f'<polyline fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
         f'points="{" ".join(f"{px},{py}" for px, py in points)}"/>',
     ]
     last_x, last_y = points[-1]
@@ -624,7 +687,7 @@ def axis_format(unit: str) -> dict:
 
 
 def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | None = None) -> go.Figure:
-    many = len(fig.data) > 1
+    many = len([trace for trace in fig.data if trace.showlegend is not False]) > 1
     fig.update_layout(
         title={"text": title, "font": {"size": 13, "color": COLORS["muted"], "family": FONT}, "x": 0, "xanchor": "left",
                "y": 1, "yref": "container", "yanchor": "top", "pad": {"t": 4, "l": 0}},
@@ -635,20 +698,61 @@ def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | No
         font={"color": COLORS["muted"], "size": 12, "family": FONT},
         showlegend=many,
         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0, "xanchor": "left",
-                "bgcolor": "rgba(0,0,0,0)", "font": {"size": 12}},
+                "bgcolor": "rgba(0,0,0,0)", "font": {"size": 12, "color": COLORS["soft"]}},
         hovermode="x unified",
         hoverlabel={"bgcolor": COLORS["tile"], "bordercolor": COLORS["hover"],
                     "font": {"color": COLORS["text"], "family": FONT}},
         bargap=0.4,
+        barcornerradius=4,
     )
     fig.update_xaxes(showgrid=False, linecolor=COLORS["border-strong"], tickcolor="rgba(0,0,0,0)", automargin=True,
-                     tickangle=0, nticks=5, tickformat="%b %y")
-    fig.update_yaxes(gridcolor=COLORS["line"], zeroline=False, automargin=True,
+                     tickangle=0, nticks=5, tickformat="%b %Y", tickfont={"color": COLORS["muted"]})
+    fig.update_yaxes(gridcolor=COLORS["line"], zeroline=False, automargin=True, tickfont={"color": COLORS["muted"]},
                      **(axis_format(unit) if unit else {}))
     fig.add_annotation(text=ILLUSTRATIVE, xref="paper", yref="paper", x=1, y=0, xanchor="right", yanchor="top",
                        yshift=-32, showarrow=False, font={"size": 10, "color": COLORS["faint"]})
     return fig
 
 
+def month_ticks(fig: go.Figure, days, extra=None) -> go.Figure:
+    """Ticks on the data points themselves, named for the month each one measures (data is month-end, so a
+    default date axis would label August's point "Sep"). The year shows on the first tick and whenever it changes.
+    `extra` adds one dated tick, for where a projection lands."""
+    days = sorted({pd.Timestamp(day) for day in days})
+    stride = max(1, -(-len(days) // 6))
+    picked = days[::-1][::stride][::-1]
+    text = [f"{day:%b %Y}" if index == 0 or day.year != picked[index - 1].year else f"{day:%b}"
+            for index, day in enumerate(picked)]
+    if extra is not None:
+        stamp = pd.Timestamp(extra)
+        picked, text = picked + [stamp], text + [f"{stamp:%b} {stamp.day}"]
+    fig.update_xaxes(tickmode="array", tickvals=picked, ticktext=text)
+    return fig
+
+
+def limit_line(fig: go.Figure, value: float, label: str) -> go.Figure:
+    """A limit or target: dashed, in the secondary text color, named and numbered at its left end."""
+    fig.add_hline(y=value, line={"color": COLORS["muted"], "width": 1.5, "dash": "dash"})
+    fig.add_annotation(text=label, xref="paper", x=0, y=value, xanchor="left", yanchor="bottom", yshift=2,
+                       showarrow=False, font={"size": 11, "color": COLORS["muted"], "family": FONT})
+    return fig
+
+
+def end_label(fig: go.Figure, x, y: float, text: str, quiet: bool = False) -> go.Figure:
+    """Names a line at its latest point, in text ink. `quiet` is for context lines."""
+    fig.add_annotation(text=text, x=x, y=y, xanchor="left" if quiet else "right", yanchor="bottom", yshift=4 if quiet else 6,
+                       showarrow=False,
+                       font={"size": 11 if quiet else 12, "color": COLORS["muted" if quiet else "text"], "family": FONT})
+    return fig
+
+
+MARKER = {"size": 8}
+
+
+def marker(color: str) -> dict:
+    """End dots are 8px with a ring in the page color, so they stay clear where lines cross."""
+    return {"size": 8, "color": color, "line": {"width": 2, "color": COLORS["page"]}}
+
+
 def show_fig(fig: go.Figure, key: str | None = None) -> None:
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False}, key=key)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False}, key=key, theme=None)

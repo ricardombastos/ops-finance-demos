@@ -184,15 +184,47 @@ def test_slider_fill_follows_the_value():
     assert ui.slider_css("k", 2.0).count("100.0%") == 1
 
 
-def test_band_carries_its_own_dark_palette():
-    html = ui.band_html("<p>x</p>")
-    assert "--fd-text: #fafafa;" in html and "<p>x</p>" in html
+def test_flag_panel_uses_the_page_palette_not_black():
+    html = ui.panel_html("<p>x</p>")
+    assert 'class="fd-panel"' in html and "style=" not in html and "<p>x</p>" in html
 
 
-def test_scroll_motion_is_optional():
-    assert "@supports (animation-timeline: view())" in ui.CSS
-    assert "prefers-reduced-motion: no-preference" in ui.CSS
-    assert "fd-progress" in ui.CSS
+def test_motion_is_quick_and_never_tied_to_scroll_position():
+    assert "animation-timeline" not in ui.CSS and "420ms" not in ui.CSS
+    assert "prefers-reduced-motion" in ui.CSS
+
+
+def test_limit_line_is_dashed_named_and_numbered():
+    import plotly.graph_objects as go
+    fig = ui.limit_line(go.Figure(), 0.5, "Limit 50.0%")
+    assert fig.layout.shapes[0].line.dash == "dash" and fig.layout.shapes[0].line.width == 1.5
+    assert fig.layout.annotations[0].text == "Limit 50.0%"
+
+
+def test_one_series_has_no_legend_and_months_carry_the_year():
+    import plotly.graph_objects as go
+    fig = ui.style_fig(go.Figure(go.Scatter(x=[1], y=[1])))
+    assert fig.layout.showlegend is False and fig.layout.xaxis.tickformat == "%b %Y"
+    assert fig.layout.barcornerradius == 4
+
+
+def test_month_ticks_sit_on_the_data_and_name_the_month_they_measure():
+    import datetime as dt
+    import plotly.graph_objects as go
+    days = [dt.date(2026, 8, 31), dt.date(2026, 9, 30), dt.date(2026, 10, 31), dt.date(2026, 11, 30)]
+    fig = ui.month_ticks(go.Figure(), days, extra=dt.date(2026, 12, 20))
+    assert list(fig.layout.xaxis.ticktext) == ["Aug 2026", "Sep", "Oct", "Nov", "Dec 20"]
+    assert len(fig.layout.xaxis.tickvals) == 5
+    long = [dt.date(2026, 1, 31) + dt.timedelta(days=30 * i) for i in range(12)]
+    assert len(ui.month_ticks(go.Figure(), long).layout.xaxis.tickvals) <= 6
+
+
+def test_nothing_fades_in():
+    assert "@keyframes" not in ui.CSS
+
+
+def test_calculated_figures_wear_text_ink_not_the_data_color():
+    assert ".ink-modeled { color: var(--fd-text); }" in ui.CSS
 
 
 def test_no_pill_shapes():
@@ -204,3 +236,10 @@ def test_no_pill_shapes():
 
 def test_flag_rows_stack_by_their_own_width_not_the_window():
     assert "container-type: inline-size" in ui.CSS and "@container" in ui.CSS
+
+
+def test_charts_keep_their_own_text_colors_in_dark():
+    import plotly.graph_objects as go
+    fig = ui.style_fig(go.Figure(go.Scatter(x=[1], y=[1])))
+    assert fig.layout.xaxis.tickfont.color == ui.COLORS["muted"] and fig.layout.legend.font.color == ui.COLORS["soft"]
+    assert '[data-testid="stButtonGroup"] button[aria-checked="true"]' in ui.CSS
