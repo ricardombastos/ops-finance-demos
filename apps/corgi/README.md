@@ -12,14 +12,13 @@ view on Corgi's results.
 
 ## Screens
 
-- **Overview**: net loss ratio against plan, each line against its limit, the three things to know.
-- **Flags**: what is past its limit, and what will be at this rate, each with its chart.
-- **Slack preview**: the message the team would get. A preview only.
-- **Growth and mix**: premium by vertical, broker share, quote-to-bind by channel.
-- **Claims development**: claims triangle and where each quarter should land.
-- **New-line evaluation**: sliders, verdict, payback, capital needed, and a drafted memo.
-- **Data and automation**: the run cycle, the SQL behind each metric, the rules file.
-- **How this business works**: what I read, marked fact or inference, with sources.
+- **This week**: the answer in one sentence, each flag as a row with its trend, then the book and each line against its limit.
+- **Slack**: the message the team would get. A preview only.
+- **Portfolio**: growth and channels, or claims development with where each quarter should land.
+- **New line**: sliders, recommendation, payback, capital needed, and a drafted memo.
+- **How it works**: what I read (fact or inference, with sources), the run cycle, the SQL and the rules file.
+
+Limits and the data source are the two buttons at the top of every screen.
 
 ## Planted problems in the sample data
 

@@ -73,24 +73,23 @@ def _template_zip(app: str) -> bytes:
 
 
 def _pick_source(app: str, cfg: AppConfig) -> DataSource:
-    with st.sidebar.expander("Data source"):
-        choice = st.radio("Read from", SOURCES, label_visibility="collapsed", key="fd-source")
-        if choice == "CSV upload":
-            st.caption("Upload one CSV per table, named like the table: " + ", ".join(f"{t}.csv" for t in cfg.tables))
-            st.download_button("Download the sample tables", _template_zip(app), f"{app}-sample-tables.zip",
-                               "application/zip", key="fd-template")
-            uploads = st.file_uploader("CSV files", type="csv", accept_multiple_files=True,
-                                       label_visibility="collapsed", key="fd-upload")
-            if uploads:
-                files = {upload.name.rsplit(".", 1)[0]: upload.getvalue() for upload in uploads}
-                try:
-                    return CsvUpload(files, cfg.tables, reference=_sample_tables(app))
-                except SchemaError as error:
-                    st.error(f"{error}. Showing the sample data instead.")
-        elif choice == "Snowflake":
-            st.caption("SQL written for Snowflake, tested on DuckDB. Not connected in this demo.")
-            st.code(SNOWFLAKE_SNIPPET, language="toml")
-            st.caption("With these secrets set, the same SQL files run through st.connection(\"snowflake\").")
+    choice = st.radio("Read from", SOURCES, key="fd-source", horizontal=True)
+    if choice == "CSV upload":
+        st.caption("One CSV per table, named like the table: " + ", ".join(f"{t}.csv" for t in cfg.tables))
+        st.download_button("Download the sample tables", _template_zip(app), f"{app}-sample-tables.zip",
+                           "application/zip", key="fd-template")
+        uploads = st.file_uploader("CSV files", type="csv", accept_multiple_files=True,
+                                   label_visibility="collapsed", key="fd-upload")
+        if uploads:
+            files = {upload.name.rsplit(".", 1)[0]: upload.getvalue() for upload in uploads}
+            try:
+                return CsvUpload(files, cfg.tables, reference=_sample_tables(app))
+            except SchemaError as error:
+                st.error(f"{error}. Showing the sample data instead.")
+    elif choice == "Snowflake":
+        st.caption("SQL written for Snowflake, tested on DuckDB. Not connected in this demo.")
+        st.code(SNOWFLAKE_SNIPPET, language="toml")
+        st.caption("With these secrets set, the same SQL files run through st.connection(\"snowflake\").")
     return _sample(app)
 
 
@@ -112,47 +111,49 @@ def _limit_widget(rule: Rule) -> float | None:
 
 def _pick_limits(rules: list[Rule]) -> dict[str, float]:
     overrides: dict[str, float] = {}
-    with st.sidebar.expander("Limits"):
-        st.caption("Move a limit and every flag, chart and Slack message is recomputed. "
-                   "Where a rule has its own limit per item, each one moves by the same amount.")
-        for rule in rules:
-            value = _limit_widget(rule)
-            if value is not None:
-                overrides[rule.id] = value
+    st.caption("Move a limit and every flag, chart and Slack message is recomputed. "
+               "Where a rule has its own limit per item, each one moves by the same amount.")
+    for rule in rules:
+        value = _limit_widget(rule)
+        if value is not None:
+            overrides[rule.id] = value
     return overrides
 
 
-def run_app(app: str, sections: dict[str, list[PageDef]]) -> None:
+def run_app(app: str, pages: list[PageDef]) -> None:
     cfg = load_app(app)
-    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="auto")
+    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="collapsed")
     ui.apply_theme()
 
-    source = _pick_source(app, cfg)
     rules = load_rules(app)
-    overrides = _pick_limits(rules)
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        strip = st.empty()
+        with st.popover("Limits"):
+            overrides = _pick_limits(rules)
+        with st.popover("Data"):
+            source = _pick_source(app, cfg)
     try:
         result = run_cycle(app, source=source, overrides=overrides)
     except Exception as error:  # an uploaded file that passes the schema check but breaks a query
-        st.sidebar.error("The uploaded tables loaded, but the metrics could not be computed from them "
-                         f"({type(error).__name__}). Showing the sample data instead.")
+        st.error("The uploaded tables loaded, but the metrics could not be computed from them "
+                 f"({type(error).__name__}). Showing the sample data instead.")
         source = _sample(app)
         result = run_cycle(app, source=source, overrides=overrides)
     ctx = Ctx(app, cfg, source, rules, overrides, result)
-    st.sidebar.caption(f"Data as of {cfg.as_of:%b} {cfg.as_of.day}, {cfg.as_of.year}. All data is fictional.")
+    moved = f"{len(overrides)} limit{'s' if len(overrides) != 1 else ''} moved" if overrides else ""
+    strip.markdown(ui.strip_html(cfg.display_title, [
+        f"As of {cfg.as_of:%b} {cfg.as_of.day}, {cfg.as_of.year}", f"{result.source_name}, fictional", moved,
+    ]), unsafe_allow_html=True)
 
     start = os.environ.get("FOUNDER_DEMO_PAGE", "")
-    first = next(iter(sections.values()))[0].key
-    known = {definition.key for definitions in sections.values() for definition in definitions}
-    default_key = start if start in known else first
-    navigation = {
-        section: [
-            st.Page(_bind(definition, ctx), title=definition.title, url_path=definition.key,
-                    default=definition.key == default_key)
-            for definition in definitions
-        ]
-        for section, definitions in sections.items()
-    }
-    st.navigation(navigation).run()
+    known = {definition.key for definition in pages}
+    default_key = start if start in known else pages[0].key
+    navigation = [
+        st.Page(_bind(definition, ctx), title=definition.title, url_path=definition.key,
+                default=definition.key == default_key)
+        for definition in pages
+    ]
+    st.navigation(navigation, position="top").run()
 
 
 def _bind(definition: PageDef, ctx: Ctx) -> Callable[[], None]:

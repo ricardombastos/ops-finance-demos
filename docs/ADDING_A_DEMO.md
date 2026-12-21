@@ -36,8 +36,10 @@ It runs right away with a placeholder table and one planted problem.
    so the same file runs on Snowflake and DuckDB.
 4. **`rules.yaml`**: one rule per limit. `op` is `>` or `<`. `thresholds` sets a limit per entity.
    `forecast_horizon_days` turns on the "at this rate" check. Give each an owner and an action.
-5. **`pages.py`**: only the screens this business needs. Flags, Slack preview, data and
-   automation, business notes and about come from `engine/pages_common.py`.
+5. **`pages.py`**: only the screens this business needs, built from the pieces in `engine/ui.py`
+   (`section`, `figures`, `flag_rows`, `table`, `style_fig`). The flag list (`common.this_week`), the Slack
+   preview and "How it works" come from `engine/pages_common.py`. Keep it to five screens or fewer: the
+   answer first, no box around every block, blue only for data and calculated figures.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.
 7. **`explanations.json`**: optional. Run `python -m engine.cycle --app <slug> --explain claude-live`

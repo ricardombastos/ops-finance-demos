@@ -8,20 +8,10 @@ from apps.corgi import pages  # noqa: E402
 from engine import pages_common as common  # noqa: E402
 from engine.shell import page, run_app  # noqa: E402
 
-run_app("corgi", {
-    "This week": [
-        page("overview", "Overview", pages.overview),
-        page("flags", "Flags", common.flags),
-        page("slack", "Slack preview", common.slack),
-    ],
-    "Explore": [
-        page("growth", "Growth and mix", pages.growth),
-        page("claims", "Claims development", pages.claims),
-        page("newline", "New-line evaluation", pages.newline),
-    ],
-    "How it works": [
-        page("automation", "Data and automation", common.automation),
-        page("business", "How this business works", common.business),
-        page("about", "About", common.about),
-    ],
-})
+run_app("corgi", [
+    page("overview", "This week", pages.overview),
+    page("slack", "Slack", common.slack),
+    page("portfolio", "Portfolio", pages.portfolio),
+    page("newline", "New line", pages.newline),
+    page("how", "How it works", common.how_it_works),
+])

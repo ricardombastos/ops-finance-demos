@@ -26,7 +26,8 @@ def test_app_runs_without_exception():
 
 
 def test_overview_has_figure():
-    assert "loss ratio" in text(run()).lower()
+    page = text(run())
+    assert "loss ratio" in page.lower() and "breached" in page
 
 
 def test_chain_ladder_known_triangle():
@@ -42,7 +43,7 @@ def test_chain_ladder_known_triangle():
 
 
 @pytest.mark.parametrize("page", [
-    "overview", "flags", "slack", "growth", "claims", "newline", "automation", "business", "about",
+    "overview", "slack", "portfolio", "newline", "how",
 ])
 def test_each_page_renders(page, monkeypatch):
     monkeypatch.setenv("FOUNDER_DEMO_PAGE", page)

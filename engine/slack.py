@@ -8,7 +8,7 @@ from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
 SEVERITY_WORDS = {"high": "Action needed", "medium": "Heads up", "watch": "Watch"}
-SEVERITY_DOTS = {"high": "#ef4444", "medium": "#f59e0b", "watch": "#a1a1a1"}
+SEVERITY_DOTS = {"high": "#e5938c", "medium": "#8db6de", "watch": "#a1a1a1"}
 BUTTONS = (("approve", "Approve"), ("reassign", "Reassign"), ("snooze", "Snooze"))
 
 

@@ -90,7 +90,6 @@ from __future__ import annotations
 
 import pandas as pd
 import plotly.graph_objects as go
-import streamlit as st
 
 from engine import pages_common as common
 from engine import ui
@@ -102,30 +101,26 @@ APP = "{slug}"
 
 
 def overview(ctx: Ctx) -> None:
-    ui.page_header(ctx.cfg.display_title, ctx.cfg.subtitle)
+    common.this_week(ctx)
+
     frame = ctx.source.query(load_sql(APP, "spend_vs_budget"))
     frame["period"] = pd.to_datetime(frame["period"])
     latest = frame[frame["period"] == frame["period"].max()]
     flagged = {{flag.entity for flag in ctx.result.flags}}
 
-    left, right = st.columns([2, 3], gap="medium")
-    with left:
-        with st.container(border=True):
-            total = latest["spend"].sum() / latest["budget"].sum()
-            ui.big_figure("Spend against budget, latest month", fmt(total, "pct"),
-                          f"{{fmt(latest['spend'].sum(), 'usd')}} of {{fmt(latest['budget'].sum(), 'usd')}}")
-    with right:
-        with st.container(border=True):
-            fig = go.Figure()
-            for team, series in frame.groupby("entity"):
-                color = ui.COLORS["accent"] if team in flagged else ui.COLORS["baseline"]
-                fig.add_trace(go.Scatter(x=series["period"], y=series["value"], name=team, mode="lines",
-                                         line={{"color": color, "width": 2}}))
-            ui.show_fig(ui.style_fig(fig, "Spend against budget by team", unit="pct"), key="overview-teams")
-        ui.note("A blue line is a team with a flag.")
-
-    st.header("What to know this week")
-    common.top_flags(ctx)
+    ui.section("Spend")
+    ui.figures([
+        ("Spend against budget, latest month", fmt(latest["spend"].sum() / latest["budget"].sum(), "pct"), ""),
+        ("Spend", fmt(latest["spend"].sum(), "usd"), "Latest month"),
+        ("Budget", fmt(latest["budget"].sum(), "usd"), "Latest month"),
+    ])
+    fig = go.Figure()
+    for team, series in frame.groupby("entity"):
+        color = ui.COLORS["accent"] if team in flagged else ui.COLORS["baseline"]
+        fig.add_trace(go.Scatter(x=series["period"], y=series["value"], name=team, mode="lines",
+                                 line={{"color": color, "width": 1.75}}))
+    ui.show_fig(ui.style_fig(fig, "Spend against budget by team", unit="pct"), key="overview-teams")
+    ui.note("A blue line is a team with a flag.")
 '''
 
 APP = '''"""{company} demo. Run: streamlit run apps/{slug}/app.py"""
@@ -138,18 +133,11 @@ from apps.{slug} import pages  # noqa: E402
 from engine import pages_common as common  # noqa: E402
 from engine.shell import page, run_app  # noqa: E402
 
-run_app("{slug}", {{
-    "This week": [
-        page("overview", "Overview", pages.overview),
-        page("flags", "Flags", common.flags),
-        page("slack", "Slack preview", common.slack),
-    ],
-    "How it works": [
-        page("automation", "Data and automation", common.automation),
-        page("business", "How this business works", common.business),
-        page("about", "About", common.about),
-    ],
-}})
+run_app("{slug}", [
+    page("overview", "This week", pages.overview),
+    page("slack", "Slack", common.slack),
+    page("how", "How it works", common.how_it_works),
+])
 '''
 
 BUSINESS = '''intro: >-

@@ -54,7 +54,7 @@ def test_scaffolded_sql_is_valid_for_snowflake(new_app):
         check_snowflake_dialect(sql)
 
 
-@pytest.mark.parametrize("page", ["overview", "flags", "slack", "automation", "business", "about"])
+@pytest.mark.parametrize("page", ["overview", "slack", "how"])
 def test_scaffolded_pages_render(new_app, page, monkeypatch):
     monkeypatch.setenv("FOUNDER_DEMO_PAGE", page)
     app = AppTest.from_file(str(repo_root() / "apps" / SLUG / "app.py"), default_timeout=90)
