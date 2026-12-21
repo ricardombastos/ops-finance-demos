@@ -113,11 +113,11 @@ def growth(ctx: Ctx) -> None:
     ui.note("Illustrative data.")
 
     ui.section("Channels")
+    vertical = st.segmented_control("Vertical", verticals, key="growth-vertical", label_visibility="collapsed",
+                                    default="Small business" if "Small business" in verticals else verticals[0])
+    vertical = vertical or verticals[0]
     left, right = st.columns(2, gap="large")
     with left:
-        vertical = st.segmented_control("Vertical", verticals, key="growth-vertical", label_visibility="collapsed",
-                                        default="Small business" if "Small business" in verticals else verticals[0])
-        vertical = vertical or verticals[0]
         mix = premium[premium["vertical"] == vertical].pivot_table(
             index="period", columns="channel", values="written_premium", aggfunc="sum").fillna(0)
         share = mix.div(mix.sum(axis=1), axis=0)
@@ -139,7 +139,6 @@ def growth(ctx: Ctx) -> None:
                                      line={"color": color, "width": 1.75, "dash": dash}))
         fig.add_hline(y=_limit(ctx, "quote_to_bind", ""),
                       line={"color": ui.COLORS["baseline"], "width": 1, "dash": "dash"})
-        ui.html('<div style="height:40px"></div>')
         ui.show_fig(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), key="growth-funnel")
     ui.note("The dashed line on the right is the floor that raises a flag.")
 
