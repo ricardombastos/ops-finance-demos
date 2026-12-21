@@ -25,9 +25,10 @@ def test_app_runs_without_exception():
     assert not app.exception, app.exception
 
 
-def test_overview_has_figure():
+def test_monitor_is_the_first_screen_and_shows_everything_tracked():
     page = text(run())
-    assert "loss ratio" in page.lower() and "breached" in page
+    assert "Series tracked" in page and "Everything tracked" in page
+    assert "Past limit" in page and "Within limit" in page and "loss ratio" in page.lower()
 
 
 def test_chain_ladder_known_triangle():
@@ -43,7 +44,8 @@ def test_chain_ladder_known_triangle():
 
 
 @pytest.mark.parametrize("page", [
-    "overview", "slack", "portfolio", "newline", "how",
+    "monitor", "m-loss-ratio-limit", "m-trucking-frequency", "m-broker-share", "m-quote-to-bind",
+    "m-premium-to-capital", "slack", "portfolio", "newline", "how",
 ])
 def test_each_page_renders(page, monkeypatch):
     monkeypatch.setenv("FOUNDER_DEMO_PAGE", page)

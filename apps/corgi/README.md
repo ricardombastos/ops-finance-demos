@@ -12,13 +12,15 @@ view on Corgi's results.
 
 ## Screens
 
-- **This week**: the answer in one sentence, each flag as a row with its trend, then the book and each line against its limit.
-- **Slack**: the message the team would get. A preview only.
-- **Portfolio**: growth and channels, or claims development with where each quarter should land.
+- **Monitor**: one dashboard of everything the agent watches. Summary (every tracked series with its limit, room left and trend), Runs (the rules replayed on each earlier month, with what was new or cleared), and Agent activity (what the last run did, step by step).
+- **Tracked metrics**: one page per rule, with every item under it, its trend, limit and pace.
+- **Slack preview**: the message the team would get. A preview only.
+- **Portfolio**: the book, growth and channels, and claims development.
 - **New line**: sliders, recommendation, payback, capital needed, and a drafted memo.
-- **How it works**: what I read (fact or inference, with sources), the run cycle, the SQL and the rules file.
+- **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
 
-Limits and the data source are the two buttons at the top of every screen.
+Limits and the data source are in the sidebar. The app follows your light or dark setting, in the
+company's colors (set under `brand:` in `config.yaml`; no logo is used).
 
 ## Planted problems in the sample data
 

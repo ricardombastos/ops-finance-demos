@@ -12,7 +12,7 @@ be warned about are enough. These become the planted problems.
 Rules for every demo:
 
 - Build from inside the company's business. No numbers or content from any past employer.
-- All data fictional and labeled. No logos or brand styling.
+- All data fictional and labeled. No logos or wordmarks. Company colors and type only through the `brand:` block, with "Built for <company>" and the author always visible.
 - Nothing about a company's legal disputes, regulators or real customers.
 - No em dashes in any text.
 
@@ -37,9 +37,10 @@ It runs right away with a placeholder table and one planted problem.
 4. **`rules.yaml`**: one rule per limit. `op` is `>` or `<`. `thresholds` sets a limit per entity.
    `forecast_horizon_days` turns on the "at this rate" check. Give each an owner and an action.
 5. **`pages.py`**: only the screens this business needs, built from the pieces in `engine/ui.py`
-   (`section`, `figures`, `flag_rows`, `table`, `style_fig`). The flag list (`common.this_week`), the Slack
-   preview and "How it works" come from `engine/pages_common.py`. Keep it to five screens or fewer: the
-   answer first, no box around every block, blue only for data and calculated figures.
+   (`section`, `tiles`, `figures`, `flag_rows`, `table`, `style_fig`). Monitor, one page per rule, the
+   Slack preview and "How it works" come from the engine with no code. Keep extra screens to two or three.
+   Optional `brand:` block in `config.yaml`: the company's colors per mode (`light`, `dark`), heading font
+   and corner radius, read from its public site. No logo. `tests/test_ui.py` shows the contrast check to copy.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.
 7. **`explanations.json`**: optional. Run `python -m engine.cycle --app <slug> --explain claude-live`

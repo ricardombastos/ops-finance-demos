@@ -44,7 +44,7 @@ def test_palette_is_one_calm_blue_and_one_brick_with_no_green_or_amber():
 
 
 def test_css_loads_no_default_look():
-    assert "Geist" in ui.CSS and "Instrument Sans" in ui.CSS
+    assert "Geist" in ui.CSS and "Instrument Sans" in ui.variables_css("dark")
     assert "tabular-nums" in ui.CSS
     assert "text-transform: uppercase" not in ui.CSS and "text-transform:uppercase" not in ui.CSS
 
@@ -95,3 +95,71 @@ def test_table_right_aligns_numbers_and_marks_calculated_columns():
     html = ui.table_html(frame, modeled=["Projected"])
     assert html.count("<tr") == 3 and "&lt;i&gt;" in html and "<i>" not in html
     assert 'class="ink-modeled"' in html and "fd-table-wrap" in html
+
+
+def test_light_and_dark_palettes_have_the_same_names_and_css_uses_only_variables():
+    assert set(ui.PALETTES["light"]) == set(ui.PALETTES["dark"])
+    assert not re.search(r"#[0-9a-fA-F]{6}", ui.CSS)
+    for name in re.findall(r"var\(--fd-([a-z-]+)\)", ui.CSS):
+        assert f"--fd-{name}:" in ui.variables_css("dark"), name
+    assert "--fd-page: #ffffff;" in ui.variables_css("light")
+    assert "--fd-page: #0a0a0a;" in ui.variables_css("dark")
+
+
+def test_text_contrast_is_at_least_4_5_in_both_modes():
+    def luminance(color):
+        channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+    for kind, palette in ui.PALETTES.items():
+        for ink in ("text", "soft", "muted", "accent", "brick"):
+            for surface in ("page", "tile"):
+                a, b = sorted([luminance(palette[ink]), luminance(palette[surface])], reverse=True)
+                assert (a + 0.05) / (b + 0.05) >= 4.5, (kind, ink, surface)
+
+
+def test_tracked_table_lists_every_series_with_status_words():
+    from engine import monitor
+    from engine.config import load_app
+    from engine.registry import sample_source
+    from engine.rules import load_rules
+
+    tracked = monitor.tracked_series(load_rules("corgi"), sample_source("corgi"), "corgi", load_app("corgi").as_of)
+    html = ui.tracked_table_html(tracked)
+    assert html.count("<tr>") == len(tracked) + 1
+    assert "Past limit" in html and "At this rate" in html and "Within limit" in html
+    assert "% over" in html and "% left" in html
+
+
+def test_tiles_and_log_escape_text():
+    assert "&lt;b&gt;" in ui.tiles_html([("<b>", "19", "x", "now")])
+    assert "&lt;i&gt;" in ui.log_html([("Load", "<i>")])
+
+
+def test_a_demo_can_carry_its_company_brand_and_it_stays_readable():
+    from engine.config import load_app
+
+    brand = load_app("corgi").brand
+    try:
+        ui.set_brand(brand)
+        light, dark = ui.palette("light"), ui.palette("dark")
+        assert light["accent"] == "#ff5c00" and light["page"] == "#fffaf7"
+        assert set(light) == set(ui.PALETTES["light"])
+        css = ui.variables_css("light")
+        assert "--fd-radius: 14px;" in css and "--fd-button: #ff5c00;" in css
+
+        def luminance(color):
+            channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+        for kind, colors in (("light", light), ("dark", dark)):
+            for ink in ("text", "soft", "muted", "accent-ink", "brick"):
+                for surface in ("page", "tile"):
+                    a, b = sorted([luminance(colors[ink]), luminance(colors[surface])], reverse=True)
+                    assert (a + 0.05) / (b + 0.05) >= 4.5, (kind, ink, surface)
+    finally:
+        ui.set_brand(None)
+    assert ui.palette("light")["page"] == "#ffffff"
+    assert "--fd-radius: 8px;" in ui.variables_css("dark")

@@ -35,8 +35,9 @@ engine/              shared by every demo, knows nothing about any company
   explain.py         two-line explanation per flag; rejects any number the engine did not produce
   slack.py           Slack Block Kit payloads and the on-page preview
   cycle.py           load, flag, explain, write messages; also the command-line entry point
-  shell.py           page frame, top bar, data source switch, limit sliders
-  pages_common.py    screens every demo gets: this week's flags, Slack preview, how it works
+  shell.py           page frame, sidebar of tracked metrics, data source switch, limit sliders
+  pages_common.py    screens every demo gets: monitor, one page per tracked metric, Slack preview, how it works
+  monitor.py         every tracked series, run history, and the log of one run
   ui.py              the look: colors, tiles, charts
   new_app.py         starts a new demo from the template
 apps/<slug>/         one folder per demo

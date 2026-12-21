@@ -8,7 +8,7 @@ from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
 SEVERITY_WORDS = {"high": "Action needed", "medium": "Heads up", "watch": "Watch"}
-SEVERITY_DOTS = {"high": "#e5938c", "medium": "#8db6de", "watch": "#a1a1a1"}
+SEVERITY_DOTS = {"high": "var(--fd-brick, #e5938c)", "medium": "var(--fd-accent, #8db6de)", "watch": "var(--fd-muted, #a1a1a1)"}
 BUTTONS = (("approve", "Approve"), ("reassign", "Reassign"), ("snooze", "Snooze"))
 
 
@@ -48,28 +48,28 @@ def _mrkdwn(text: str) -> str:
 
 CSS = """
 <style>
-  .slack{font-family:Lato,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#171717;
-    border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fafafa;overflow:hidden}
-  .slack .chan{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:700;font-size:15px}
-  .slack .chan span{color:#a1a1a1;font-weight:400;font-size:12px;margin-left:8px}
+  .slack{font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--fd-tile, #171717);
+    border:1px solid var(--fd-border, rgba(255,255,255,.1));border-radius:10px;color:var(--fd-text, #fafafa);overflow:hidden}
+  .slack .chan{padding:12px 16px;border-bottom:1px solid var(--fd-border, rgba(255,255,255,.1));font-weight:700;font-size:15px}
+  .slack .chan span{color:var(--fd-muted, #a1a1a1);font-weight:400;font-size:12px;margin-left:8px}
   .slack .msg{display:flex;gap:10px;padding:12px 16px}
-  .slack .msg + .msg{border-top:1px solid rgba(255,255,255,.06)}
-  .slack .av{flex:none;width:36px;height:36px;border-radius:8px;background:#262626;
-    border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  .slack .msg + .msg{border-top:1px solid var(--fd-line, rgba(255,255,255,.06))}
+  .slack .av{flex:none;width:36px;height:36px;border-radius:8px;background:var(--fd-hover, #262626);
+    border:1px solid var(--fd-border, rgba(255,255,255,.1));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
   .slack .body{min-width:0;flex:1}
   .slack .who{font-weight:700;font-size:14px}
-  .slack .who .app{font-size:10px;font-weight:600;color:#a1a1a1;border:1px solid rgba(255,255,255,.15);
+  .slack .who .app{font-size:10px;font-weight:600;color:var(--fd-muted, #a1a1a1);border:1px solid var(--fd-border-strong, rgba(255,255,255,.15));
     border-radius:4px;padding:0 4px;margin:0 6px}
-  .slack .who .time{color:#a1a1a1;font-weight:400;font-size:12px}
+  .slack .who .time{color:var(--fd-muted, #a1a1a1);font-weight:400;font-size:12px}
   .slack .head{font-weight:700;font-size:15px;margin:4px 0 2px;display:flex;align-items:center;gap:8px}
   .slack .dot{flex:none;width:8px;height:8px;border-radius:50%}
-  .slack .text{font-size:14px;line-height:1.45;color:#e5e5e5;overflow-wrap:anywhere}
-  .slack .ctx{font-size:12px;color:#a1a1a1;margin-top:6px}
+  .slack .text{font-size:14px;line-height:1.45;color:var(--fd-soft, #e5e5e5);overflow-wrap:anywhere}
+  .slack .ctx{font-size:12px;color:var(--fd-muted, #a1a1a1);margin-top:6px}
   .slack .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .slack .btn{font-size:13px;font-weight:600;padding:4px 12px;border-radius:6px;background:transparent;
-    border:1px solid rgba(255,255,255,.25);color:#fafafa}
-  .slack .done{font-size:13px;color:#a1a1a1}
-  .slack .more,.slack .none{padding:12px 16px;color:#a1a1a1;font-size:13px;border-top:1px solid rgba(255,255,255,.06)}
+    border:1px solid var(--fd-border-strong, rgba(255,255,255,.25));color:var(--fd-text, #fafafa)}
+  .slack .done{font-size:13px;color:var(--fd-muted, #a1a1a1)}
+  .slack .more,.slack .none{padding:12px 16px;color:var(--fd-muted, #a1a1a1);font-size:13px;border-top:1px solid var(--fd-line, rgba(255,255,255,.06))}
 </style>
 """
 
@@ -85,7 +85,7 @@ def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_la
     initials = escape("".join(word[0] for word in bot_name.split()[:2]).upper())
     for payload in payloads[:limit]:
         header, section, context, actions = payload["blocks"]
-        dot = SEVERITY_DOTS.get(payload.get("metadata", {}).get("severity", ""), "#a1a1a1")
+        dot = SEVERITY_DOTS.get(payload.get("metadata", {}).get("severity", ""), "var(--fd-muted, #a1a1a1)")
         status = statuses.get(payload.get("metadata", {}).get("flag_id", ""))
         if status:
             buttons = f'<span class="done">{escape(status)}</span>'

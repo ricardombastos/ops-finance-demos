@@ -91,7 +91,6 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
-from engine import pages_common as common
 from engine import ui
 from engine.rules import fmt
 from engine.shell import Ctx
@@ -101,8 +100,7 @@ APP = "{slug}"
 
 
 def overview(ctx: Ctx) -> None:
-    common.this_week(ctx)
-
+    ui.page_header("Spend", "One screen only this business needs. Replace it with yours.")
     frame = ctx.source.query(load_sql(APP, "spend_vs_budget"))
     frame["period"] = pd.to_datetime(frame["period"])
     latest = frame[frame["period"] == frame["period"].max()]
@@ -130,13 +128,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from apps.{slug} import pages  # noqa: E402
-from engine import pages_common as common  # noqa: E402
 from engine.shell import page, run_app  # noqa: E402
 
+# Monitor, one page per tracked metric, Slack and How it works come from the engine.
 run_app("{slug}", [
-    page("overview", "This week", pages.overview),
-    page("slack", "Slack", common.slack),
-    page("how", "How it works", common.how_it_works),
+    page("overview", "Spend", pages.overview),
 ])
 '''
 

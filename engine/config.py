@@ -25,6 +25,7 @@ class AppConfig:
     about: str = ""
     links: dict[str, str] = field(default_factory=dict)
     tables: dict[str, list[str]] = field(default_factory=dict)
+    brand: dict = field(default_factory=dict)
 
     @property
     def display_title(self) -> str:
@@ -51,4 +52,5 @@ def load_app(app: str) -> AppConfig:
         about=raw.get("about", ""),
         links=dict(raw.get("links") or {}),
         tables={name: list(cols) for name, cols in (raw.get("tables") or {}).items()},
+        brand=dict(raw.get("brand") or {}),
     )

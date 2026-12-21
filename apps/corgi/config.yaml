@@ -8,6 +8,48 @@ about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a w
 links:
   LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
   Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+# Colors and type read from the company's public site on 2026-12-21, so the sample feels at home there.
+# No logo or wordmark is used. Anything left out falls back to the neutral palette in engine/ui.py.
+brand:
+  heading_font: "Geist"
+  heading_weight: 500
+  radius: "14px"
+  light:
+    page: "#fffaf7"
+    tile: "#ffffff"
+    hover: "#f2ece7"
+    text: "#191918"
+    soft: "#313030"
+    muted: "#4f4d4c"
+    faint: "#716f6d"
+    border: "#e4dfda"
+    border-strong: "#cfc8c1"
+    line: "#ece6e0"
+    wash: "rgba(25,25,24,.03)"
+    accent: "#ff5c00"
+    accent-ink: "#b84200"
+    brick: "#b42318"
+    baseline: "#b9b2ab"
+    button: "#ff5c00"
+    on-button: "#ffffff"
+  dark:
+    page: "#191918"
+    tile: "#2a2928"
+    hover: "#363433"
+    text: "#fffaf7"
+    soft: "#e4dfda"
+    muted: "#b5b0ab"
+    faint: "#8a8683"
+    border: "#3a3837"
+    border-strong: "#55524f"
+    line: "#333130"
+    wash: "rgba(255,250,247,.03)"
+    accent: "#ff5c00"
+    accent-ink: "#ff7a33"
+    brick: "#ff8f8f"
+    baseline: "#6b6765"
+    button: "#ff5c00"
+    on-button: "#ffffff"
 tables:
   entities: [entity_id, name, kind, capital_usd, max_premium_to_capital]
   policies: [month, entity_id, vertical, line, channel, stage, region, policies_bound, written_premium, earned_premium, ceded_premium]

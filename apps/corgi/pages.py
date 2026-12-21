@@ -9,7 +9,6 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from apps.corgi.newline import PRESETS, draft_memo, evaluate_line, verdict
-from engine import pages_common as common
 from engine import ui
 from engine.rules import fmt
 from engine.shell import Ctx
@@ -32,11 +31,9 @@ def _limit(ctx: Ctx, rule_id: str, entity: str) -> float:
     return rule.limit_for(entity, ctx.overrides)
 
 
-# ---------- This week ----------
+# ---------- Portfolio ----------
 
-def overview(ctx: Ctx) -> None:
-    common.this_week(ctx)
-
+def book(ctx: Ctx) -> None:
     portfolio = _query(ctx, "overview_loss_ratio").dropna()
     latest = float(portfolio["value"].iloc[-1])
     premium = _query(ctx, "premium_by_vertical_channel")
@@ -81,16 +78,16 @@ def overview(ctx: Ctx) -> None:
             "old are left out, because their claims have not had time to arrive.")
 
 
-# ---------- Portfolio ----------
-
 def portfolio(ctx: Ctx) -> None:
-    ui.page_header("Portfolio", "Where premium comes from, and where claims are heading.")
-    view = st.segmented_control("View", ["Growth and channels", "Claims development"], default="Growth and channels",
-                                label_visibility="collapsed", key="portfolio-view")
+    ui.page_header("Portfolio", "The book behind the limits: size, where premium comes from, where claims are heading.")
+    views = ["Book", "Growth and channels", "Claims development"]
+    view = st.segmented_control("View", views, default="Book", label_visibility="collapsed", key="portfolio-view")
     if view == "Claims development":
         claims(ctx)
-    else:
+    elif view == "Growth and channels":
         growth(ctx)
+    else:
+        book(ctx)
 
 
 def growth(ctx: Ctx) -> None:

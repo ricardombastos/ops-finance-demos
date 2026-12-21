@@ -1,14 +1,23 @@
 [theme]
-base = "dark"
+baseRadius = "8px"
+baseFontSize = 14
+font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap, sans-serif"
+headingFont = "Instrument Sans:https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&display=swap, sans-serif"
+
+# The app follows the viewer's light or dark setting. Colors match engine/ui.py PALETTES.
+[theme.dark]
 primaryColor = "#fafafa"
 backgroundColor = "#0a0a0a"
 secondaryBackgroundColor = "#171717"
 textColor = "#fafafa"
 borderColor = "#262626"
-baseRadius = "8px"
-baseFontSize = 14
-font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap, sans-serif"
-headingFont = "Instrument Sans:https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&display=swap, sans-serif"
+
+[theme.light]
+primaryColor = "#0a0a0a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#fafafa"
+textColor = "#0a0a0a"
+borderColor = "#e5e5e5"
 
 [browser]
 gatherUsageStats = false

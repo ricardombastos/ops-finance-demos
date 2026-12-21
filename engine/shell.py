@@ -9,13 +9,13 @@ from __future__ import annotations
 import io
 import os
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 import pandas as pd
 import streamlit as st
 
-from engine import ui
+from engine import monitor, ui
 from engine.config import AppConfig, load_app
 from engine.cycle import CycleResult, run_cycle
 from engine.registry import sample_source
@@ -42,6 +42,7 @@ class Ctx:
     rules: list[Rule]
     overrides: dict[str, float]
     result: CycleResult
+    tracked: list = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -120,40 +121,55 @@ def _pick_limits(rules: list[Rule]) -> dict[str, float]:
     return overrides
 
 
-def run_app(app: str, pages: list[PageDef]) -> None:
+def run_app(app: str, pages: list[PageDef] | None = None) -> None:
+    """Every demo gets Monitor, one page per tracked metric, Slack and How it works.
+    `pages` are the screens only this business needs; they sit under Workspace."""
+    from engine import pages_common as common  # here to avoid a circular import
+
     cfg = load_app(app)
-    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="auto")
+    ui.set_brand(cfg.brand)
     ui.apply_theme()
 
     rules = load_rules(app)
-    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
-        strip = st.empty()
-        with st.popover("Limits"):
+    with st.sidebar:
+        ui.html(f'<div class="fd-side-brand">{cfg.display_title.split(":")[0]}</div>'
+                f'<div class="fd-side-sub">{cfg.bot_name}. Fictional data.</div>')
+        with st.popover("Limits", width="stretch"):
             overrides = _pick_limits(rules)
-        with st.popover("Data"):
+        with st.popover("Data source", width="stretch"):
             source = _pick_source(app, cfg)
     try:
         result = run_cycle(app, source=source, overrides=overrides)
+        tracked = monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
     except Exception as error:  # an uploaded file that passes the schema check but breaks a query
         st.error("The uploaded tables loaded, but the metrics could not be computed from them "
                  f"({type(error).__name__}). Showing the sample data instead.")
         source = _sample(app)
         result = run_cycle(app, source=source, overrides=overrides)
-    ctx = Ctx(app, cfg, source, rules, overrides, result)
-    moved = f"{len(overrides)} limit{'s' if len(overrides) != 1 else ''} moved" if overrides else ""
-    strip.markdown(ui.strip_html(cfg.display_title.split(":")[0], [
-        f"As of {cfg.as_of:%b} {cfg.as_of.day}, {cfg.as_of.year}", f"{result.source_name}, fictional", moved,
-    ]), unsafe_allow_html=True)
+        tracked = monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
+    ctx = Ctx(app, cfg, source, rules, overrides, result, tracked)
 
+    sections: dict[str, list[PageDef]] = {
+        "": [page("monitor", "Monitor", common.monitor)],
+        "Tracked metrics": [
+            page("m-" + rule.id.replace("_", "-"), common.short_label(rule), common.metric_page(rule)) for rule in rules
+        ],
+        "Workspace": [page("slack", "Slack preview", common.slack), *(pages or [])],
+        "About": [page("how", "How it works", common.how_it_works)],
+    }
     start = os.environ.get("FOUNDER_DEMO_PAGE", "")
-    known = {definition.key for definition in pages}
-    default_key = start if start in known else pages[0].key
-    navigation = [
-        st.Page(_bind(definition, ctx), title=definition.title, url_path=definition.key,
-                default=definition.key == default_key)
-        for definition in pages
-    ]
-    st.navigation(navigation, position="top").run()
+    known = {definition.key for group in sections.values() for definition in group}
+    default_key = start if start in known else "monitor"
+    navigation = {
+        title: [
+            st.Page(_bind(definition, ctx), title=definition.title, url_path=definition.key,
+                    default=definition.key == default_key)
+            for definition in group
+        ]
+        for title, group in sections.items()
+    }
+    st.navigation(navigation, position="sidebar").run()
 
 
 def _bind(definition: PageDef, ctx: Ctx) -> Callable[[], None]:

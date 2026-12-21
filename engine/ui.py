@@ -18,19 +18,57 @@ import streamlit as st
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
-COLORS = {
-    "page": "#0a0a0a",
-    "tile": "#171717",
-    "hover": "#262626",
-    "text": "#fafafa",
-    "muted": "#a1a1a1",
-    "faint": "#737373",
-    "border": "rgba(255,255,255,.1)",
-    "line": "rgba(255,255,255,.08)",
-    "accent": "#8db6de",
-    "brick": "#e5938c",
-    "baseline": "#525252",
+PALETTES = {
+    "dark": {
+        "page": "#0a0a0a", "tile": "#171717", "hover": "#262626", "text": "#fafafa", "soft": "#d4d4d4",
+        "muted": "#a1a1a1", "faint": "#737373", "border": "rgba(255,255,255,.1)",
+        "border-strong": "rgba(255,255,255,.2)", "line": "rgba(255,255,255,.08)", "wash": "rgba(255,255,255,.03)",
+        "accent": "#8db6de", "accent-ink": "#8db6de", "brick": "#e5938c", "baseline": "#525252",
+        "button": "#fafafa", "on-button": "#0a0a0a",
+    },
+    "light": {
+        "page": "#ffffff", "tile": "#fafafa", "hover": "#f0f0f0", "text": "#0a0a0a", "soft": "#262626",
+        "muted": "#525252", "faint": "#737373", "border": "rgba(0,0,0,.1)",
+        "border-strong": "rgba(0,0,0,.22)", "line": "rgba(0,0,0,.08)", "wash": "rgba(0,0,0,.025)",
+        "accent": "#2a5f93", "accent-ink": "#2a5f93", "brick": "#a63d36", "baseline": "#a3a3a3",
+        "button": "#0a0a0a", "on-button": "#ffffff",
+    },
 }
+
+
+def mode() -> str:
+    """Light or dark, following the viewer's setting. Dark when it cannot be read."""
+    try:
+        kind = st.context.theme.type
+    except Exception:
+        return "dark"
+    return kind if kind in PALETTES else "dark"
+
+
+_BRAND: dict = {}
+
+
+def set_brand(brand: dict | None) -> None:
+    """A demo's company look: per-mode color overrides plus heading font and corner radius."""
+    global _BRAND
+    _BRAND = dict(brand or {})
+
+
+def palette(kind: str | None = None) -> dict[str, str]:
+    kind = kind or mode()
+    base = dict(PALETTES[kind])
+    base.update({key: value for key, value in (_BRAND.get(kind) or {}).items() if key in base})
+    return base
+
+
+class _Palette(dict):
+    """Reads like a dict of the dark palette, but hands back the active mode's color."""
+
+    def __getitem__(self, key: str) -> str:
+        return palette()[key]
+
+
+COLORS = _Palette(PALETTES["dark"])
 ILLUSTRATIVE = "Illustrative data"
 FONT = "Geist, -apple-system, 'Segoe UI', sans-serif"
 KIND_WORDS = {"now": "Past limit", "forecast": "At this rate"}
@@ -43,15 +81,14 @@ CSS = """
   html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp button, .stApp input, .stApp textarea {
     font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums;
   }
-  .stApp { background: #0a0a0a; color: #fafafa; }
-  .block-container { padding-top: 4.2rem; padding-bottom: 4rem; max-width: 1040px; }
-  [data-testid="stHeader"] { background: rgba(10,10,10,.92); border-bottom: 1px solid rgba(255,255,255,.08); }
-  [data-testid="stSidebar"] { background: #0a0a0a; border-right: 1px solid rgba(255,255,255,.08); }
+  .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--fd-page); color: var(--fd-text); }
+  .block-container { padding-top: 3.2rem; padding-bottom: 4rem; max-width: 1080px; }
+  [data-testid="stHeader"] { background: var(--fd-page); border-bottom: 1px solid var(--fd-line); }
   [data-testid="stDecoration"], [data-testid="stStatusWidget"] { display: none; }
 
   /* Type: titles in Instrument Sans, six sizes, sentence case. */
-  h1, h2, h3, h4, .fd-headline, .fd-fig-value, .fd-brand { font-family: 'Instrument Sans', Geist, sans-serif !important; }
-  h1 { font-size: 24px !important; font-weight: 600 !important; letter-spacing: -.01em; padding: 0 0 4px !important; }
+  h1, h2, h3, h4, .fd-headline, .fd-fig-value, .fd-brand { font-family: var(--fd-heading) !important; }
+  h1 { font-size: 24px !important; font-weight: var(--fd-heading-weight) !important; letter-spacing: -.02em; padding: 0 0 4px !important; }
   h2 { font-size: 14px !important; font-weight: 600 !important; padding: 0 !important; margin: 0 !important; }
   h3 { font-size: 16px !important; font-weight: 600 !important; padding: 12px 0 4px !important; }
   h4 { font-size: 14px !important; font-weight: 600 !important; padding: 12px 0 2px !important; }
@@ -59,85 +96,117 @@ CSS = """
   .stApp p, .stApp li { font-size: 14px; line-height: 1.55; }
 
   /* Top strip: what this is, as of when, on what data. */
-  .fd-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: #a1a1a1; }
-  .fd-brand { color: #fafafa; font-weight: 600; font-size: 14px; }
-  .fd-sep { color: #525252; }
+  .fd-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--fd-muted); }
+  .fd-brand { color: var(--fd-text); font-weight: 600; font-size: 14px; }
+  .fd-sep { color: var(--fd-baseline); }
 
-  .fd-eyebrow { color: #a1a1a1; font-size: 13px; margin-bottom: 8px; }
-  .fd-headline { font-size: 30px; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; color: #fafafa;
+  .fd-eyebrow { color: var(--fd-muted); font-size: 13px; margin-bottom: 8px; }
+  .fd-headline { font-size: 30px; line-height: 1.2; font-weight: var(--fd-heading-weight); letter-spacing: -.015em; color: var(--fd-text);
     max-width: 22ch; margin: 0 0 4px; }
-  .fd-sub { color: #a1a1a1; font-size: 14px; margin: 0 0 8px; max-width: 72ch; }
-  .fd-note { color: #737373; font-size: 12px; line-height: 1.5; max-width: 72ch; }
+  .fd-sub { color: var(--fd-muted); font-size: 14px; margin: 0 0 8px; max-width: 72ch; }
+  .fd-note { color: var(--fd-faint); font-size: 12px; line-height: 1.5; max-width: 72ch; }
 
   /* A section is a thin line and a small title. No box. */
   .fd-section { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; margin-top: 32px; margin-bottom: 8px; }
-  .fd-section-title { font-family: 'Instrument Sans', Geist, sans-serif; font-size: 14px; font-weight: 600; color: #fafafa; }
-  .fd-section-note { color: #737373; font-size: 12px; text-align: right; }
+    border-top: 1px solid var(--fd-line); padding-top: 16px; margin-top: 32px; margin-bottom: 8px; }
+  .fd-section-title { font-family: var(--fd-heading); font-size: 14px; font-weight: 600; color: var(--fd-text); }
+  .fd-section-note { color: var(--fd-faint); font-size: 12px; text-align: right; }
 
   /* Key figures: one strip, one size. */
   .fd-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 16px 24px; padding: 8px 0 20px; }
-  .fd-fig-label { color: #a1a1a1; font-size: 12px; }
-  .fd-fig-value { color: #fafafa; font-size: 24px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
-  .fd-fig-sub { color: #737373; font-size: 12px; }
+  .fd-fig-label { color: var(--fd-muted); font-size: 12px; }
+  .fd-fig-value { color: var(--fd-text); font-size: 24px; font-weight: var(--fd-heading-weight); letter-spacing: -.01em; line-height: 1.3; }
+  .fd-fig-sub { color: var(--fd-faint); font-size: 12px; }
 
   /* Provenance: calculated is blue ink, an assumption has a gray fill. */
-  .ink-modeled { color: #8db6de; }
-  .ink-assumed { background: #262626; border-radius: 4px; padding: 0 4px; }
-  .fd-legend { color: #737373; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .ink-modeled { color: var(--fd-accent-ink); }
+  .ink-assumed { background: var(--fd-hover); border-radius: 4px; padding: 0 4px; }
+  .fd-legend { color: var(--fd-faint); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
   /* Flags: rows, not cards. */
-  .fd-rows { border-top: 1px solid rgba(255,255,255,.08); margin-top: 16px; }
+  .fd-rows { border-top: 1px solid var(--fd-line); margin-top: 16px; }
   .fd-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 168px 124px; gap: 16px; align-items: center;
-    padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.08); transition: background-color 120ms ease; }
-  .fd-row:hover { background: rgba(255,255,255,.02); }
-  .fd-state { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #fafafa; white-space: nowrap; }
+    padding: 14px 0; border-bottom: 1px solid var(--fd-line); transition: background-color 120ms ease; }
+  .fd-row:hover { background: var(--fd-wash); }
+  .fd-state { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-text); white-space: nowrap; }
   .fd-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
-  .fd-dot.now { background: #e5938c; }
-  .fd-dot.forecast { border: 1.5px solid #8db6de; }
-  .fd-row-title { font-size: 14px; font-weight: 600; color: #fafafa; }
-  .fd-row-title span { color: #a1a1a1; font-weight: 400; }
-  .fd-row-text { font-size: 13px; color: #d4d4d4; line-height: 1.5; margin-top: 2px; }
-  .fd-row-meta { font-size: 12px; color: #737373; margin-top: 4px; overflow-wrap: anywhere; }
-  .fd-row-nums { text-align: right; font-size: 13px; color: #a1a1a1; line-height: 1.5; }
-  .fd-row-nums b { display: block; font-family: 'Instrument Sans', Geist, sans-serif; font-size: 20px; font-weight: 600; color: #fafafa; }
-  .fd-row-nums b.over { color: #e5938c; }
-  .fd-rows-foot { color: #737373; font-size: 12px; padding-top: 8px; }
-  .fd-empty { color: #a1a1a1; font-size: 14px; padding: 16px 0; }
+  .fd-dot.now { background: var(--fd-brick); }
+  .fd-dot.forecast { border: 1.5px solid var(--fd-accent); }
+  .fd-row-title { font-size: 14px; font-weight: 600; color: var(--fd-text); }
+  .fd-row-title span { color: var(--fd-muted); font-weight: 400; }
+  .fd-row-text { font-size: 13px; color: var(--fd-soft); line-height: 1.5; margin-top: 2px; }
+  .fd-row-meta { font-size: 12px; color: var(--fd-faint); margin-top: 4px; overflow-wrap: anywhere; }
+  .fd-row-nums { text-align: right; font-size: 13px; color: var(--fd-muted); line-height: 1.5; }
+  .fd-row-nums b { display: block; font-family: var(--fd-heading); font-size: 20px; font-weight: 600; color: var(--fd-text); }
+  .fd-row-nums b.over { color: var(--fd-brick); }
+  .fd-rows-foot { color: var(--fd-faint); font-size: 12px; padding-top: 8px; }
+  .fd-empty { color: var(--fd-muted); font-size: 14px; padding: 16px 0; }
 
   /* Tables: numbers right, labels left, row lines only. */
   .fd-table-wrap { overflow-x: auto; }
   .fd-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  .fd-table th { text-align: right; font-weight: 500; color: #a1a1a1; padding: 6px 12px 6px 0; white-space: nowrap;
-    border-bottom: 1px solid rgba(255,255,255,.1); }
-  .fd-table td { text-align: right; padding: 7px 12px 7px 0; border-bottom: 1px solid rgba(255,255,255,.06); white-space: nowrap; }
-  .fd-table th:first-child, .fd-table td:first-child { text-align: left; color: #a1a1a1; }
-  .fd-table tr:hover td { background: rgba(255,255,255,.02); }
+  .fd-table th { text-align: right; font-weight: 500; color: var(--fd-muted); padding: 6px 12px 6px 0; white-space: nowrap;
+    border-bottom: 1px solid var(--fd-border); }
+  .fd-table td { text-align: right; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--fd-line); white-space: nowrap; }
+  .fd-table th:first-child, .fd-table td:first-child { text-align: left; color: var(--fd-muted); }
+  .fd-table, .fd-table th, .fd-table td { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+  .fd-table tr { border: 0 !important; background: transparent !important; }
+  .fd-table tr:hover td { background: var(--fd-wash); }
 
   /* Research notes. */
   .fd-fact { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; padding: 12px 0;
-    border-bottom: 1px solid rgba(255,255,255,.06); }
-  .fd-kind { font-size: 12px; color: #a1a1a1; padding-top: 2px; }
+    border-bottom: 1px solid var(--fd-line); }
+  .fd-kind { font-size: 12px; color: var(--fd-muted); padding-top: 2px; }
   .fd-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 32px; padding: 8px 0; }
-  .fd-step-n { color: #737373; font-size: 12px; }
+  .fd-step-n { color: var(--fd-faint); font-size: 12px; }
   .fd-step-t { font-weight: 600; font-size: 14px; }
-  .fd-verdict { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #fafafa; margin-bottom: 4px; }
+  .fd-verdict { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fd-text); margin-bottom: 4px; }
 
   /* Streamlit controls, made plain. Buttons are ink, not color. */
-  [data-testid="stVerticalBlockBorderWrapper"] { border-color: rgba(255,255,255,.1) !important; border-radius: 8px; }
+  [data-testid="stVerticalBlockBorderWrapper"] { border-color: var(--fd-border) !important; border-radius: 8px; }
   .stButton > button, .stDownloadButton > button, [data-testid="stPopover"] button {
-    border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: transparent; color: #fafafa;
+    border-radius: var(--fd-radius); border: 1px solid var(--fd-border-strong); background: transparent; color: var(--fd-text);
     font-size: 13px; min-height: 32px; padding: 2px 12px; transition: background-color 120ms ease; }
   .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stPopover"] button:hover {
-    background: #262626; border-color: rgba(255,255,255,.24); color: #fafafa; }
-  .stButton > button[kind="primary"] { background: #fafafa; color: #0a0a0a; border-color: #fafafa; }
-  .stButton > button[kind="primary"]:hover { background: #e5e5e5; color: #0a0a0a; }
-  [data-testid="stExpander"] details { border: 0; border-bottom: 1px solid rgba(255,255,255,.06); border-radius: 0; }
-  [data-testid="stExpander"] summary { padding-left: 0; font-size: 13px; color: #a1a1a1; }
-  [data-testid="stWidgetLabel"] p { font-size: 12px !important; color: #a1a1a1; }
-  [data-testid="stSlider"] [data-testid="stSliderThumbValue"] { font-size: 12px; color: #fafafa; }
-  [data-testid="stCaptionContainer"] p { font-size: 12px !important; color: #737373; }
-  .stApp a, .stApp a:visited { color: #fafafa !important; text-underline-offset: 3px; }
+    background: var(--fd-hover); border-color: var(--fd-border-strong); color: var(--fd-text); }
+  .stButton > button[kind="primary"] { background: var(--fd-button); color: var(--fd-on-button); border-color: var(--fd-button); }
+  .stButton > button[kind="primary"]:hover { background: var(--fd-button); color: var(--fd-on-button); opacity: .9; }
+  [data-testid="stExpander"] details { border: 0; border-bottom: 1px solid var(--fd-line); border-radius: 0; }
+  [data-testid="stExpander"] summary { padding-left: 0; font-size: 13px; color: var(--fd-muted); }
+  [data-testid="stWidgetLabel"] p { font-size: 12px !important; color: var(--fd-muted); }
+  [data-testid="stSlider"] [data-testid="stSliderThumbValue"] { font-size: 12px; color: var(--fd-text); }
+  [data-testid="stCaptionContainer"] p { font-size: 12px !important; color: var(--fd-faint); }
+  .stApp a, .stApp a:visited { color: var(--fd-text) !important; text-underline-offset: 3px; }
+
+
+  /* Sidebar: the list of what is tracked. It recedes behind the page. */
+  [data-testid="stSidebar"] { background: var(--fd-tile); border-right: 1px solid var(--fd-line); }
+  [data-testid="stSidebarNav"] a span, [data-testid="stSidebarNavLink"] span { font-size: 13px; }
+  [data-testid="stNavSectionHeader"] { font-size: 12px; color: var(--fd-faint); text-transform: none; letter-spacing: 0; }
+  .fd-side-brand { font-family: var(--fd-heading); font-weight: 600; font-size: 14px; color: var(--fd-text); }
+  .fd-side-sub { color: var(--fd-faint); font-size: 12px; line-height: 1.45; margin-top: 2px; }
+
+  /* Run badge and key tiles. */
+  .fd-badge { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--fd-border); font-size: 12px; color: var(--fd-muted); white-space: nowrap; }
+  .fd-badge b { color: var(--fd-text); font-weight: 500; }
+  .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+  .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 8px 0 4px; }
+  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-radius); padding: 14px 16px; }
+  .fd-tile-label { display: flex; align-items: center; gap: 8px; color: var(--fd-muted); font-size: 12px; }
+  .fd-tile-value { font-family: var(--fd-heading); font-size: 28px; font-weight: var(--fd-heading-weight);
+    letter-spacing: -.01em; line-height: 1.25; color: var(--fd-text); margin-top: 4px; }
+  .fd-tile-sub { color: var(--fd-faint); font-size: 12px; }
+  .fd-dot.ok { background: var(--fd-baseline); }
+  .fd-table td .fd-state { justify-content: flex-start; }
+  .fd-table td.fd-left, .fd-table th.fd-left { text-align: left; }
+  .fd-table td.fd-strong { color: var(--fd-text); font-weight: 500; }
+  .fd-table td.fd-over { color: var(--fd-brick); }
+  .fd-table td svg { vertical-align: middle; }
+  .fd-log { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; padding: 10px 0;
+    border-bottom: 1px solid var(--fd-line); font-size: 13px; }
+  .fd-log-step { color: var(--fd-muted); }
+  .fd-log-text { color: var(--fd-soft); }
 
   @media (max-width: 720px) {
     .block-container { padding-left: 1rem; padding-right: 1rem; }
@@ -155,8 +224,17 @@ CSS = """
 """
 
 
+def variables_css(kind: str | None = None) -> str:
+    values = {f"--fd-{name}": value for name, value in palette(kind).items()}
+    heading = _BRAND.get("heading_font") or "Instrument Sans"
+    values["--fd-heading"] = f"'{heading}', Geist, sans-serif"
+    values["--fd-heading-weight"] = str(_BRAND.get("heading_weight") or 600)
+    values["--fd-radius"] = str(_BRAND.get("radius") or "8px")
+    return "<style>:root {" + " ".join(f"{name}: {value};" for name, value in values.items()) + "}</style>"
+
+
 def apply_theme() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(variables_css() + CSS, unsafe_allow_html=True)
 
 
 def html(markup: str) -> None:
@@ -230,13 +308,14 @@ def big_figure(label: str, value: str, sub: str = "", ink: str = "") -> None:
 
 # ---------- flags ----------
 
-def sparkline_svg(flag: Flag, width: int = 168, height: int = 40) -> str:
-    """Recent history, the limit, and the dotted path to it."""
-    values = [float(row["value"]) for row in flag.evidence_rows if isinstance(row.get("value"), (int, float))]
+def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = "",
+              width: int = 168, height: int = 40) -> str:
+    """Recent history against the limit. `forecast` adds the dotted path to the limit."""
+    values = [float(value) for value in values]
     if not values:
         return ""
-    ahead = flag.kind == "forecast"
-    low, high = min(values + [flag.threshold]), max(values + [flag.threshold])
+    ahead = kind == "forecast"
+    low, high = min(values + [limit]), max(values + [limit])
     span = (high - low) or 1.0
     history_width = width * (0.68 if ahead else 1.0) - 4
 
@@ -245,21 +324,27 @@ def sparkline_svg(flag: Flag, width: int = 168, height: int = 40) -> str:
 
     step = history_width / max(len(values) - 1, 1)
     points = [(round(2 + index * step, 1), y(value)) for index, value in enumerate(values)]
-    color = COLORS["brick"] if flag.kind == "now" else COLORS["accent"]
+    color = {"now": COLORS["brick"], "forecast": COLORS["accent"]}.get(kind, COLORS["muted"])
     parts = [
         f'<svg class="fd-spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
-        f'aria-label="{escape(flag.label)} for {escape(flag.entity)}, recent trend against its limit">',
-        f'<line x1="0" x2="{width}" y1="{y(flag.threshold)}" y2="{y(flag.threshold)}" stroke="{COLORS["baseline"]}" '
+        f'aria-label="{escape(label)}">',
+        f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="{COLORS["baseline"]}" '
         'stroke-width="1" stroke-dasharray="3 3"/>',
         f'<polyline fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
         f'points="{" ".join(f"{px},{py}" for px, py in points)}"/>',
     ]
     last_x, last_y = points[-1]
     if ahead:
-        parts.append(f'<line x1="{last_x}" y1="{last_y}" x2="{width - 3}" y2="{y(flag.threshold)}" stroke="{color}" '
+        parts.append(f'<line x1="{last_x}" y1="{last_y}" x2="{width - 3}" y2="{y(limit)}" stroke="{color}" '
                      'stroke-width="1.75" stroke-dasharray="1 4" stroke-linecap="round"/>')
     parts.append(f'<circle cx="{last_x}" cy="{last_y}" r="2.5" fill="{color}"/></svg>')
     return "".join(parts)
+
+
+def sparkline_svg(flag: Flag, width: int = 168, height: int = 40) -> str:
+    values = [row["value"] for row in flag.evidence_rows if isinstance(row.get("value"), (int, float))]
+    return spark_svg(values, flag.threshold, flag.kind,
+                     f"{flag.label} for {flag.entity}, recent trend against its limit", width, height)
 
 
 def _flag_row(flag: Flag, exp: Explanation) -> str:
@@ -292,6 +377,81 @@ def flag_rows_html(flags: list[Flag], explanations: dict[str, Explanation]) -> s
 
 def flag_rows(flags: list[Flag], explanations: dict[str, Explanation]) -> None:
     html(flag_rows_html(flags, explanations))
+
+
+# ---------- monitor ----------
+
+STATUS_WORDS = {"now": "Past limit", "forecast": "At this rate", "ok": "Within limit"}
+
+
+def status_html(kind: str) -> str:
+    return f'<span class="fd-state"><span class="fd-dot {kind}"></span>{STATUS_WORDS[kind]}</span>'
+
+
+def badge_html(parts: list[str]) -> str:
+    first, rest = parts[0], parts[1:]
+    tail = "".join(f" · {escape(part)}" for part in rest)
+    return f'<span class="fd-badge"><span class="fd-dot ok"></span><span><b>{escape(first)}</b>{tail}</span></span>'
+
+
+def tiles_html(items: list[tuple]) -> str:
+    """items: (label, value, sub) or (label, value, sub, status). Bordered tiles, one size."""
+    tiles = []
+    for label, value, sub, *rest in items:
+        dot = f'<span class="fd-dot {rest[0]}"></span>' if rest and rest[0] else ""
+        tiles.append(f'<div class="fd-tile"><div class="fd-tile-label">{dot}{escape(label)}</div>'
+                     f'<div class="fd-tile-value">{escape(str(value))}</div>'
+                     f'<div class="fd-tile-sub">{escape(sub)}</div></div>')
+    return '<div class="fd-tiles">' + "".join(tiles) + "</div>"
+
+
+def tiles(items: list[tuple]) -> None:
+    html(tiles_html(items))
+
+
+def room_text(headroom: float) -> str:
+    share = abs(headroom) * 100
+    return f"{share:.0f}% over" if headroom < 0 else f"{share:.0f}% left"
+
+
+def tracked_table_html(tracked: list, show_metric: bool = True) -> str:
+    """Every series being watched: status in words, value, limit, room left, and its trend."""
+    head = '<th class="fd-left">Status</th>' + ('<th class="fd-left">Metric</th>' if show_metric else "")
+    head += '<th class="fd-left">Item</th><th>Now</th><th>Limit</th><th>Room</th><th>Last 12 months</th>'
+    body = []
+    for item in tracked:
+        when = f" · {item.date_expected:%b} {item.date_expected.day}" if item.date_expected else ""
+        metric = f'<td class="fd-left">{escape(item.label)}</td>' if show_metric else ""
+        over = " fd-over" if item.status == "now" else ""
+        body.append(
+            f'<tr><td class="fd-left">{status_html(item.status)}</td>{metric}'
+            f'<td class="fd-left fd-strong">{escape(item.entity)}</td>'
+            f'<td class="fd-strong{over}">{escape(fmt(item.actual, item.unit))}</td>'
+            f'<td>{"under" if item.op == ">" else "over"} {escape(fmt(item.limit, item.unit))}</td>'
+            f'<td class="{over.strip()}">{room_text(item.headroom)}{escape(when)}</td>'
+            f'<td>{spark_svg([value for _, value in item.history], item.limit, item.status, f"{item.entity} trend", 120, 28)}</td></tr>'
+        )
+    return f'<div class="fd-table-wrap"><table class="fd-table"><tr>{head}</tr>{"".join(body)}</table></div>'
+
+
+def runs_table_html(runs: list) -> str:
+    """Newest first. What each run checked, what it found, and what changed since the run before."""
+    head = ('<th class="fd-left">Run</th><th>Series checked</th><th>Past limit</th><th>At this rate</th>'
+            '<th class="fd-left">Change since the run before</th>')
+    body = []
+    for run in reversed(runs):
+        changes = [f"New: {name}" for name in run.new] + [f"Cleared: {name}" for name in run.cleared]
+        body.append(
+            f'<tr><td class="fd-left fd-strong">{run.as_of:%b} {run.as_of.day}, {run.as_of.year}</td>'
+            f'<td>{run.checked}</td><td class="{"fd-over" if run.now else ""}">{run.now}</td><td>{run.forecast}</td>'
+            f'<td class="fd-left" style="white-space:normal">{escape("; ".join(changes)) or "No change"}</td></tr>'
+        )
+    return f'<div class="fd-table-wrap"><table class="fd-table"><tr>{head}</tr>{"".join(body)}</table></div>'
+
+
+def log_html(lines: list[tuple[str, str]]) -> str:
+    return "".join(f'<div class="fd-log"><div class="fd-log-step">{escape(step)}</div>'
+                   f'<div class="fd-log-text">{escape(text)}</div></div>' for step, text in lines)
 
 
 # ---------- tables ----------
@@ -344,9 +504,9 @@ def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | No
                     "font": {"color": COLORS["text"], "family": FONT}},
         bargap=0.4,
     )
-    fig.update_xaxes(showgrid=False, linecolor="rgba(255,255,255,.12)", tickcolor="rgba(0,0,0,0)", automargin=True,
+    fig.update_xaxes(showgrid=False, linecolor=COLORS["border-strong"], tickcolor="rgba(0,0,0,0)", automargin=True,
                      tickangle=0, nticks=5, tickformat="%b %y")
-    fig.update_yaxes(gridcolor="rgba(255,255,255,.06)", zeroline=False, automargin=True,
+    fig.update_yaxes(gridcolor=COLORS["line"], zeroline=False, automargin=True,
                      **(axis_format(unit) if unit else {}))
     fig.add_annotation(text=ILLUSTRATIVE, xref="paper", yref="paper", x=1, y=0, xanchor="right", yanchor="top",
                        yshift=-32, showarrow=False, font={"size": 10, "color": COLORS["faint"]})
