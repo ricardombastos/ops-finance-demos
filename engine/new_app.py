@@ -125,7 +125,16 @@ APP = '''"""{company} demo. Run: streamlit run apps/{slug}/app.py"""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+# A hosted app keeps imported modules in memory after a new push. If any source file is newer than the
+# copy that was loaded, drop the loaded copies so this run imports the new code.
+_stamp = max(path.stat().st_mtime for folder in ("engine", "apps") for path in (ROOT / folder).rglob("*.py"))
+if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp:
+    for name in [name for name in sys.modules if name == "engine" or name.startswith(("engine.", "apps."))]:
+        del sys.modules[name]
+sys._founder_demo_stamp = _stamp
 
 from apps.{slug} import pages  # noqa: E402
 from engine.shell import page, run_app  # noqa: E402
