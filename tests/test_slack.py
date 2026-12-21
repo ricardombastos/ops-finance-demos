@@ -62,3 +62,18 @@ def test_preview_shows_status_instead_of_buttons():
     flag = now_flag()
     html = render_preview([payload(flag)], "Bot", statuses={flag.id: "Approved"})
     assert "Approved" in html and "Reassign" not in html
+
+
+def test_payload_carries_fields_and_a_primary_button():
+    p = payload(forecast_flag())
+    fields = [field["text"] for field in p["blocks"][1]["fields"]]
+    assert any(text.startswith("*Now*") for text in fields) and any(text.startswith("*Limit*") for text in fields)
+    assert any(text.startswith("*Expected*") for text in fields) and any(text.startswith("*Owner*") for text in fields)
+    assert p["blocks"][3]["elements"][0]["style"] == "primary"
+
+
+def test_preview_looks_like_a_slack_channel():
+    html = render_preview([payload()], "Portfolio monitor")
+    for piece in ('class="s-fields"', 'class="btn primary"', 'class="composer"', "Preview only", ">APP<", "Today"):
+        assert piece in html
+    assert 'class="slack dark"' in render_preview([payload()], "Bot", dark=True)

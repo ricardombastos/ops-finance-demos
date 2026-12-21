@@ -33,6 +33,7 @@ brand:
     brick: "#b42318"
     baseline: "#b9b2ab"
     card: "#f2ece7"
+    data: "#313030"
     button: "#ff5c00"
     on-button: "#ffffff"
   dark:
@@ -53,6 +54,7 @@ brand:
     brick: "#ff8f8f"
     baseline: "#6b6765"
     card: "#2a2928"
+    data: "#e4dfda"
     button: "#ff5c00"
     on-button: "#ffffff"
 tables:

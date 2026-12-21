@@ -243,3 +243,14 @@ def test_charts_keep_their_own_text_colors_in_dark():
     fig = ui.style_fig(go.Figure(go.Scatter(x=[1], y=[1])))
     assert fig.layout.xaxis.tickfont.color == ui.COLORS["muted"] and fig.layout.legend.font.color == ui.COLORS["soft"]
     assert '[data-testid="stButtonGroup"] button[aria-checked="true"]' in ui.CSS
+
+
+def test_chart_series_use_ink_not_the_brand_accent():
+    for kind in ("light", "dark"):
+        assert ui.PALETTES[kind]["data"] != ui.PALETTES[kind]["accent"]
+    ui.set_brand({"light": {"accent": "#ff5c00", "data": "#313030"}})
+    try:
+        assert ui.palette("light")["data"] == "#313030"
+    finally:
+        ui.set_brand({})
+    assert '[aria-current="page"]' in ui.CSS

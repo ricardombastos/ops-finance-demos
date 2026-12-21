@@ -66,3 +66,23 @@ def test_activity_says_what_was_done_and_that_nothing_was_sent():
     assert f"{len(tracked)} series" in text and f"{len(rules)} rules" in text
     assert "Nothing was sent" in text and cfg.channel in text
     assert len(lines) >= 5
+
+
+def test_a_metric_chart_shows_one_series_against_its_limit():
+    import datetime as dt
+
+    from engine import pages_common
+    from engine.monitor import Tracked
+    from engine.rules import load_rules
+
+    rule = next(rule for rule in load_rules("corgi") if rule.id == "broker_share")
+    history = [(dt.date(2026, 8, 31), 0.36), (dt.date(2026, 9, 30), 0.40), (dt.date(2026, 10, 31), 0.44)]
+    item = Tracked(rule_id=rule.id, label=rule.label, entity="Small business", unit="pct", op=">", actual=0.44,
+                   limit=0.5, headroom=0.12, status="forecast", owner="@x", date_expected=dt.date(2026, 12, 20),
+                   history=history)
+    fig = pages_common.series_fig(item, rule)
+    assert len(fig.data) == 3  # the line, its latest point, the dotted path to the limit
+    assert fig.layout.showlegend is False
+    assert [note.text for note in fig.layout.annotations if note.text.startswith("Limit")] == ["Limit 50.0%"]
+    low, high = fig.layout.yaxis.range
+    assert low < 0.36 and high > 0.5

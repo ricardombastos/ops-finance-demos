@@ -24,7 +24,7 @@ PALETTES = {
         "muted": "#a1a1a1", "faint": "#737373", "border": "rgba(255,255,255,.1)",
         "border-strong": "rgba(255,255,255,.2)", "line": "rgba(255,255,255,.08)", "wash": "rgba(255,255,255,.03)",
         "accent": "#8db6de", "accent-ink": "#8db6de", "ahead": "#8db6de", "brick": "#e5938c", "baseline": "#525252",
-        "card": "#171717",
+        "card": "#171717", "data": "#e5e5e5",
         "button": "#fafafa", "on-button": "#0a0a0a",
     },
     "light": {
@@ -32,7 +32,7 @@ PALETTES = {
         "muted": "#525252", "faint": "#737373", "border": "rgba(0,0,0,.1)",
         "border-strong": "rgba(0,0,0,.22)", "line": "rgba(0,0,0,.08)", "wash": "rgba(0,0,0,.025)",
         "accent": "#2a5f93", "accent-ink": "#2a5f93", "ahead": "#2a5f93", "brick": "#a63d36", "baseline": "#a3a3a3",
-        "card": "#f5f5f5",
+        "card": "#f5f5f5", "data": "#262626",
         "button": "#0a0a0a", "on-button": "#ffffff",
     },
 }
@@ -265,6 +265,12 @@ CSS = """
   [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--fd-card) !important;
     border-color: var(--fd-border-strong) !important; }
   [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--fd-text) !important; font-weight: 500; }
+  /* The brand color lives on controls and marks, never on chart series. */
+  [data-testid="stButtonGroup"] button[aria-checked="true"] { box-shadow: inset 0 -2px 0 var(--fd-accent); }
+  [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"] { color: var(--fd-accent) !important; }
+  .fd-side-brand::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+    background: var(--fd-accent); margin-right: 8px; vertical-align: 1px; }
+  .fd-badge .fd-icon { color: var(--fd-accent); }
   [data-testid="stNavSectionHeader"] { font-size: 12px; color: var(--fd-faint); text-transform: none; letter-spacing: 0; }
   .fd-side-brand { font-family: var(--fd-heading); font-weight: 600; font-size: 14px; color: var(--fd-text); }
   .fd-side-sub { color: var(--fd-faint); font-size: 12px; line-height: 1.45; margin-top: 2px; }

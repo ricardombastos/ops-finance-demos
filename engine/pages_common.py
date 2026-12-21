@@ -107,6 +107,29 @@ def _activity(ctx: Ctx) -> None:
     ui.html(ui.log_html(monitor_data.activity(result, ctx.tracked, ctx.rules, ctx.cfg)))
 
 
+def series_fig(item, rule) -> go.Figure:
+    """One tracked series against its limit: the line, its latest value, and the dotted path if it is on pace
+    to reach the limit. Nothing else is drawn on it."""
+    dates = [day for day, _ in item.history]
+    values = [value for _, value in item.history]
+    color = ui.COLORS[{"now": "brick", "forecast": "ahead"}.get(item.status, "data")]
+    fig = go.Figure(go.Scatter(x=dates, y=values, mode="lines", name=item.entity, line={"color": color, "width": 2},
+                               hovertemplate="%{x|%b %Y}: %{y}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=dates[-1:], y=values[-1:], mode="markers", hoverinfo="skip", marker=ui.marker(color)))
+    landing = item.date_expected if item.status == "forecast" else None
+    if landing:
+        fig.add_trace(go.Scatter(x=[dates[-1], landing], y=[values[-1], item.limit], mode="lines", hoverinfo="skip",
+                                 line={"color": color, "width": 2, "dash": "dot"}))
+    ui.limit_line(fig, item.limit, f"Limit {fmt(item.limit, rule.unit)}")
+    ui.end_label(fig, dates[-1], values[-1], fmt(values[-1], rule.unit))
+    ui.style_fig(fig, height=260, unit=rule.unit)
+    low, high = min(values + [item.limit]), max(values + [item.limit])
+    pad = (high - low or abs(high) or 1.0) * 0.15
+    fig.update_yaxes(range=[low - pad, high + pad])
+    fig.update_layout(showlegend=False, hovermode="closest", margin={"r": 24})
+    return ui.month_ticks(fig, dates, extra=landing)
+
+
 def metric_page(rule):
     """A page for one tracked metric: every item under the rule, its trend, limit and pace."""
 
@@ -130,36 +153,13 @@ def metric_page(rule):
             (f"{'Over' if closest.headroom < 0 else 'Room left'}: {closest.entity}", f"{abs(closest.headroom) * 100:.0f}%", ""),
         ])
 
-        fig = go.Figure()
-        quiet_shown = False
-        for item in sorted(items, key=lambda item: -monitor_data.STATUS_ORDER[item.status]):
-            dates = [day for day, _ in item.history]
-            values = [value for _, value in item.history]
-            if item.status == "ok":
-                fig.add_trace(go.Scatter(x=dates, y=values, mode="lines", name="Within limit", legendgroup="ok",
-                                         showlegend=not quiet_shown, line={"color": ui.COLORS["baseline"], "width": 1.5},
-                                         hovertemplate=f"{item.entity}: %{{y}}<extra></extra>"))
-                quiet_shown = True
-                if len(items) <= 4:  # few enough lines to name each one at its end
-                    ui.end_label(fig, dates[0], values[0], item.entity, quiet=True)
-                continue
-            color = ui.COLORS["brick"] if item.status == "now" else ui.COLORS["ahead"]
-            fig.add_trace(go.Scatter(x=dates, y=values, mode="lines", name=item.entity, line={"color": color, "width": 2},
-                                     hovertemplate=f"{item.entity}: %{{y}}<extra></extra>"))
-            fig.add_trace(go.Scatter(x=dates[-1:], y=values[-1:], mode="markers", showlegend=False, hoverinfo="skip",
-                                     marker=ui.marker(color)))
-            ui.end_label(fig, dates[-1], values[-1], f"{item.entity} {fmt(values[-1], rule.unit)}")
-            if item.status == "forecast" and item.date_expected:
-                fig.add_trace(go.Scatter(x=[dates[-1], item.date_expected], y=[values[-1], item.limit], mode="lines",
-                                         showlegend=False, hoverinfo="skip",
-                                         line={"color": color, "width": 2, "dash": "dot"}))
-        for limit in sorted({item.limit for item in items if item.status != "ok"} or {items[0].limit}):
-            ui.limit_line(fig, limit, f"Limit {fmt(limit, rule.unit)}")
-        ui.style_fig(fig, height=320, unit=rule.unit)
-        fig.update_layout(hovermode="closest", showlegend=False, margin={"r": 56})
-        landings = [item.date_expected for item in items if item.status == "forecast" and item.date_expected]
-        ui.month_ticks(fig, [day for item in items for day, _ in item.history], extra=max(landings) if landings else None)
-        ui.show_fig(fig, key=f"metric-{rule.id}")
+        focus = [item for item in items if item.status != "ok"] or [closest]
+        for start in range(0, len(focus), 2):
+            pair = focus[start:start + 2]
+            for column, item in zip(st.columns(len(pair), gap="large"), pair):
+                with column:
+                    ui.section(item.entity, ui.STATUS_WORDS[item.status])
+                    ui.show_fig(series_fig(item, rule), key=f"metric-{rule.id}-{item.entity}")
 
         if flags:
             ui.html(ui.panel_html(ui.flag_rows_html(flags, ctx.result.explanations)))
@@ -174,7 +174,7 @@ def slack(ctx: Ctx) -> None:
     statuses = st.session_state.setdefault("fd-slack-status", {})
     live = {flag.id for flag in ctx.result.flags}
     shown = {flag_id: status for flag_id, status in statuses.items() if flag_id in live}
-    st.html(render_preview(ctx.result.payloads, ctx.cfg.bot_name, statuses=shown))
+    st.html(render_preview(ctx.result.payloads, ctx.cfg.bot_name, statuses=shown, dark=ui.mode() == "dark"))
 
     if ctx.result.flags:
         ui.section("Try the buttons")
