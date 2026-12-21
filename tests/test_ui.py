@@ -17,13 +17,10 @@ def test_css_has_no_side_stripes():
 
 
 def test_colors_are_neutral():
-    assert ui.COLORS["page"] == "#0a0a0a"
-    assert ui.COLORS["tile"] == "#171717"
-    assert ui.COLORS["hover"] == "#262626"
-    assert ui.COLORS["text"] == "#fafafa"
-    assert ui.COLORS["muted"] == "#a1a1a1"
-    assert ui.COLORS["border"] == "rgba(255,255,255,.1)"
-    assert ui.COLORS["line"] == "rgba(255,255,255,.08)"
+    dark = ui.PALETTES["dark"]
+    assert (dark["page"], dark["tile"], dark["hover"]) == ("#0a0a0a", "#171717", "#262626")
+    assert (dark["text"], dark["muted"]) == ("#fafafa", "#a1a1a1")
+    assert ui.COLORS["page"] == "#ffffff"  # light is the default
 
 
 def test_css_respects_reduced_motion_and_phone():
@@ -37,7 +34,7 @@ def test_big_figure_html_is_static_and_escaped():
 
 
 def test_palette_is_one_calm_blue_and_one_brick_with_no_green_or_amber():
-    assert ui.COLORS["accent"] == "#8db6de" and ui.COLORS["brick"] == "#e5938c"
+    assert ui.PALETTES["dark"]["accent"] == "#8db6de" and ui.PALETTES["dark"]["brick"] == "#e5938c"
     assert "green" not in ui.COLORS and "medium" not in ui.COLORS
     for banned in ("#22c55e", "#f59e0b", "#3b82f6", "#ef4444"):
         assert banned not in ui.CSS
@@ -163,13 +160,39 @@ def test_a_demo_can_carry_its_company_brand_and_it_stays_readable():
         ui.set_brand(None)
     assert ui.palette("light")["page"] == "#ffffff"
     assert "--fd-radius: 8px;" in ui.variables_css("dark")
+    assert "--fd-page: #0a0a0a;" in ui.variables_css("dark")
 
 
-def test_both_palettes_ship_in_the_stylesheet_so_they_switch_with_the_browser():
+def test_light_is_the_default_and_dark_is_a_switch():
+    assert ui.mode() == "light"
     css = ui.variables_css()
-    assert "@media (prefers-color-scheme: light)" in css
-    assert "--fd-page: #0a0a0a;" in css and "--fd-page: #ffffff;" in css
-    assert css.index("--fd-page: #0a0a0a;") < css.index("@media")
+    assert "--fd-page: #ffffff;" in css and "#0a0a0a;" not in css.split("--fd-text")[0]
+    assert "prefers-color-scheme" not in css
+
+
+def test_icons_are_one_set():
+    for name in ("alert", "trend", "check", "database", "search", "flag", "pen", "message", "pause"):
+        svg = ui.icon_html(name)
+        assert 'viewBox="0 0 24 24"' in svg and 'stroke-width="1.5"' in svg and 'width="16"' in svg
+    assert "alert" in ui.STATUS_ICONS.values()
+    assert ui.status_html("now").count("<svg") == 1 and "Past limit" in ui.status_html("now")
+
+
+def test_slider_fill_follows_the_value():
+    css = ui.slider_css("nl-m-0", 0.25)
+    assert ".st-key-nl-m-0" in css and "--fd-pct: 25.0%" in css
+    assert ui.slider_css("k", 2.0).count("100.0%") == 1
+
+
+def test_band_carries_its_own_dark_palette():
+    html = ui.band_html("<p>x</p>")
+    assert "--fd-text: #fafafa;" in html and "<p>x</p>" in html
+
+
+def test_scroll_motion_is_optional():
+    assert "@supports (animation-timeline: view())" in ui.CSS
+    assert "prefers-reduced-motion: no-preference" in ui.CSS
+    assert "fd-progress" in ui.CSS
 
 
 def test_no_pill_shapes():

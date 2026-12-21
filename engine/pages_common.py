@@ -36,11 +36,9 @@ def short_label(rule) -> str:
 
 def _topline(ctx: Ctx) -> None:
     as_of = ctx.cfg.as_of
-    moved = len(ctx.overrides)
-    parts = [f"Last run {as_of:%b} {as_of.day}, {as_of.year}", f"{len(ctx.tracked)} series checked",
-             f"{ctx.result.source_name}, fictional"]
-    if moved:
-        parts.append(f"{moved} limit{'s' if moved != 1 else ''} moved")
+    parts = [f"{as_of:%b} {as_of.day}, {as_of.year}", ctx.result.source_name]
+    if ctx.overrides:
+        parts.append(f"{len(ctx.overrides)} limit{'s' if len(ctx.overrides) != 1 else ''} moved")
     ui.html(f'<div class="fd-topline">{ui.badge_html(parts)}</div>')
 
 
@@ -53,12 +51,12 @@ def _counts(tracked: list) -> tuple[int, int, int]:
 def monitor(ctx: Ctx) -> None:
     """One view of everything the agent watches: what is tracked, what fired, what it did."""
     _topline(ctx)
-    ui.page_header("Monitor", "Every limit the agent checks, what it flagged, and what it did about it.")
-    view = st.segmented_control("View", ["Summary", "Runs", "Agent activity"], default="Summary",
+    ui.page_header("Monitor")
+    view = st.segmented_control("View", ["Summary", "Runs", "Activity"], default="Summary",
                                 label_visibility="collapsed", key="monitor-view") or "Summary"
     if view == "Runs":
         _runs(ctx)
-    elif view == "Agent activity":
+    elif view == "Activity":
         _activity(ctx)
     else:
         _summary(ctx)
@@ -67,52 +65,45 @@ def monitor(ctx: Ctx) -> None:
 def _summary(ctx: Ctx) -> None:
     now, ahead, inside = _counts(ctx.tracked)
     ui.tiles([
-        ("Series tracked", len(ctx.tracked), f"{len(ctx.rules)} rules"),
-        ("Past limit", now, "Needs action now", "now"),
-        ("At this rate", ahead, "Will reach a limit", "forecast"),
-        ("Within limit", inside, "No action", "ok"),
+        ("Series tracked", len(ctx.tracked), ""),
+        ("Past limit", now, "now"),
+        ("At this rate", ahead, "forecast"),
+        ("Within limit", inside, "ok"),
     ])
-    ui.section("Needs attention", ui.headline(ctx.result.flags))
-    ui.flag_rows(ctx.result.flags, ctx.result.explanations)
-    ui.section("Everything tracked", "Worst first")
+    if ctx.result.flags:
+        ui.html(ui.band_html(ui.flag_rows_html(ctx.result.flags, ctx.result.explanations)))
+    ui.section("Everything tracked")
     ui.html(ui.tracked_table_html(ctx.tracked))
-    ui.note("Illustrative data. Dashed line is the limit. Room is how far the latest value is from its limit.")
 
 
 def _runs(ctx: Ctx) -> None:
     runs = monitor_data.run_history(ctx.rules, ctx.source, ctx.app, ctx.cfg.as_of, ctx.overrides)
     latest = runs[-1]
     ui.tiles([
-        ("Runs shown", len(runs), "One per month"),
-        ("Flags, latest run", latest.now + latest.forecast, f"{latest.now} past limit, {latest.forecast} at this rate"),
-        ("New since the run before", len(latest.new), "First time flagged"),
-        ("Cleared since the run before", len(latest.cleared), "Back within limit"),
+        ("Runs", len(runs), ""),
+        ("Flags, latest run", latest.now + latest.forecast, ""),
+        ("New", len(latest.new), ""),
+        ("Cleared", len(latest.cleared), ""),
     ])
-    ui.section("Flags per run")
     labels = [f"{run.as_of:%b} {run.as_of.day}" for run in runs]
     fig = go.Figure()
     fig.add_trace(go.Bar(x=labels, y=[run.now for run in runs], name="Past limit", marker={"color": ui.COLORS["brick"]}))
     fig.add_trace(go.Bar(x=labels, y=[run.forecast for run in runs], name="At this rate",
-                         marker={"color": ui.COLORS["accent"]}))
-    ui.style_fig(fig, height=240)
+                         marker={"color": ui.COLORS["ahead"]}))
+    ui.style_fig(fig, "Flags per run", height=260)
     fig.update_layout(barmode="stack")
     fig.update_xaxes(type="category", tickformat=None, nticks=len(runs))
     fig.update_yaxes(dtick=1, rangemode="tozero")
     ui.show_fig(fig, key="runs-chart")
-    ui.section("Run log", "Newest first")
     ui.html(ui.runs_table_html(runs))
-    ui.note("The same rules replayed on each earlier month of the data, so you can see when each flag first fired.")
 
 
 def _activity(ctx: Ctx) -> None:
-    ui.section("Latest run", "Runs on a schedule with no one watching")
     result = ctx.result
-    if st.button("Run again", type="primary"):
+    if st.button("Run again", type="primary", icon=":material/play_arrow:"):
         result = run_cycle(ctx.app, source=ctx.source, overrides=ctx.overrides)
         st.toast(f"Run finished: {len(result.flags)} flags")
     ui.html(ui.log_html(monitor_data.activity(result, ctx.tracked, ctx.rules, ctx.cfg)))
-    ui.note("Explanations are a template, or text Claude wrote from the flagged rows. Any figure the engine did "
-            "not produce is rejected. The Slack preview shows the drafted messages.")
 
 
 def metric_page(rule):
@@ -123,22 +114,20 @@ def metric_page(rule):
         flags = [flag for flag in ctx.result.flags if flag.rule_id == rule.id]
         _topline(ctx)
         base = fmt(rule.limit_for("", ctx.overrides), rule.unit)
-        side = "under" if rule.op == ">" else "over"
-        ui.page_header(rule.label, f"Keep each {(rule.entity_label or 'item').lower()} {side} {base}. "
-                                   f"Owner {rule.owner}.")
+        side = "Under" if rule.op == ">" else "Over"
+        ui.page_header(short_label(rule), f"{side} {base} · {rule.owner}")
         if not items:
-            ui.html('<div class="fd-empty">No data for this metric yet.</div>')
+            ui.html('<div class="fd-empty">No data yet.</div>')
             return
         now, ahead, inside = _counts(items)
         closest = min(items, key=lambda item: item.headroom)
         ui.tiles([
-            (f"{rule.entity_label or 'Item'}s tracked", len(items), "Checked every run"),
-            ("Past limit", now, "Needs action now", "now"),
-            ("At this rate", ahead, "Will reach the limit", "forecast"),
-            ("Closest to its limit", closest.entity, ui.room_text(closest.headroom)),
+            (f"{rule.entity_label or 'Item'}s", len(items), ""),
+            ("Past limit", now, "now"),
+            ("At this rate", ahead, "forecast"),
+            (f"Closest, {ui.room_text(closest.headroom)}", closest.entity, ""),
         ])
 
-        ui.section("Trend", "Dashed line is the limit, dotted line is the current pace")
         fig = go.Figure()
         quiet_shown = False
         for item in sorted(items, key=lambda item: -monitor_data.STATUS_ORDER[item.status]):
@@ -150,7 +139,7 @@ def metric_page(rule):
                                          hovertemplate=f"{item.entity}: %{{y}}<extra></extra>"))
                 quiet_shown = True
                 continue
-            color = ui.COLORS["brick"] if item.status == "now" else ui.COLORS["accent"]
+            color = ui.COLORS["brick"] if item.status == "now" else ui.COLORS["ahead"]
             fig.add_trace(go.Scatter(x=dates, y=values, mode="lines+markers", name=item.entity,
                                      line={"color": color, "width": 2}, marker={"size": 5}))
             if item.status == "forecast" and item.date_expected:
@@ -164,25 +153,22 @@ def metric_page(rule):
         ui.show_fig(fig, key=f"metric-{rule.id}")
 
         if flags:
-            ui.section("Flags on this metric")
-            ui.flag_rows(flags, ctx.result.explanations)
-        ui.section(f"By {(rule.entity_label or 'item').lower()}", "Worst first")
+            ui.html(ui.band_html(ui.flag_rows_html(flags, ctx.result.explanations)))
         ui.html(ui.tracked_table_html(items, show_metric=False))
-        ui.note(f"Suggested when flagged: {rule.action}.")
 
     return render
 
 
 def slack(ctx: Ctx) -> None:
     _topline(ctx)
-    ui.page_header("Slack preview", f"What {ctx.cfg.channel} would get after each run. Nothing is sent.")
+    ui.page_header("Slack")
     statuses = st.session_state.setdefault("fd-slack-status", {})
     live = {flag.id for flag in ctx.result.flags}
     shown = {flag_id: status for flag_id, status in statuses.items() if flag_id in live}
     st.html(render_preview(ctx.result.payloads, ctx.cfg.bot_name, statuses=shown))
 
     if ctx.result.flags:
-        ui.section("Try the buttons", "They change this preview only")
+        ui.section("Try the buttons")
         for flag in ctx.result.flags[:6]:
             with st.container(horizontal=True, vertical_alignment="center", gap="small"):
                 st.markdown(f"**{flag.entity}**", width=220)
@@ -229,7 +215,7 @@ def _business(ctx: Ctx) -> None:
 
 def _automation(ctx: Ctx) -> None:
     result = ctx.result
-    ui.section("One run does everything", "It can run on a schedule with no one watching")
+    ui.section("One run")
     steps = "".join(
         f'<div><div class="fd-step-n">Step {index}</div><div class="fd-step-t">{escape(title)}</div>'
         f'<div class="fd-fig-sub">{escape(detail)}</div>'
@@ -237,21 +223,19 @@ def _automation(ctx: Ctx) -> None:
         for index, (key, title, detail) in enumerate(STEPS, start=1)
     )
     ui.html(f'<div class="fd-steps">{steps}</div>')
-    ui.note("The Data source button in the sidebar switches to your own CSVs or shows the Snowflake setup.")
 
-    ui.section("Metrics are SQL files", "Written for Snowflake, tested on DuckDB")
+    ui.section("SQL", "Snowflake dialect")
     files = list_sql(ctx.app)
     with st.expander(f"Read the {len(files)} SQL files"):
         name = st.selectbox("File", list(files), format_func=lambda item: f"{item}.sql", label_visibility="collapsed")
         st.code(files[name], language="sql")
-    ui.section("Limits are a config file")
+    ui.section("Rules")
     with st.expander("rules.yaml"):
         st.code((app_dir(ctx.app) / "rules.yaml").read_text(encoding="utf-8"), language="yaml")
     workflow = repo_root() / ".github" / "workflows" / "run-cycle-example.yml"
     if workflow.exists():
         with st.expander("Example scheduled job (GitHub Actions)"):
             st.code(workflow.read_text(encoding="utf-8"), language="yaml")
-    ui.note(f"Headless run: python -m engine.cycle --app {ctx.app}")
 
 
 def _about(ctx: Ctx) -> None:

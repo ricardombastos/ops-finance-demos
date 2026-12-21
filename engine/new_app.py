@@ -100,7 +100,7 @@ APP = "{slug}"
 
 
 def overview(ctx: Ctx) -> None:
-    ui.page_header("Spend", "One screen only this business needs. Replace it with yours.")
+    ui.page_header("Spend")
     frame = ctx.source.query(load_sql(APP, "spend_vs_budget"))
     frame["period"] = pd.to_datetime(frame["period"])
     latest = frame[frame["period"] == frame["period"].max()]
@@ -132,7 +132,7 @@ from engine.shell import page, run_app  # noqa: E402
 
 # Monitor, one page per tracked metric, Slack and How it works come from the engine.
 run_app("{slug}", [
-    page("overview", "Spend", pages.overview),
+    page("overview", "Spend", pages.overview, "payments"),
 ])
 '''
 

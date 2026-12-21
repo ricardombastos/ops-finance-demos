@@ -27,7 +27,7 @@ def test_app_runs_without_exception():
 
 def test_monitor_is_the_first_screen_and_shows_everything_tracked():
     page = text(run())
-    assert "Series tracked" in page and "Everything tracked" in page
+    assert "Series tracked" in page and "Everything tracked" in page and "fd-band" in page
     assert "Past limit" in page and "Within limit" in page and "loss ratio" in page.lower()
 
 

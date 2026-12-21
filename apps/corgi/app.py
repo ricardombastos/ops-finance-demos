@@ -9,6 +9,6 @@ from engine.shell import page, run_app  # noqa: E402
 
 # Monitor, one page per tracked metric, Slack and How it works come from the engine.
 run_app("corgi", [
-    page("portfolio", "Portfolio", pages.portfolio),
-    page("newline", "New line", pages.newline),
+    page("portfolio", "Portfolio", pages.portfolio, "pie_chart"),
+    page("newline", "New line", pages.newline, "add_circle"),
 ])

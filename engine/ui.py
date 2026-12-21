@@ -23,26 +23,27 @@ PALETTES = {
         "page": "#0a0a0a", "tile": "#171717", "hover": "#262626", "text": "#fafafa", "soft": "#d4d4d4",
         "muted": "#a1a1a1", "faint": "#737373", "border": "rgba(255,255,255,.1)",
         "border-strong": "rgba(255,255,255,.2)", "line": "rgba(255,255,255,.08)", "wash": "rgba(255,255,255,.03)",
-        "accent": "#8db6de", "accent-ink": "#8db6de", "brick": "#e5938c", "baseline": "#525252",
+        "accent": "#8db6de", "accent-ink": "#8db6de", "ahead": "#8db6de", "brick": "#e5938c", "baseline": "#525252",
+        "card": "#171717",
         "button": "#fafafa", "on-button": "#0a0a0a",
     },
     "light": {
         "page": "#ffffff", "tile": "#fafafa", "hover": "#f0f0f0", "text": "#0a0a0a", "soft": "#262626",
         "muted": "#525252", "faint": "#737373", "border": "rgba(0,0,0,.1)",
         "border-strong": "rgba(0,0,0,.22)", "line": "rgba(0,0,0,.08)", "wash": "rgba(0,0,0,.025)",
-        "accent": "#2a5f93", "accent-ink": "#2a5f93", "brick": "#a63d36", "baseline": "#a3a3a3",
+        "accent": "#2a5f93", "accent-ink": "#2a5f93", "ahead": "#2a5f93", "brick": "#a63d36", "baseline": "#a3a3a3",
+        "card": "#f5f5f5",
         "button": "#0a0a0a", "on-button": "#ffffff",
     },
 }
 
 
 def mode() -> str:
-    """Light or dark, following the viewer's setting. Dark when it cannot be read."""
+    """Light unless the viewer turned on the Dark switch in the sidebar."""
     try:
-        kind = st.context.theme.type
+        return "dark" if st.session_state.get("fd-dark") else "light"
     except Exception:
-        return "dark"
-    return kind if kind in PALETTES else "dark"
+        return "light"
 
 
 _BRAND: dict = {}
@@ -68,7 +69,7 @@ class _Palette(dict):
         return palette()[key]
 
 
-COLORS = _Palette(PALETTES["dark"])
+COLORS = _Palette(PALETTES["light"])
 ILLUSTRATIVE = "Illustrative data"
 FONT = "Geist, -apple-system, 'Segoe UI', sans-serif"
 KIND_WORDS = {"now": "Past limit", "forecast": "At this rate"}
@@ -79,7 +80,7 @@ CSS = """
   @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Sans:wght@500;600&display=swap');
 
   html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp button, .stApp input, .stApp textarea {
-    font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums;
+    font-family: Geist, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.011em;
   }
   .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--fd-page); color: var(--fd-text); }
   .block-container { padding-top: 3.2rem; padding-bottom: 4rem; max-width: 1080px; }
@@ -88,7 +89,7 @@ CSS = """
 
   /* Type: titles in Instrument Sans, six sizes, sentence case. */
   h1, h2, h3, h4, .fd-headline, .fd-fig-value, .fd-brand { font-family: var(--fd-heading) !important; }
-  h1 { font-size: 24px !important; font-weight: var(--fd-heading-weight) !important; letter-spacing: -.02em; padding: 0 0 4px !important; }
+  h1 { font-size: 32px !important; font-weight: var(--fd-heading-weight) !important; letter-spacing: -.04em; padding: 0 0 8px !important; }
   h2 { font-size: 14px !important; font-weight: 600 !important; padding: 0 !important; margin: 0 !important; }
   h3 { font-size: 16px !important; font-weight: 600 !important; padding: 12px 0 4px !important; }
   h4 { font-size: 14px !important; font-weight: 600 !important; padding: 12px 0 2px !important; }
@@ -128,10 +129,10 @@ CSS = """
   .fd-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 168px 124px; gap: 16px; align-items: center;
     padding: 14px 0; border-bottom: 1px solid var(--fd-line); transition: background-color 120ms ease; }
   .fd-row:hover { background: var(--fd-wash); }
-  .fd-state { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-text); white-space: nowrap; }
+  .fd-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fd-text); white-space: nowrap; }
   .fd-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
   .fd-dot.now { background: var(--fd-brick); }
-  .fd-dot.forecast { border: 1.5px solid var(--fd-accent); }
+  .fd-dot.forecast { border: 1.5px solid var(--fd-ahead); }
   .fd-row-title { font-size: 14px; font-weight: 600; color: var(--fd-text); }
   .fd-row-title span { color: var(--fd-muted); font-weight: 400; }
   .fd-row-text { font-size: 13px; color: var(--fd-soft); line-height: 1.5; margin-top: 2px; }
@@ -190,26 +191,52 @@ CSS = """
   .fd-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-muted); }
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
-  .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-radius); padding: 14px 16px; }
-  .fd-tile-label { display: flex; align-items: center; gap: 8px; color: var(--fd-muted); font-size: 12px; }
-  .fd-tile-value { font-family: var(--fd-heading); font-size: 28px; font-weight: var(--fd-heading-weight);
-    letter-spacing: -.01em; line-height: 1.25; color: var(--fd-text); margin-top: 4px; }
-  .fd-tile-sub { color: var(--fd-faint); font-size: 12px; }
+  .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
+  .fd-tile { background: var(--fd-card); border: 1px solid var(--fd-line); border-radius: var(--fd-card-radius);
+    padding: 18px 20px; transition: transform 420ms cubic-bezier(.32,.72,0,1), box-shadow 420ms cubic-bezier(.32,.72,0,1); }
+  .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
+  .fd-tile-value { font-family: var(--fd-heading); font-size: 36px; font-weight: var(--fd-heading-weight);
+    letter-spacing: -.04em; line-height: 1.1; color: var(--fd-text); }
+  .fd-tile-label { display: flex; align-items: center; gap: 6px; color: var(--fd-muted); font-size: 13px; margin-top: 6px; }
+  .fd-icon { flex: none; vertical-align: -3px; }
+  .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
+  .fd-band { border-radius: var(--fd-card-radius); padding: 4px 24px 14px; margin-top: 12px; color: var(--fd-text); }
+  .fd-band .fd-rows { border-top: 0; margin-top: 0; }
+  .fd-band .fd-row:last-child { border-bottom: 0; }
+  .fd-band .fd-rows-foot { padding-bottom: 4px; }
+
+  /* Sliders: label left, value right, a thick filled track and a round white handle. */
+  .fd-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    font-size: 13px; color: var(--fd-muted); margin-bottom: -10px; }
+  .fd-slider-head b { font-family: var(--fd-heading); font-size: 15px; font-weight: var(--fd-heading-weight);
+    color: var(--fd-text); letter-spacing: -.02em; }
+  .fd-slider-note { color: var(--fd-faint); margin-left: 8px; font-size: 12px; }
+  [data-testid="stSlider"] { padding-bottom: 6px; }
+  [data-testid="stSlider"] [role="group"] > div > div:first-child { height: 6px !important; border-radius: 3px;
+    background: linear-gradient(to right, var(--fd-accent) var(--fd-pct, 50%), var(--fd-hover) var(--fd-pct, 50%)) !important; }
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2) { width: 18px !important; height: 18px !important;
+    background: white !important; border: 1px solid var(--fd-border-strong); border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.10);
+    transition: transform 180ms cubic-bezier(.23,1,.32,1), box-shadow 180ms cubic-bezier(.23,1,.32,1); }
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):hover,
+  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):focus-within { transform: scale(1.12);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--fd-accent) 18%, transparent), 0 1px 3px rgba(0,0,0,.18); }
+  [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] { display: none !important; }
   .fd-dot.ok { background: var(--fd-baseline); }
   .fd-table td .fd-state { justify-content: flex-start; }
   .fd-table td.fd-left, .fd-table th.fd-left { text-align: left; }
   .fd-table td.fd-strong { color: var(--fd-text); font-weight: 500; }
   .fd-table td.fd-over { color: var(--fd-brick); }
   .fd-table td svg { vertical-align: middle; }
-  .fd-log { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; padding: 10px 0;
+  .fd-log { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 16px; padding: 10px 0;
     border-bottom: 1px solid var(--fd-line); font-size: 13px; }
-  .fd-log-step { color: var(--fd-muted); }
+  .fd-log-step { color: var(--fd-muted); padding-top: 1px; }
+  .fd-log-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .fd-log-text { color: var(--fd-soft); }
 
   @container (max-width: 640px) {
     .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
-    .fd-row .fd-state { grid-column: 1 / -1; }
+    .fd-row .fd-row-state { grid-column: 1 / -1; }
     .fd-row .fd-spark { display: none; }
   }
   /* Streamlit's own parts take the same colors, so nothing can disagree with the page. */
@@ -220,9 +247,46 @@ CSS = """
     color: var(--fd-text) !important; border: 1px solid var(--fd-border); border-radius: 8px; }
   .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--fd-text); }
   [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg, [data-testid="stExpandSidebarButton"] svg { color: var(--fd-muted); fill: var(--fd-muted); }
-  [data-testid="stSlider"] [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] { color: var(--fd-text) !important; }
   [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary p { color: var(--fd-muted) !important; }
   [data-testid="stCode"] pre, .stCode pre { background: var(--fd-tile) !important; border: 1px solid var(--fd-line); }
+
+  /* Streamlit's own controls take the page's colors in both modes. */
+  [data-baseweb="select"] > div { background: var(--fd-tile) !important; border-color: var(--fd-border) !important; }
+  [data-baseweb="select"] *, [data-baseweb="menu"] li, [role="listbox"] li { color: var(--fd-text) !important; }
+  [data-baseweb="popover"] ul, [data-baseweb="menu"], [role="listbox"] { background: var(--fd-tile) !important; }
+  [data-testid="stCode"] pre, [data-testid="stCode"] code, [data-testid="stCode"] span { background: transparent !important; color: var(--fd-soft) !important; }
+  [data-testid="stCode"] { background: var(--fd-card) !important; border-radius: 8px; }
+  [data-testid="stFileUploaderDropzone"] { background: var(--fd-card) !important; color: var(--fd-text) !important; }
+  [data-testid="stBaseButton-segmented_control"], [data-testid="stBaseButton-segmented_controlActive"] {
+    border-color: var(--fd-border) !important; background: transparent !important; color: var(--fd-muted) !important; }
+  [data-testid="stBaseButton-segmented_controlActive"] { background: var(--fd-text) !important; color: var(--fd-page) !important; }
+  [data-testid="stBaseButton-segmented_controlActive"] p { color: var(--fd-page) !important; }
+  [data-testid="stBaseButton-segmented_control"] p { color: var(--fd-muted) !important; }
+  [data-testid="stNavSectionHeader"], [data-testid="stSidebarNavSeparator"] { color: var(--fd-faint) !important; }
+  [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { color: var(--fd-muted) !important; }
+  [data-testid="stWidgetLabel"] p, [data-testid="stToggle"] p { color: var(--fd-muted) !important; }
+
+  [data-testid="stSidebar"] hr { border-color: var(--fd-line) !important; background: var(--fd-line) !important; }
+
+  /* Scroll: a thin progress line, blocks rise in as they enter, trend lines draw themselves. */
+  [data-testid="stMain"] { scroll-timeline: --fd-main block; }
+  .fd-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--fd-accent);
+    transform-origin: 0 50%; transform: scaleX(0); z-index: 999999; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .fd-progress { animation: fd-grow linear both; animation-timeline: --fd-main; }
+      .fd-tile, .fd-row, .fd-band, .fd-fact, .fd-log, .fd-figs, [data-testid="stPlotlyChart"] {
+        animation: fd-rise cubic-bezier(.32,.72,0,1) both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+      .fd-table tr { animation: fd-fade linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+      .fd-spark polyline { stroke-dasharray: 1; animation: fd-draw linear both; animation-timeline: view();
+        animation-range: entry 30% cover 30%; }
+    }
+  }
+  @keyframes fd-rise { from { opacity: 0; transform: translateY(16px) scale(.985); filter: blur(4px); }
+    to { opacity: 1; transform: none; filter: none; } }
+  @keyframes fd-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fd-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   @media (max-width: 720px) {
     .block-container { padding-left: 1rem; padding-right: 1rem; }
@@ -242,20 +306,74 @@ def _declarations(kind: str) -> str:
 
 
 def variables_css(kind: str | None = None) -> str:
-    """Color variables. With no mode given, both ship and the browser picks, so the page switches
-    at the same moment as Streamlit's own parts."""
+    """Color and shape variables for one mode (the active one when none is given)."""
     heading = _BRAND.get("heading_font") or "Instrument Sans"
     shared = (f"--fd-heading: '{heading}', Geist, sans-serif; "
               f"--fd-heading-weight: {_BRAND.get('heading_weight') or 600}; "
-              f"--fd-radius: {_BRAND.get('radius') or '8px'};")
-    if kind:
-        return f"<style>:root {{{_declarations(kind)} {shared}}}</style>"
-    return (f"<style>:root {{{_declarations('dark')} {shared}}} "
-            f"@media (prefers-color-scheme: light) {{:root {{{_declarations('light')}}}}}</style>")
+              f"--fd-radius: {_BRAND.get('radius') or '8px'}; "
+              f"--fd-card-radius: {_BRAND.get('card_radius') or '10px'};")
+    return f"<style>:root {{{_declarations(kind or mode())} {shared}}}</style>"
 
 
 def apply_theme() -> None:
-    st.markdown(variables_css() + CSS, unsafe_allow_html=True)
+    st.markdown(variables_css() + CSS + '<div class="fd-progress"></div>', unsafe_allow_html=True)
+
+
+# ---------- icons: one set, 24 box, 1.5 stroke, drawn at 16px ----------
+
+ICONS = {
+    "alert": "M12 9v4m0 4h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z",
+    "trend": "M3 17l6-6 4 4 8-8M15 7h6v6",
+    "check": "M20 6 9 17l-5-5",
+    "database": "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+    "search": "M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm10 2-4.3-4.3",
+    "flag": "M4 21V4m0 0h13l-2 4 2 4H4",
+    "pen": "M4 20h4L19 9l-4-4L4 16v4Zm9.5-13.5 4 4",
+    "message": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+    "pause": "M9 5v14M15 5v14",
+    "clock": "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18Zm0-14v5l3 2",
+    "layers": "m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
+}
+STATUS_ICONS = {"now": "alert", "forecast": "trend", "ok": "check"}
+STEP_ICONS = {"Load": "database", "Check": "search", "Flag": "flag", "Explain": "pen", "Draft": "message",
+              "Hold": "pause"}
+
+
+def icon_html(name: str, tone: str = "") -> str:
+    tone_class = f" fd-icon-{tone}" if tone else ""
+    return (f'<svg class="fd-icon{tone_class}" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+            f'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" '
+            f'aria-hidden="true"><path d="{ICONS[name]}"/></svg>')
+
+
+def slider_css(key: str, share: float) -> str:
+    """Fills one slider's track up to its value. Streamlit gives each keyed widget a st-key-<key> class."""
+    pct = min(max(share, 0.0), 1.0) * 100
+    return f"<style>.st-key-{key} {{ --fd-pct: {pct:.1f}%; }}</style>"
+
+
+def slider(label: str, low, high, value, step=None, *, key: str, show=str, note: str = ""):
+    """A slider with its label on the left and the chosen value on the right, in the page's own type."""
+    head = st.empty()
+    args = (low, high, value) if step is None else (low, high, value, step)
+    chosen = st.slider(label, *args, key=key, label_visibility="collapsed")
+    span = (high - low) or 1
+    extra = f'<span class="fd-slider-note">{escape(note)}</span>' if note else ""
+    head.markdown(
+        slider_css(key, (chosen - low) / span)
+        + f'<div class="fd-slider-head"><span>{escape(label)}{extra}</span><b>{escape(show(chosen))}</b></div>',
+        unsafe_allow_html=True,
+    )
+    return chosen
+
+
+def band_html(inner: str) -> str:
+    """A dark band, like the company's own dark sections. It carries the dark palette, so what is
+    inside restyles itself."""
+    dark = palette("dark")
+    fill = dark["tile"] if mode() == "dark" else dark["page"]
+    variables = " ".join(f"--fd-{name}: {value};" for name, value in dark.items())
+    return f'<div class="fd-band" style="{variables} background: {fill};">{inner}</div>'
 
 
 def html(markup: str) -> None:
@@ -345,13 +463,13 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
 
     step = history_width / max(len(values) - 1, 1)
     points = [(round(2 + index * step, 1), y(value)) for index, value in enumerate(values)]
-    color = {"now": "var(--fd-brick)", "forecast": "var(--fd-accent)"}.get(kind, "var(--fd-muted)")
+    color = {"now": "var(--fd-brick)", "forecast": "var(--fd-ahead)"}.get(kind, "var(--fd-muted)")
     parts = [
         f'<svg class="fd-spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="{escape(label)}">',
         f'<line x1="0" x2="{width}" y1="{y(limit)}" y2="{y(limit)}" stroke="var(--fd-baseline)" '
         'stroke-width="1" stroke-dasharray="3 3"/>',
-        f'<polyline fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
+        f'<polyline pathLength="1" fill="none" stroke="{color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" '
         f'points="{" ".join(f"{px},{py}" for px, py in points)}"/>',
     ]
     last_x, last_y = points[-1]
@@ -377,10 +495,10 @@ def _flag_row(flag: Flag, exp: Explanation) -> str:
     over = ' class="over"' if flag.kind == "now" else ""
     return (
         '<div class="fd-row">'
-        f'<div class="fd-state"><span class="fd-dot {flag.kind}"></span>{KIND_WORDS[flag.kind]}</div>'
+        f'<div class="fd-row-state">{status_html(flag.kind)}</div>'
         f'<div><div class="fd-row-title">{escape(flag.entity)} <span>{escape(flag.label)}</span></div>'
         f'<div class="fd-row-text">{escape(exp.text).replace(chr(10), " ")}</div>'
-        f'<div class="fd-row-meta">{escape(exp.owner)} · {escape(exp.action)}</div></div>'
+        f'<div class="fd-row-meta">{escape(exp.owner)}</div></div>'
         f'{sparkline_svg(flag)}'
         f'<div class="fd-row-nums"><b{over}>{escape(actual)}</b>{escape(when)}</div>'
         '</div>'
@@ -391,9 +509,7 @@ def flag_rows_html(flags: list[Flag], explanations: dict[str, Explanation]) -> s
     if not flags:
         return '<div class="fd-empty">Nothing is past a limit, and nothing is on pace to be.</div>'
     rows = "".join(_flag_row(flag, explanations[flag.id]) for flag in flags)
-    sources = {explanations[flag.id].source_label for flag in flags}
-    foot = f"{ILLUSTRATIVE}. Dashed line is the limit, dotted line is the current pace. Notes: {', '.join(sorted(sources))}."
-    return f'<div class="fd-rows">{rows}</div><div class="fd-rows-foot">{escape(foot)}</div>'
+    return f'<div class="fd-rows">{rows}</div><div class="fd-rows-foot">{ILLUSTRATIVE}</div>'
 
 
 def flag_rows(flags: list[Flag], explanations: dict[str, Explanation]) -> None:
@@ -406,23 +522,21 @@ STATUS_WORDS = {"now": "Past limit", "forecast": "At this rate", "ok": "Within l
 
 
 def status_html(kind: str) -> str:
-    return f'<span class="fd-state"><span class="fd-dot {kind}"></span>{STATUS_WORDS[kind]}</span>'
+    return f'<span class="fd-state">{icon_html(STATUS_ICONS[kind], kind)}{STATUS_WORDS[kind]}</span>'
 
 
 def badge_html(parts: list[str]) -> str:
-    first, rest = parts[0], parts[1:]
-    tail = "".join(f" · {escape(part)}" for part in rest)
-    return f'<span class="fd-badge"><span class="fd-dot ok"></span><span><b>{escape(first)}</b>{tail}</span></span>'
+    return f'<span class="fd-badge">{icon_html("clock")}<span>{escape(" · ".join(parts))}</span></span>'
 
 
 def tiles_html(items: list[tuple]) -> str:
-    """items: (label, value, sub) or (label, value, sub, status). Bordered tiles, one size."""
+    """items: (label, value) or (label, value, status). The number first, a short label under it."""
     tiles = []
-    for label, value, sub, *rest in items:
-        dot = f'<span class="fd-dot {rest[0]}"></span>' if rest and rest[0] else ""
-        tiles.append(f'<div class="fd-tile"><div class="fd-tile-label">{dot}{escape(label)}</div>'
-                     f'<div class="fd-tile-value">{escape(str(value))}</div>'
-                     f'<div class="fd-tile-sub">{escape(sub)}</div></div>')
+    for label, value, *rest in items:
+        kind = rest[0] if rest and rest[0] in STATUS_ICONS else ""
+        mark = icon_html(STATUS_ICONS[kind], kind) if kind else ""
+        tiles.append(f'<div class="fd-tile"><div class="fd-tile-value">{escape(str(value))}</div>'
+                     f'<div class="fd-tile-label">{mark}{escape(label)}</div></div>')
     return '<div class="fd-tiles">' + "".join(tiles) + "</div>"
 
 
@@ -471,8 +585,10 @@ def runs_table_html(runs: list) -> str:
 
 
 def log_html(lines: list[tuple[str, str]]) -> str:
-    return "".join(f'<div class="fd-log"><div class="fd-log-step">{escape(step)}</div>'
-                   f'<div class="fd-log-text">{escape(text)}</div></div>' for step, text in lines)
+    return "".join(
+        f'<div class="fd-log"><div class="fd-log-step" title="{escape(step)}">{icon_html(STEP_ICONS.get(step, "check"))}'
+        f'<span>{escape(step)}</span></div><div class="fd-log-text">{escape(text)}</div></div>'
+        for step, text in lines)
 
 
 # ---------- tables ----------

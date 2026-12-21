@@ -19,7 +19,7 @@ from engine import monitor, ui
 from engine.config import AppConfig, load_app
 from engine.cycle import CycleResult, run_cycle
 from engine.registry import sample_source
-from engine.rules import Rule, load_rules
+from engine.rules import Rule, fmt, load_rules
 from engine.sources import CsvUpload, DataSource, SampleDuckDB, SchemaError
 
 SOURCES = ["Sample data", "CSV upload", "Snowflake"]
@@ -50,10 +50,12 @@ class PageDef:
     key: str
     title: str
     render: Callable[[Ctx], None]
+    icon: str | None = None
 
 
-def page(key: str, title: str, render: Callable[[Ctx], None]) -> PageDef:
-    return PageDef(key, title, render)
+def page(key: str, title: str, render: Callable[[Ctx], None], icon: str | None = None) -> PageDef:
+    """icon: a Material Symbols name, for example "pie_chart"."""
+    return PageDef(key, title, render, icon)
 
 
 @st.cache_data(show_spinner=False)
@@ -97,23 +99,22 @@ def _pick_source(app: str, cfg: AppConfig) -> DataSource:
 def _limit_widget(rule: Rule) -> float | None:
     """A slider that starts exactly on the rule's limit. Returns the new limit, or None if untouched."""
     key = f"fd-limit-{rule.id}"
-    scale, step, fmt_spec = {
-        "pct": (100.0, 0.5, "%.1f%%"),
-        "ratio": (1.0, 0.05, "%.2fx"),
-    }.get(rule.unit, (1.0, None, None))
+    scale, step = {"pct": (100.0, 0.5), "ratio": (1.0, 0.05)}.get(rule.unit, (1.0, None))
     start = rule.threshold * scale
     top = max(abs(start) * 2, 1.0)
     if step is None:
         step = 10.0 ** (len(str(int(top))) - 3)  # about a hundred steps across the range
-        fmt_spec = "%.0f" if step >= 1 else f"%.{len(str(step).split('.')[-1])}f"
-    value = st.slider(rule.label, 0.0, float(top), float(start), float(step), format=fmt_spec, key=key)
+    value = ui.slider(common_label(rule), 0.0, float(top), float(start), float(step), key=key,
+                      show=lambda chosen: fmt(chosen / scale, rule.unit))
     return None if abs(value - start) < 1e-9 else value / scale
+
+
+def common_label(rule: Rule) -> str:
+    return rule.label.split(" (")[0]
 
 
 def _pick_limits(rules: list[Rule]) -> dict[str, float]:
     overrides: dict[str, float] = {}
-    st.caption("Move a limit and every flag, chart and Slack message is recomputed. "
-               "Where a rule has its own limit per item, each one moves by the same amount.")
     for rule in rules:
         value = _limit_widget(rule)
         if value is not None:
@@ -134,11 +135,12 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
     rules = load_rules(app)
     with st.sidebar:
         ui.html(f'<div class="fd-side-brand">{cfg.display_title.split(":")[0]}</div>'
-                f'<div class="fd-side-sub">{cfg.bot_name}. Fictional data.</div>')
-        with st.popover("Limits", width="stretch"):
+                '<div class="fd-side-sub">Fictional data</div>')
+        with st.popover("Limits", icon=":material/tune:", width="stretch"):
             overrides = _pick_limits(rules)
-        with st.popover("Data source", width="stretch"):
+        with st.popover("Data", icon=":material/database:", width="stretch"):
             source = _pick_source(app, cfg)
+        st.toggle("Dark", key="fd-dark")
     try:
         result = run_cycle(app, source=source, overrides=overrides)
         tracked = monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
@@ -151,12 +153,13 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
     ctx = Ctx(app, cfg, source, rules, overrides, result, tracked)
 
     sections: dict[str, list[PageDef]] = {
-        "": [page("monitor", "Monitor", common.monitor)],
-        "Tracked metrics": [
-            page("m-" + rule.id.replace("_", "-"), common.short_label(rule), common.metric_page(rule)) for rule in rules
+        "": [page("monitor", "Monitor", common.monitor, "monitoring")],
+        "Metrics": [
+            page("m-" + rule.id.replace("_", "-"), common.short_label(rule), common.metric_page(rule), "show_chart")
+            for rule in rules
         ],
-        "Workspace": [page("slack", "Slack preview", common.slack), *(pages or [])],
-        "About": [page("how", "How it works", common.how_it_works)],
+        "Tools": [page("slack", "Slack", common.slack, "chat"), *(pages or []),
+                  page("how", "How it works", common.how_it_works, "info")],
     }
     start = os.environ.get("FOUNDER_DEMO_PAGE", "")
     known = {definition.key for group in sections.values() for definition in group}
@@ -164,6 +167,7 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
     navigation = {
         title: [
             st.Page(_bind(definition, ctx), title=definition.title, url_path=definition.key,
+                    icon=f":material/{definition.icon}:" if definition.icon else None,
                     default=definition.key == default_key)
             for definition in group
         ]

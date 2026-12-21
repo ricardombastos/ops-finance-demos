@@ -42,7 +42,6 @@ def book(ctx: Ctx) -> None:
     capital = _query(ctx, "premium_to_capital")
     tightest = capital[capital["period"] == capital["period"].max()].sort_values("value").iloc[-1]
 
-    ui.section("The book")
     ui.figures([
         ("Net loss ratio, 3 months", fmt(latest, "pct"), f"Plan {fmt(PLAN_LOSS_RATIO, 'pct')}"),
         ("Written premium, 12 months", fmt(last_12["written_premium"].sum(), "usd"), "All carriers"),
@@ -55,7 +54,7 @@ def book(ctx: Ctx) -> None:
     current = by_line[by_line["period"] == by_line["period"].max()].sort_values("value")
     flagged = {flag.entity for flag in ctx.result.flags if flag.rule_id == "loss_ratio_limit"}
     limits = [_limit(ctx, "loss_ratio_limit", line) for line in current["entity"]]
-    ui.section("Loss ratio by line", "White tick is each line's limit")
+    ui.section("Loss ratio by line", "Tick = limit")
     bars = go.Figure(go.Bar(
         x=current["value"], y=current["entity"], orientation="h", name="Loss ratio",
         marker={"color": [ui.COLORS["accent"] if line in flagged else ui.COLORS["baseline"]
@@ -74,17 +73,16 @@ def book(ctx: Ctx) -> None:
     bars.update_xaxes(tickformat=".0%", showgrid=False, showticklabels=False, showline=False, range=[0, 0.85])
     bars.update_yaxes(showgrid=False, tickfont={"color": ui.COLORS["text"]})
     ui.show_fig(bars, key="overview-lines")
-    ui.note("Illustrative data. Net of the share ceded to the group captive. A blue bar is a line with a flag. Lines under 12 months "
-            "old are left out, because their claims have not had time to arrive.")
+    ui.note("Illustrative data. Net of reinsurance. Lines under 12 months old are left out.")
 
 
 def portfolio(ctx: Ctx) -> None:
-    ui.page_header("Portfolio", "The book behind the limits: size, where premium comes from, where claims are heading.")
-    views = ["Book", "Growth and channels", "Claims development"]
+    ui.page_header("Portfolio")
+    views = ["Book", "Growth", "Claims"]
     view = st.segmented_control("View", views, default="Book", label_visibility="collapsed", key="portfolio-view")
-    if view == "Claims development":
+    if view == "Claims":
         claims(ctx)
-    elif view == "Growth and channels":
+    elif view == "Growth":
         growth(ctx)
     else:
         book(ctx)
@@ -95,7 +93,7 @@ def growth(ctx: Ctx) -> None:
     by_vertical = premium.groupby(["period", "vertical"], as_index=False)["written_premium"].sum()
     verticals = sorted(by_vertical["vertical"].unique())
 
-    ui.section("Written premium by vertical", "Latest month")
+    ui.section("Written premium", "Latest month")
     for column, vertical in zip(st.columns(len(verticals)), verticals):
         series = by_vertical[by_vertical["vertical"] == vertical]
         with column:
@@ -107,7 +105,6 @@ def growth(ctx: Ctx) -> None:
             line.update_yaxes(showticklabels=False, showgrid=False)
             line.update_layout(annotations=[], margin={"t": 4, "b": 28})
             ui.show_fig(line, key=f"growth-{vertical}")
-    ui.note("Illustrative data.")
 
     ui.section("Channels")
     vertical = st.segmented_control("Vertical", verticals, key="growth-vertical", label_visibility="collapsed",
@@ -137,7 +134,6 @@ def growth(ctx: Ctx) -> None:
         fig.add_hline(y=_limit(ctx, "quote_to_bind", ""),
                       line={"color": ui.COLORS["baseline"], "width": 1, "dash": "dash"})
         ui.show_fig(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), key="growth-funnel")
-    ui.note("The dashed line on the right is the floor that raises a flag.")
 
 
 # ---------- Claims development ----------
@@ -206,13 +202,13 @@ def claims(ctx: Ctx) -> None:
 
     newest = summary.dropna().iloc[-1]
     quarter = summary.dropna().index[-1]
-    ui.section(f"{line}, {quarter}", "Recent quarters look better than they are: claims are still arriving")
+    ui.section(f"{line}, {quarter}", "Claims are still arriving")
     ui.figures([
-        ("Reported so far", fmt(float(newest["Loss ratio so far"]), "pct"), "What the books show today"),
+        ("Reported so far", fmt(float(newest["Loss ratio so far"]), "pct"), ""),
         ("Projected final", fmt(float(newest["Projected loss ratio"]), "pct"),
          f"Limit {fmt(_limit(ctx, 'loss_ratio_limit', line), 'pct')}", "modeled"),
         ("Still to be reported", fmt(float(newest["Projected final"] - newest["Reported so far"]), "usd"),
-         "Not in the books yet", "modeled"),
+         "", "modeled"),
     ])
 
     fig = go.Figure()
@@ -225,7 +221,7 @@ def claims(ctx: Ctx) -> None:
     ui.style_fig(fig, "Loss ratio by the quarter the loss happened", height=300, unit="pct")
     fig.update_xaxes(type="category", tickformat=None, nticks=len(summary))
     ui.show_fig(fig, key="claims-chart")
-    ui.note("Before reinsurance, through the last complete quarter. The dashed line is the line's limit.")
+    ui.note("Before reinsurance. Dashed line = limit.")
 
     ui.section("By quarter")
     shown = summary.copy()
@@ -248,7 +244,7 @@ SHORT_NAMES = ["Restaurants, new state", "AI liability add-on", "Motor truck car
 
 
 def newline(ctx: Ctx) -> None:
-    ui.page_header("New line", "Should we launch this? Move the assumptions and read the answer.")
+    ui.page_header("New line")
     labels = SHORT_NAMES[: len(PRESETS)]
     picked = st.segmented_control("Project", labels, default=labels[0], label_visibility="collapsed", key="nl-project")
     key = labels.index(picked) if picked in labels else 0
@@ -257,18 +253,23 @@ def newline(ctx: Ctx) -> None:
     controls, answer = st.columns([2, 3], gap="large")
     with controls:
         ui.section("Assumptions", preset.carrier)
-        market = st.slider("Market premium ($M)", 50, 1000, int(preset.market_premium_usd / 1e6), 10, key=f"nl-m-{key}")
-        share = st.slider("Target share", 0.5, 10.0, preset.target_share * 100, 0.5, format="%.1f%%", key=f"nl-s-{key}")
-        loss = st.slider("Expected loss ratio", 30, 100, int(round(preset.expected_loss_ratio * 100)), format="%d%%",
-                         key=f"nl-l-{key}")
-        expense = st.slider("Expense ratio", 10, 45, int(round(preset.expense_ratio * 100)), format="%d%%",
-                            key=f"nl-e-{key}")
-        with st.expander("More assumptions"):
-            ramp = st.slider("Months to target", 6, 36, preset.months_to_target, key=f"nl-r-{key}")
-            rate = st.slider("Price vs market", 0.80, 1.20, preset.rate_index, 0.01, key=f"nl-p-{key}")
-            ceded = st.slider("Ceded to reinsurer", 0, 80, int(round(preset.ceded_share * 100)), 5, format="%d%%",
-                              key=f"nl-c-{key}")
-            launch = st.slider("Launch cost ($K)", 0, 5000, int(preset.launch_cost_usd / 1e3), 100, key=f"nl-x-{key}")
+        market = ui.slider("Market premium", 50, 1000, int(preset.market_premium_usd / 1e6), 10, key=f"nl-m-{key}",
+                           show=lambda v: f"${v:,}M")
+        share = ui.slider("Target share", 0.5, 10.0, preset.target_share * 100, 0.5, key=f"nl-s-{key}",
+                          show=lambda v: f"{v:.1f}%")
+        loss = ui.slider("Loss ratio", 30, 100, int(round(preset.expected_loss_ratio * 100)), key=f"nl-l-{key}",
+                         show=lambda v: f"{v}%")
+        expense = ui.slider("Expense ratio", 10, 45, int(round(preset.expense_ratio * 100)), key=f"nl-e-{key}",
+                            show=lambda v: f"{v}%")
+        with st.expander("More"):
+            ramp = ui.slider("Months to target", 6, 36, preset.months_to_target, key=f"nl-r-{key}",
+                             show=lambda v: f"{v} mo")
+            rate = ui.slider("Price vs market", 0.80, 1.20, preset.rate_index, 0.01, key=f"nl-p-{key}",
+                             show=lambda v: f"{v:.2f}x")
+            ceded = ui.slider("Ceded to reinsurer", 0, 80, int(round(preset.ceded_share * 100)), 5, key=f"nl-c-{key}",
+                              show=lambda v: f"{v}%")
+            launch = ui.slider("Launch cost", 0, 5000, int(preset.launch_cost_usd / 1e3), 100, key=f"nl-x-{key}",
+                               show=lambda v: f"${v:,}K")
 
     params = replace(preset, market_premium_usd=market * 1e6, target_share=share / 100, months_to_target=ramp,
                      rate_index=rate, expected_loss_ratio=loss / 100, expense_ratio=expense / 100,
@@ -279,12 +280,11 @@ def newline(ctx: Ctx) -> None:
 
     with answer:
         ui.section(preset.name)
-        ui.html(f'<div class="fd-verdict"><span class="fd-dot {dot}"></span>Recommendation</div>'
-                f'<div class="fd-headline">{escape(call)}</div>')
+        ui.html(f'<div class="fd-headline">{ui.icon_html("alert" if dot == "now" else "check", dot)} {escape(call)}</div>')
         ui.figures([
-            ("Combined ratio", fmt(result.combined_ratio, "pct"), "Under 100% is a profit", "modeled"),
+            ("Combined ratio", fmt(result.combined_ratio, "pct"), "", "modeled"),
             ("Payback", f"Month {result.payback_month}" if result.payback_month else "36+ months",
-             "Launch cost earned back", "modeled"),
+             "", "modeled"),
             ("Peak capital", fmt(result.peak_capital_usd, "usd"),
              f"At a {fmt(params.max_premium_to_capital, 'ratio')} limit", "modeled"),
         ])
@@ -301,7 +301,7 @@ def newline(ctx: Ctx) -> None:
         ui.show_fig(fig, key="newline-chart")
         ui.legend()
 
-    ui.section("Memo", "Drafted from the numbers above")
+    ui.section("Memo")
     memo = draft_memo(params, result)
     st.markdown(memo.split("\n", 1)[1].replace("\n## ", "\n#### "))
     st.download_button("Download memo", memo, "new-line-memo.md", "text/markdown")

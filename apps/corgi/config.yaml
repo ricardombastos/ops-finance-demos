@@ -14,10 +14,11 @@ brand:
   heading_font: "Geist"
   heading_weight: 500
   radius: "8px"
+  card_radius: "16px"
   light:
     page: "#fffaf7"
     tile: "#ffffff"
-    hover: "#f2ece7"
+    hover: "#ebe4de"
     text: "#191918"
     soft: "#313030"
     muted: "#4f4d4c"
@@ -28,8 +29,10 @@ brand:
     wash: "rgba(25,25,24,.03)"
     accent: "#ff5c00"
     accent-ink: "#b84200"
+    ahead: "#2989ff"
     brick: "#b42318"
     baseline: "#b9b2ab"
+    card: "#f2ece7"
     button: "#ff5c00"
     on-button: "#ffffff"
   dark:
@@ -46,8 +49,10 @@ brand:
     wash: "rgba(255,250,247,.03)"
     accent: "#ff5c00"
     accent-ink: "#ff7a33"
+    ahead: "#5aa5ff"
     brick: "#ff8f8f"
     baseline: "#6b6765"
+    card: "#2a2928"
     button: "#ff5c00"
     on-button: "#ffffff"
 tables:
