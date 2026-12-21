@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT))
 # A hosted app keeps imported modules in memory after a new push. If any source file is newer than the
 # copy that was loaded, drop the loaded copies so this run imports the new code.
 _stamp = max(path.stat().st_mtime for folder in ("engine", "apps") for path in (ROOT / folder).rglob("*.py"))
-if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp:
+if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp and "pytest" not in sys.modules:
     for name in [name for name in sys.modules if name == "engine" or name.startswith(("engine.", "apps."))]:
         del sys.modules[name]
 sys._founder_demo_stamp = _stamp
