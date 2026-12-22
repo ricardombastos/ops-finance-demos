@@ -17,7 +17,7 @@ brand:
   card_radius: "16px"
   shadow: "0 0 24px rgba(25,25,25,.05)"
   # The company's mascot, loaded from its own site and credited on the How it works page. Not copied into this repo.
-  mascot: "https://www.corgi.insure/images/hero/brand-corgi.avif"
+  mascot: "https://www.corgi.insure/images/working-corgi.webp"
   mascot_credit: "The corgi artwork belongs to Corgi and loads from corgi.insure. This sample is not made or endorsed by Corgi."
   light:
     page: "#fffaf7"

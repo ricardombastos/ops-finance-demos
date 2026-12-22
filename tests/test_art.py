@@ -6,14 +6,16 @@ from engine.config import load_app
 from engine.shell import page_brand
 from engine.slack import render_preview
 
-URL = "https://www.corgi.insure/images/hero/brand-corgi.avif"
+URL = "https://www.corgi.insure/images/working-corgi.webp"
 
 
-def test_mascot_sits_in_the_sidebar_header_not_over_the_page():
+def test_one_mascot_in_the_title_row_and_none_in_the_sidebar():
     ui.set_brand(page_brand(load_app("corgi")))
     css = ui.brand_css()
-    assert '[data-testid="stSidebarHeader"]' in css and URL in css
-    assert "position: absolute" not in css and "block-container" not in css
+    assert css.count("url(") == 1 and URL in css
+    assert ".block-container::after" in css and "stSidebar" not in css
+    assert "pointer-events: none" in css
+    assert "@media (max-width: 1100px)" in css        # hidden where it would touch the title or tabs
 
 
 def test_nothing_moves_behind_the_page():

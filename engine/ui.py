@@ -406,8 +406,11 @@ def brand_css() -> str:
         out.append("h1 em { font-family: var(--fd-accent-font); font-style: italic; font-weight: 400; color: var(--fd-accent); "
                    "letter-spacing: -.035em; }")
     if _BRAND.get("mascot"):
-        out.append('[data-testid="stSidebarHeader"] { height: 132px; margin: 0; background: '
-                   f'url("{escape(_BRAND["mascot"])}") no-repeat 20px 14px / auto 108px; }}')
+        # In the title row, right side. It ends above the first card on every page.
+        out.append('.block-container { position: relative; } .block-container::after { content: ""; position: absolute; '
+                   'top: 3.4rem; right: 5rem; width: 98px; height: 86px; pointer-events: none; '
+                   f'background: url("{escape(_BRAND["mascot"])}") no-repeat right top / contain; }} '
+                   '@media (max-width: 1100px) { .block-container::after { display: none; } }')
     text = " ".join(filter(None, out))
     return f"<style>{text}</style>" if text else ""
 

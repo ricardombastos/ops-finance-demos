@@ -74,7 +74,7 @@ CSS = """
   .slack .msg{display:flex;gap:8px;padding:8px 20px}
   .slack .av{flex:none;width:36px;height:36px;border-radius:4px;background:var(--fd-accent, #4a154b);color:#ffffff;
     display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900}
-  .slack .av.pic{background:#ffe4d5 no-repeat -5px -11px / 98px auto;}
+  .slack .av.pic{background:#ffe4d5 no-repeat -4px -10px / 88px auto;}
   .slack .body{min-width:0;flex:1}
   .slack .who{font-weight:900;font-size:15px}
   .slack .who .app{font-size:10px;font-weight:700;color:var(--s-muted);background:var(--s-chip);border-radius:2px;
