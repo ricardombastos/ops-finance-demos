@@ -1,30 +1,30 @@
-"""Page art: decoration that stays out of the way of the numbers."""
+"""The company's mascot: in its own space, from its own site, and gone when the page names no company."""
 from pathlib import Path
 
-from engine import art, ui
+from engine import ui
 from engine.config import load_app
+from engine.shell import page_brand
 from engine.slack import render_preview
 
+URL = "https://www.corgi.insure/images/hero/brand-corgi.avif"
 
-def test_corgi_demo_has_its_mascot_and_moving_lines():
-    ui.set_brand(art.with_files("corgi", load_app("corgi").brand))
+
+def test_mascot_sits_in_the_sidebar_header_not_over_the_page():
+    ui.set_brand(page_brand(load_app("corgi")))
     css = ui.brand_css()
-    assert css.count("data:image/svg+xml") == 4      # lines and mascot, each moving and still
-    assert "pointer-events: none" in css
-    assert "@media (max-width: 900px)" in css        # hidden where it would crowd the title
+    assert '[data-testid="stSidebarHeader"]' in css and URL in css
+    assert "position: absolute" not in css and "block-container" not in css
 
 
-def test_less_motion_means_no_motion():
-    svg = Path("apps/corgi/mascot.svg").read_text()
-    assert "<animate" in svg and "<animate" not in art.still(svg)
-    assert "<animate" not in art.still(art.flare_svg("#ff5c00"))
-    ui.set_brand(art.with_files("corgi", load_app("corgi").brand))
-    assert "prefers-reduced-motion: reduce" in ui.brand_css()
+def test_nothing_moves_behind_the_page():
+    ui.set_brand(page_brand(load_app("corgi")))
+    assert "animat" not in ui.brand_css() and "stMain" not in ui.brand_css()
 
 
-def test_the_page_without_a_company_name_has_no_mascot():
-    brand = art.with_files("corgi", load_app("corgi").brand, named=False)
-    assert "mascot" not in brand and "avatar" not in brand and brand["backdrop"] == "flare"
+def test_the_page_without_a_company_name_has_no_mascot(monkeypatch):
+    monkeypatch.setenv("PORTFOLIO_MODE", "1")
+    brand = page_brand(load_app("corgi"))
+    assert "mascot" not in brand and "mascot_credit" not in brand
 
 
 def test_other_demos_stay_plain():
@@ -32,13 +32,13 @@ def test_other_demos_stay_plain():
     assert ui.brand_css() == ""
 
 
-def test_slack_bot_can_wear_the_mascot():
+def test_slack_bot_wears_the_mascot():
     message = {"channel": "#x", "blocks": [
         {"text": {"text": "Heads up"}}, {"text": {"text": "Line"}}, {"elements": [{"text": "Note"}]}, {"elements": []}]}
-    assert "data:image/svg+xml" in render_preview([message], "Portfolio monitor", avatar="<svg></svg>")
-    assert "data:image" not in render_preview([message], "Portfolio monitor")
+    assert URL in render_preview([message], "Portfolio monitor", avatar=URL)
+    assert ">PM</div>" in render_preview([message], "Portfolio monitor")
 
 
-def test_the_drawing_says_it_is_original():
-    for name in ("mascot.svg", "avatar.svg"):
-        assert "original drawing" in Path("apps/corgi", name).read_text()
+def test_the_artwork_is_credited_and_not_copied_into_the_repo():
+    assert "belongs to Corgi" in load_app("corgi").brand["mascot_credit"]
+    assert not [path for path in Path("apps/corgi").iterdir() if path.suffix in (".svg", ".avif", ".png", ".webp")]

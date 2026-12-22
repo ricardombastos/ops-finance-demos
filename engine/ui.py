@@ -14,7 +14,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from engine import art, charts
+from engine import charts
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
@@ -405,13 +405,19 @@ def brand_css() -> str:
         out.append(f"@import url('https://fonts.googleapis.com/css2?family={name}:ital,opsz,wght@1,6..72,400&display=swap');")
         out.append("h1 em { font-family: var(--fd-accent-font); font-style: italic; font-weight: 400; color: var(--fd-accent); "
                    "letter-spacing: -.035em; }")
-    out.append(art.css(_BRAND.get("mascot"), _BRAND.get("backdrop"), palette()["accent"]))
+    if _BRAND.get("mascot"):
+        out.append('[data-testid="stSidebarHeader"] { height: 132px; margin: 0; background: '
+                   f'url("{escape(_BRAND["mascot"])}") no-repeat 20px 14px / auto 108px; }}')
     text = " ".join(filter(None, out))
     return f"<style>{text}</style>" if text else ""
 
 
+def mascot_credit() -> str:
+    return _BRAND.get("mascot_credit", "")
+
+
 def avatar() -> str | None:
-    return _BRAND.get("avatar")
+    return _BRAND.get("mascot")
 
 
 def apply_theme() -> None:

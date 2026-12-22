@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 from html import escape
 
-from engine.art import data_uri
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
@@ -75,6 +74,7 @@ CSS = """
   .slack .msg{display:flex;gap:8px;padding:8px 20px}
   .slack .av{flex:none;width:36px;height:36px;border-radius:4px;background:var(--fd-accent, #4a154b);color:#ffffff;
     display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900}
+  .slack .av.pic{background:#ffe4d5 no-repeat -5px -11px / 98px auto;}
   .slack .body{min-width:0;flex:1}
   .slack .who{font-weight:900;font-size:15px}
   .slack .who .app{font-size:10px;font-weight:700;color:var(--s-muted);background:var(--s-chip);border-radius:2px;
@@ -105,7 +105,7 @@ def _field(text: str) -> str:
 def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_label: str = "9:00 AM",
                    statuses: dict[str, str] | None = None, dark: bool = False,
                    avatar: str | None = None) -> str:
-    """avatar: an SVG for the bot. Without one it shows its initials."""
+    """avatar: the address of a picture for the bot, cropped to its head. Without one it shows its initials."""
     statuses = statuses or {}
     channel = payloads[0]["channel"] if payloads else ""
     name = escape(channel) or "Slack"
@@ -116,7 +116,7 @@ def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_la
     if not payloads:
         parts.append('<div class="none">No flags this cycle.</div>')
     initials = escape("".join(word[0] for word in bot_name.split()[:2]).upper())
-    face = f'<img class="av" alt="" src="{data_uri(avatar)}">' if avatar else f'<div class="av">{initials}</div>'
+    face = f'<div class="av pic" style="background-image:url({escape(avatar)})"></div>' if avatar else f'<div class="av">{initials}</div>'
     for payload in payloads[:limit]:
         header, section, context, actions = payload["blocks"]
         status = statuses.get(payload.get("metadata", {}).get("flag_id", ""))

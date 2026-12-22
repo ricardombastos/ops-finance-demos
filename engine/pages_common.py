@@ -216,6 +216,8 @@ def _about(ctx: Ctx) -> None:
     )
     ui.html(f'<div class="fd-row-text">{escape(ctx.cfg.about)}</div>'
             f'<div class="fd-row-text" style="margin-top:6px">{links}</div>')
+    if ui.mascot_credit():
+        ui.note(ui.mascot_credit())
 
 
 def how_it_works(ctx: Ctx) -> None:

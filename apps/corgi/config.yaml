@@ -16,10 +16,9 @@ brand:
   radius: "8px"
   card_radius: "16px"
   shadow: "0 0 24px rgba(25,25,25,.05)"
-  # An original corgi drawn for this sample (not the company's artwork), and thin lines that sway behind the title.
-  mascot: "mascot.svg"
-  avatar: "avatar.svg"
-  backdrop: "flare"
+  # The company's mascot, loaded from its own site and credited on the How it works page. Not copied into this repo.
+  mascot: "https://www.corgi.insure/images/hero/brand-corgi.avif"
+  mascot_credit: "The corgi artwork belongs to Corgi and loads from corgi.insure. This sample is not made or endorsed by Corgi."
   light:
     page: "#fffaf7"
     tile: "#ffffff"

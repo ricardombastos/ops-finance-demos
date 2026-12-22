@@ -15,7 +15,7 @@ from typing import Callable
 import pandas as pd
 import streamlit as st
 
-from engine import art, monitor, ui
+from engine import monitor, ui
 from engine.config import AppConfig, load_app
 from engine.cycle import CycleResult, run_cycle
 from engine.registry import sample_source
@@ -122,6 +122,12 @@ def _pick_limits(rules: list[Rule]) -> dict[str, float]:
     return overrides
 
 
+def page_brand(cfg: AppConfig) -> dict:
+    """The demo's look. A page that does not name the company does not show its mascot either."""
+    named = cfg.display_title == cfg.title
+    return {key: value for key, value in cfg.brand.items() if named or not key.startswith("mascot")}
+
+
 def run_app(app: str, pages: list[PageDef] | None = None) -> None:
     """Every demo gets Monitor, one page per tracked metric, Slack and How it works.
     `pages` are the screens only this business needs; they sit under Workspace."""
@@ -129,7 +135,7 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
 
     cfg = load_app(app)
     st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="auto")
-    ui.set_brand(art.with_files(app, cfg.brand, named=cfg.display_title == cfg.title))
+    ui.set_brand(page_brand(cfg))
     ui.apply_theme()
 
     rules = load_rules(app)
