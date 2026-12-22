@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -43,6 +44,11 @@ def app_dir(app: str) -> Path:
 
 def load_app(app: str) -> AppConfig:
     raw = yaml.safe_load((app_dir(app) / "config.yaml").read_text(encoding="utf-8"))
+    brand = dict(raw.get("brand") or {})
+    for name in ("stylesheet", "art"):  # a demo can bring its own CSS and drawing, kept as files in its folder
+        if brand.get(name):
+            text = (app_dir(app) / brand[name]).read_text(encoding="utf-8")
+            brand[name] = re.sub(r"/\*.*?\*/", "", text, flags=re.S)  # comments stay out of the public page
     as_of = raw["as_of"]
     if not isinstance(as_of, date):
         as_of = date.fromisoformat(str(as_of))
@@ -57,5 +63,5 @@ def load_app(app: str) -> AppConfig:
         about=raw.get("about", ""),
         links=dict(raw.get("links") or {}),
         tables={name: list(cols) for name, cols in (raw.get("tables") or {}).items()},
-        brand=dict(raw.get("brand") or {}),
+        brand=brand,
     )

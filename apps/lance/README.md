@@ -20,7 +20,8 @@ is Lance's data or a view on Lance's results.
 - **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
 
 Limits and the data source are in the sidebar. Light is the default, with a dark switch. Colors are set
-under `brand:` in `config.yaml`. No logo or artwork is used.
+under `brand:` in `config.yaml`, and the rest of the look is in `look.css`. The hotel drawings are original.
+No logo or artwork from the company is used.
 
 ## Planted problems in the sample data
 

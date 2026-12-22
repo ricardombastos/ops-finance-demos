@@ -9,11 +9,15 @@ links:
   LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
   Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
 # Colors and type read from the company's public site on 2026-12-22, so the sample feels at home there.
-# No logo, wordmark or artwork is used. Their serif is not public, so Newsreader stands in for it.
+# No logo, wordmark or artwork of theirs is used: art.svg is an original drawing in the same thin-line manner.
+# Their two fonts are not public, so Newsreader and Libre Franklin stand in for them.
 brand:
   heading_font: "Newsreader"
-  heading_font_query: "Newsreader:opsz,wght@6..72,400;6..72,500"
-  heading_weight: 400
+  heading_font_query: "Newsreader:opsz,wght@6..72,300;6..72,400"
+  heading_weight: 300
+  body_font_query: "Libre Franklin:wght@400;500;600"
+  stylesheet: look.css
+  art: art.svg
   radius: "8px"
   card_radius: "12px"
   shadow: "0 1px 2px rgba(0,0,0,.04)"
@@ -27,6 +31,7 @@ brand:
     faint: "#6f6d67"
     border: "#dad9d4"
     border-strong: "#bcbbb4"
+    drawing: "#96948d"
     line: "#e4e2dc"
     wash: "rgba(0,0,0,.025)"
     accent: "#0a0a0a"
@@ -39,7 +44,7 @@ brand:
     button: "#0a0a0a"
     on-button: "#ffffff"
   dark:
-    page: "#0a0a0a"
+    page: "#000000"
     tile: "#1a1918"
     hover: "#2b2a27"
     text: "#f7f6f4"
@@ -48,7 +53,8 @@ brand:
     faint: "#8f8d86"
     border: "#33322f"
     border-strong: "#54524d"
-    line: "#292826"
+    drawing: "#969696"
+    line: "#262523"
     wash: "rgba(247,246,244,.03)"
     accent: "#f7f6f4"
     accent-ink: "#f7f6f4"

@@ -41,6 +41,10 @@ It runs right away with a placeholder table and one planted problem.
    Slack preview and "How it works" come from the engine with no code. Keep extra screens to one or two, three at most.
    Add a `brand:` block in `config.yaml`: the company's colors per mode (`light`, `dark`), heading font
    and corner radius, read from its public site. No logo. `heading_font_query` loads a Google font in the right sizes.
+   `body_font_query` does the same for body text. Colors and a font alone still read as this template, so carry over
+   the company's signature shapes too: `stylesheet: look.css` (loaded last, only for this app) and `art: art.svg`
+   (an original line drawing beside the Monitor title). Both files live in the app folder. Never copy the company's own
+   artwork. See `apps/lance/look.css`.
    `tests/test_ui.py` checks every app's colors for contrast.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.

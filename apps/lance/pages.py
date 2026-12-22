@@ -135,6 +135,24 @@ def _crew_title(result, promised: int) -> str:
     return f"It takes {NUMBERS[result.pairs_needed].lower().replace('pair', 'install pair')} to make week {promised}"
 
 
+# One small hotel in the same line as the drawing on Monitor.
+HOTEL = ('<svg viewBox="0 0 44 50" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">'
+         '<path d="M4 12h36v38H4zM2 9h40v3H2zM14 9V4h16v5M9 17h6v7H9zM19 17h6v7h-6zM29 17h6v7h-6zM9 29h6v7H9zM19 29h6v7h-6zM29 29h6v7h-6z'
+         'M17 50V41h10v9M22 41v9"/></svg>')
+
+
+def street_html(on_time: int, hotels: int, week: int) -> str:
+    """Every hotel in the group, one drawing each: ink when it is live by the promised week, faint when it is not."""
+    across = hotels if hotels <= 16 else -(-hotels // (2 if hotels <= 40 else 3))
+    across = max(across, 8)
+    drawn = "".join(f'<div class="ln-hotel{"" if index < on_time else " late"}">{HOTEL}</div>' for index in range(hotels))
+    late = hotels - on_time
+    key = [f"<span><b>{on_time}</b> live by week {week}</span>"] + ([f"<span><b>{late}</b> later</span>"] if late else [])
+    label = f"{on_time} of {hotels} hotels live by week {week}"
+    return (f'<div class="ln-street" role="img" aria-label="{label}"><div class="ln-hotels" style="--ln-w:{100 / across:.4f}%">{drawn}</div>'
+            f'<div class="ln-key">{"".join(key)}</div></div>')
+
+
 def rollout(ctx: Ctx) -> None:
     """Top to bottom at one width: the answer, what it assumes, what would change it, the memo."""
     ui.page_header("New hotel group")
@@ -144,7 +162,8 @@ def rollout(ctx: Ctx) -> None:
     preset = PRESETS[key]
     waiting = int(_query(ctx, "company_by_month")["waiting"].iloc[-1])
 
-    answer = st.empty()  # filled below, once the sliders are read
+    answer = st.empty()  # both filled below, once the sliders are read
+    street = st.empty()
     with ui.card("rollout"):
         ui.section("Can we promise this date?", f"{waiting} hotel{'' if waiting == 1 else 's'} already waiting")
         one, two, three, four = st.columns(4, gap="medium")
@@ -167,6 +186,8 @@ def rollout(ctx: Ctx) -> None:
         ("Last hotel live", f"Week {-int(-result.weeks // 1)}", f"Promised week {weeks}"),
         ("New revenue", fmt(result.monthly_revenue, "usd"), "A month, all live"),
     ]), unsafe_allow_html=True)
+
+    street.markdown(street_html(result.on_time, hotels, weeks), unsafe_allow_html=True)
 
     rows = [{"name": NUMBERS[count], "value": needed, "limit": float(weeks), "status": "now" if needed > weeks else "ok"}
             for count, needed in result.weeks_by_pairs.items()]

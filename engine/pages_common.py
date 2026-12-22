@@ -53,6 +53,7 @@ def monitor(ctx: Ctx) -> None:
     ui.page_header("Monitor")
     view = st.segmented_control("View", ["Summary", "Runs", "Activity"], default="Summary",
                                 label_visibility="collapsed", key="monitor-view") or "Summary"
+    ui.art()
     if view == "Runs":
         _runs(ctx)
     elif view == "Activity":

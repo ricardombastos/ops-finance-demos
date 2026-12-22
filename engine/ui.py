@@ -25,7 +25,7 @@ PALETTES = {
         "border-strong": "rgba(255,255,255,.2)", "line": "rgba(255,255,255,.08)", "wash": "rgba(255,255,255,.03)",
         "accent": "#8db6de", "accent-ink": "#8db6de", "ahead": "#8db6de", "brick": "#e5938c", "baseline": "#525252",
         "card": "#171717", "data": "#e5e5e5",
-        "button": "#fafafa", "on-button": "#0a0a0a",
+        "button": "#fafafa", "on-button": "#0a0a0a", "drawing": "#737373",
     },
     "light": {
         "page": "#ffffff", "tile": "#fafafa", "hover": "#f0f0f0", "text": "#0a0a0a", "soft": "#262626",
@@ -33,7 +33,7 @@ PALETTES = {
         "border-strong": "rgba(0,0,0,.22)", "line": "rgba(0,0,0,.08)", "wash": "rgba(0,0,0,.025)",
         "accent": "#2a5f93", "accent-ink": "#2a5f93", "ahead": "#2a5f93", "brick": "#a63d36", "baseline": "#a3a3a3",
         "card": "#f5f5f5", "data": "#262626",
-        "button": "#0a0a0a", "on-button": "#ffffff",
+        "button": "#0a0a0a", "on-button": "#ffffff", "drawing": "#a3a3a3",
     },
 }
 
@@ -403,8 +403,16 @@ def brand_css() -> str:
                    'top: 3.4rem; right: calc(5rem - 20px); width: 98px; height: 86px; pointer-events: none; '
                    f'background: url("{_BRAND["mascot"].replace(chr(34), "%22")}") no-repeat right top / contain; }} '
                    '@media (max-width: 1000px) { .block-container::after { display: none; } }')
-    text = " ".join(filter(None, out))
+    if _BRAND.get("body_font_query"):
+        out.insert(0, f"@import url('https://fonts.googleapis.com/css2?family={_BRAND['body_font_query'].replace(' ', '+')}&display=swap');")
+    text = " ".join(filter(None, [*out, _BRAND.get("stylesheet")]))
     return f"<style>{text}</style>" if text else ""
+
+
+def art() -> None:
+    """The demo's own line drawing, standing on whatever comes next. Nothing when it has none."""
+    if _BRAND.get("art"):
+        html(f'<div class="fd-art-row">{_BRAND["art"].strip()}</div>')
 
 
 def mascot_credit() -> str:

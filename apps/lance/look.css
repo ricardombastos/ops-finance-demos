@@ -1,0 +1,98 @@
+/* Lance's own look, on top of the shared one. Read from their public site on 2026-12-22:
+   black and off-white halves, hotels in thin line, very large light serif figures with a small raised unit,
+   widely spaced small text, hairlines instead of boxes, and a short dash beside the current page.
+   Colors come from config.yaml, so light and dark stay in one place. */
+
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp button, .stApp input, .stApp textarea {
+  font-family: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif; letter-spacing: .018em; }
+
+/* The black half: the sidebar, in both modes. */
+[data-testid="stSidebar"] {
+  --fd-page: #000000; --fd-tile: #000000; --fd-hover: #1c1b19; --fd-text: #ffffff; --fd-soft: #a5a39c; --fd-muted: #bcbbb4;
+  --fd-faint: #8f8d86; --fd-border: #3a3936; --fd-border-strong: #5a5852; --fd-line: #2b2a28; --fd-accent: #ffffff;
+  background: #000000; border-right: 1px solid var(--fd-line); }
+[data-testid="stSidebar"] [data-testid="stCheckbox"] label > div:first-of-type > div { background: #000000 !important; }
+[data-testid="stSidebar"] [data-testid="stCheckbox"] label:not([data-selected="true"]) > div:first-of-type > div { background: #ffffff !important; }
+[data-testid="stSidebarNavLink"], [data-testid="stSidebarNavLink"][aria-current="page"] { background: transparent !important; padding-left: 0 !important; }
+[data-testid="stSidebarNavLink"] > span:first-child { display: none; }
+[data-testid="stSidebarNavLink"]:hover p, [data-testid="stSidebarNavLink"][aria-current="page"] p { color: var(--fd-text) !important; }
+[data-testid="stSidebar"] [data-testid="stPopover"] button { background: #000000 !important; transition: none; box-shadow: none !important; border-color: var(--fd-border-strong) !important; }
+[data-testid="stSidebar"] [data-testid="stPopover"] button:hover { background: var(--fd-hover) !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"]::before { content: ""; flex: none; width: 14px; height: 1px;
+  background: var(--fd-text); margin-right: 3px; }
+.fd-side-brand { font-size: 19px; font-weight: 300; letter-spacing: -.02em; }
+.fd-side-brand::before { display: none; }
+
+/* Titles and figures: large, light and tight. */
+.block-container { padding-top: 5rem; }
+h1 { font-size: 56px !important; letter-spacing: -.025em !important; line-height: 1.05 !important; padding: 0 0 4px !important; }
+.fd-sub { font-size: 15px; }
+.fd-section { margin-top: 48px; padding-top: 18px; }
+.fd-section-title { font-size: 24px; font-weight: 300; letter-spacing: -.02em; }
+
+/* The drawing stands on the line above the figures. */
+.fd-art-row { position: relative; height: 0; }
+.fd-art-row .fd-art { position: absolute; right: 0; bottom: -8px; color: var(--fd-drawing); height: 176px; width: auto; }
+.fd-art-row { container-type: inline-size; }
+/* Narrower pages get a smaller street, then only the first hotel. */
+@container (max-width: 780px) { .fd-art-row .fd-art { height: 128px; } }
+@container (max-width: 620px) { .fd-art-row .fd-art { width: 106px; height: 118px; } }
+@container (max-width: 335px) { .fd-art-row .fd-art { display: none; } }
+
+.fd-tiles { gap: 0; padding: 0; border-top: 1px solid var(--fd-drawing); }
+.fd-tile { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 18px 20px 22px 0; }
+.fd-tile:hover { transform: none; box-shadow: none; }
+.fd-tile-value { font-size: 76px; font-weight: 300; letter-spacing: -.04em; line-height: 1; overflow: visible; }
+.fd-tile-label { font-size: 14px; margin-top: 4px; }
+
+/* Rows and charts sit on the page itself. */
+.fd-panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin-top: 8px; border-top: 1px solid var(--fd-border); }
+.fd-row { padding: 22px 0; }
+.fd-row-title { font-size: 15px; font-weight: 500; }
+.fd-row-nums b { font-size: 34px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.fd-table { font-size: 13px; }
+.fd-table td { padding-top: 10px; padding-bottom: 10px; }
+
+.gc { --gc-inset: 0px; background: transparent; border: 0; border-top: 1px solid var(--fd-border); border-radius: 0; box-shadow: none;
+  padding: 22px 0 24px; margin: 8px 0; overflow: visible; }
+.gc-title { font-size: 24px; font-weight: 300; letter-spacing: -.02em; }
+.gc-sub { font-size: 13px; }
+.gc-mark { font-weight: 500; }
+.gc-grid { gap: 32px; }
+.gc-grid .gc { --gc-inset: 0px; padding: 16px 0 0; }
+.gc-grid .gc-title { font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: .018em; }
+.gc-grid .gc-value { font-size: clamp(34px, 25cqi, 60px); font-weight: 300; margin-top: 12px; }
+
+/* The answer: the call in their headline size, then its figures. */
+.fd-answer { background: transparent; border: 0; border-top: 1px solid var(--fd-border); border-bottom: 1px solid var(--fd-border);
+  border-radius: 0; box-shadow: none; padding: 26px 0; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); }
+.fd-answer-cell { align-items: flex-start; text-align: left; padding: 0 0 0 20px; }
+.fd-answer-cell:first-child { justify-content: flex-start; align-items: center; padding-left: 0; }
+.fd-call { font-size: 46px; font-weight: 300; }
+.fd-answer-cell .fd-fig-value { font-size: 32px; font-weight: 300; letter-spacing: -.03em; line-height: 1.2; white-space: nowrap; }
+.fd-mark { border-radius: 6px; }
+[class*="st-key-fd-card"] { background: var(--fd-card); border: 0 !important; box-shadow: none; border-radius: 6px !important; }
+.fd-slider-head b { font-size: 19px; font-weight: 300; }
+
+/* One small hotel per hotel in the group. Drawn in ink when it is live on time. */
+.ln-street { padding: 6px 0 0; }
+.ln-hotels { display: flex; flex-wrap: wrap; row-gap: 14px; }
+.ln-hotel { flex: 0 0 var(--ln-w); border-bottom: 1px solid var(--fd-border-strong); display: flex; justify-content: center; align-items: flex-end; color: var(--fd-text); }
+.ln-hotel svg { width: min(74%, 44px); height: auto; display: block; margin-bottom: -1px; }
+.ln-hotel.late { color: var(--fd-border-strong); }
+.ln-street { padding-bottom: 14px; }
+.ln-key { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 10px; font-size: 13px; color: var(--fd-muted); }
+.ln-key b { font-weight: 500; color: var(--fd-text); }
+
+@container (max-width: 760px) {
+  .fd-answer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fd-answer-cell:nth-child(2) { padding-left: 0; }
+}
+@container (max-width: 640px) { .fd-row-nums b { font-size: 26px; } }
+@container (max-width: 420px) { .fd-answer-cell:nth-child(n+3) { padding-left: 10px; } .fd-answer-cell .fd-fig-sub { font-size: 11px; letter-spacing: 0; }
+  .fd-answer-cell .fd-fig-value { font-size: 22px; } .fd-call { font-size: 38px; } }
+@media (max-width: 720px) {
+  h1 { font-size: 44px !important; }
+  .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fd-tile-value { font-size: 60px; }
+}
