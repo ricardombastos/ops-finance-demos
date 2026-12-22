@@ -410,7 +410,7 @@ def brand_css() -> str:
         out.append('.block-container { position: relative; } .block-container::after { content: ""; position: absolute; '
                    'top: 3.4rem; right: 5rem; width: 98px; height: 86px; pointer-events: none; '
                    f'background: url("{escape(_BRAND["mascot"])}") no-repeat right top / contain; }} '
-                   '@media (max-width: 1100px) { .block-container::after { display: none; } }')
+                   '@media (max-width: 1000px) { .block-container::after { display: none; } }')
     text = " ".join(filter(None, out))
     return f"<style>{text}</style>" if text else ""
 

@@ -15,7 +15,7 @@ def test_one_mascot_in_the_title_row_and_none_in_the_sidebar():
     assert css.count("url(") == 1 and URL in css
     assert ".block-container::after" in css and "stSidebar" not in css
     assert "pointer-events: none" in css
-    assert "@media (max-width: 1100px)" in css        # hidden where it would touch the title or tabs
+    assert "@media (max-width: 1000px)" in css        # hidden where it would touch the title or tabs
 
 
 def test_nothing_moves_behind_the_page():
