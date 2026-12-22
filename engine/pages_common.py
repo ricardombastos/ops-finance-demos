@@ -11,9 +11,8 @@ from engine import charts
 from engine import monitor as monitor_data
 from engine import ui
 from engine.config import app_dir, repo_root
-from engine.cycle import run_cycle
 from engine.rules import fmt
-from engine.shell import Ctx
+from engine.shell import Ctx, history, run_again
 from engine.slack import render_preview
 from engine.sources import list_sql
 
@@ -77,7 +76,7 @@ def _summary(ctx: Ctx) -> None:
 
 
 def _runs(ctx: Ctx) -> None:
-    runs = monitor_data.run_history(ctx.rules, ctx.source, ctx.app, ctx.cfg.as_of, ctx.overrides)
+    runs = history(ctx)
     latest = runs[-1]
     ui.tiles([
         ("Runs", len(runs), ""),
@@ -94,7 +93,7 @@ def _runs(ctx: Ctx) -> None:
 def _activity(ctx: Ctx) -> None:
     result = ctx.result
     if st.button("Run again", type="primary", icon=":material/play_arrow:"):
-        result = run_cycle(ctx.app, source=ctx.source, overrides=ctx.overrides)
+        result = run_again(ctx)
         st.toast(f"Run finished: {len(result.flags)} flags")
     ui.html(ui.log_html(monitor_data.activity(result, ctx.tracked, ctx.rules, ctx.cfg)))
 
@@ -142,18 +141,12 @@ def slack(ctx: Ctx) -> None:
         for flag in ctx.result.flags[:6]:
             with st.container(horizontal=True, vertical_alignment="center", gap="small"):
                 st.markdown(f"**{flag.entity}**", width=220)
-                if st.button("Approve", key=f"a-{flag.id}"):
-                    statuses[flag.id] = f"Approved. {flag.owner} notified."
-                    st.rerun()
-                if st.button("Reassign", key=f"r-{flag.id}"):
-                    statuses[flag.id] = "Reassigned to the next owner."
-                    st.rerun()
-                if st.button("Snooze", key=f"s-{flag.id}"):
-                    statuses[flag.id] = "Snoozed for 7 days."
-                    st.rerun()
-                if flag.id in statuses and st.button("Undo", key=f"u-{flag.id}"):
-                    del statuses[flag.id]
-                    st.rerun()
+                answers = [("Approve", f"Approved. {flag.owner} notified."), ("Reassign", "Reassigned to the next owner."),
+                           ("Snooze", "Snoozed for 7 days.")]
+                for word, status in answers:
+                    st.button(word, key=f"{word[0].lower()}-{flag.id}", on_click=statuses.__setitem__, args=(flag.id, status))
+                if flag.id in statuses:
+                    st.button("Undo", key=f"u-{flag.id}", on_click=statuses.pop, args=(flag.id, None))
     with st.expander("Message payload (Slack Block Kit JSON)"):
         st.code(json.dumps(ctx.result.payloads, indent=2), language="json")
 

@@ -208,59 +208,66 @@ def claims(ctx: Ctx) -> None:
 SHORT_NAMES = ["Restaurants, new state", "AI liability add-on", "Motor truck cargo"]
 
 
+VERDICT_TONE = {"Launch": "go", "Hold": "wait", "Do not launch": "stop"}
+
+
 def newline(ctx: Ctx) -> None:
+    """Top to bottom at one width: the answer, what it assumes, how the money comes back, the memo."""
     ui.page_header("New line")
     labels = SHORT_NAMES[: len(PRESETS)]
     picked = st.segmented_control("Project", labels, default=labels[0], label_visibility="collapsed", key="nl-project")
     key = labels.index(picked) if picked in labels else 0
     preset = PRESETS[key]
 
-    controls, answer = st.columns([2, 3], gap="large")
-    with controls:
+    answer = st.empty()  # filled below, once the sliders are read
+    with ui.card("assumptions"):
         ui.section("Assumptions", preset.carrier)
-        market = ui.slider("Market premium", 50, 1000, int(preset.market_premium_usd / 1e6), 10, key=f"nl-m-{key}",
-                           show=lambda v: f"${v:,}M")
-        share = ui.slider("Target share", 0.5, 10.0, preset.target_share * 100, 0.5, key=f"nl-s-{key}",
-                          show=lambda v: f"{v:.1f}%")
-        loss = ui.slider("Loss ratio", 30, 100, int(round(preset.expected_loss_ratio * 100)), key=f"nl-l-{key}",
-                         show=lambda v: f"{v}%")
-        expense = ui.slider("Expense ratio", 10, 45, int(round(preset.expense_ratio * 100)), key=f"nl-e-{key}",
-                            show=lambda v: f"{v}%")
+        one, two, three, four = st.columns(4, gap="medium")
+        with one:
+            market = ui.slider("Market premium", 50, 1000, int(preset.market_premium_usd / 1e6), 10, key=f"nl-m-{key}",
+                               show=lambda v: f"${v:,}M")
+        with two:
+            share = ui.slider("Target share", 0.5, 10.0, preset.target_share * 100, 0.5, key=f"nl-s-{key}",
+                              show=lambda v: f"{v:.1f}%")
+        with three:
+            loss = ui.slider("Loss ratio", 30, 100, int(round(preset.expected_loss_ratio * 100)), key=f"nl-l-{key}",
+                             show=lambda v: f"{v}%")
+        with four:
+            expense = ui.slider("Expense ratio", 10, 45, int(round(preset.expense_ratio * 100)), key=f"nl-e-{key}",
+                                show=lambda v: f"{v}%")
         with st.expander("More"):
-            ramp = ui.slider("Months to target", 6, 36, preset.months_to_target, key=f"nl-r-{key}",
-                             show=lambda v: f"{v} mo")
-            rate = ui.slider("Price vs market", 0.80, 1.20, preset.rate_index, 0.01, key=f"nl-p-{key}",
-                             show=lambda v: f"{v:.2f}x")
-            ceded = ui.slider("Ceded to reinsurer", 0, 80, int(round(preset.ceded_share * 100)), 5, key=f"nl-c-{key}",
-                              show=lambda v: f"{v}%")
-            launch = ui.slider("Launch cost", 0, 5000, int(preset.launch_cost_usd / 1e3), 100, key=f"nl-x-{key}",
-                               show=lambda v: f"${v:,}K")
+            one, two, three, four = st.columns(4, gap="medium")
+            with one:
+                ramp = ui.slider("Months to target", 6, 36, preset.months_to_target, key=f"nl-r-{key}",
+                                 show=lambda v: f"{v} mo")
+            with two:
+                rate = ui.slider("Price vs market", 0.80, 1.20, preset.rate_index, 0.01, key=f"nl-p-{key}",
+                                 show=lambda v: f"{v:.2f}x")
+            with three:
+                ceded = ui.slider("Reinsured", 0, 80, int(round(preset.ceded_share * 100)), 5, key=f"nl-c-{key}",
+                                  show=lambda v: f"{v}%")
+            with four:
+                launch = ui.slider("Launch cost", 0, 5000, int(preset.launch_cost_usd / 1e3), 100, key=f"nl-x-{key}",
+                                   show=lambda v: f"${v:,}K")
 
     params = replace(preset, market_premium_usd=market * 1e6, target_share=share / 100, months_to_target=ramp,
                      rate_index=rate, expected_loss_ratio=loss / 100, expense_ratio=expense / 100,
                      ceded_share=ceded / 100, launch_cost_usd=launch * 1e3)
     result = evaluate_line(params)
     call = verdict(result)
-    dot = "now" if call == "Do not launch" else "forecast"
-
-    with answer:
-        ui.section(preset.name)
-        ui.html(f'<div class="fd-headline">{ui.icon_html("alert" if dot == "now" else "check", dot)} {escape(call)}</div>')
-        ui.figures([
-            ("Combined ratio", fmt(result.combined_ratio, "pct"), "", "modeled"),
-            ("Payback", f"Month {result.payback_month}" if result.payback_month else "36+ months",
-             "", "modeled"),
-            ("Peak capital", fmt(result.peak_capital_usd, "usd"),
-             f"At a {fmt(params.max_premium_to_capital, 'ratio')} limit", "modeled"),
-        ])
-        monthly = result.monthly
-        ui.chart(charts.payback_card([(int(month), float(value)) for month, value in
-                                     zip(monthly["month"], monthly["cumulative_result"])], result.payback_month))
+    answer.markdown(ui.answer_html(call, VERDICT_TONE[call], [
+        ("Combined ratio", fmt(result.combined_ratio, "pct"), "Under 100% earns"),
+        ("Payback", f"Month {result.payback_month}" if result.payback_month else "None", f"Of {params.months} months" if result.payback_month else f"In {params.months} months"),
+        ("Peak capital", fmt(result.peak_capital_usd, "usd"), f"At a {fmt(params.max_premium_to_capital, 'ratio')} limit"),
+    ]), unsafe_allow_html=True)
+    monthly = result.monthly
+    points = [(int(month), float(value)) for month, value in zip(monthly["month"], monthly["cumulative_result"])]
+    ui.chart(f'<div class="fd-next">{charts.payback_card(points, result.payback_month)}</div>')
 
     ui.section("Memo")
     memo = draft_memo(params, result)
     st.markdown(memo.split("\n", 1)[1].replace("\n## ", "\n#### "))
-    st.download_button("Download memo", memo, "new-line-memo.md", "text/markdown")
+    st.download_button("Download memo", memo, "new-line-memo.md", "text/markdown", on_click="ignore")
     with st.expander("How the model works"):
         st.markdown(
             "- Written premium ramps on an S-curve to the target share.\n"

@@ -277,79 +277,6 @@ CSS = """
   .fd-side-brand { font-family: var(--fd-heading); font-weight: 600; font-size: 14px; color: var(--fd-text); }
   .fd-side-sub { color: var(--fd-faint); font-size: 12px; line-height: 1.45; margin-top: 2px; }
 
-  /* Run badge and key tiles. */
-  .fd-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fd-muted); }
-  .fd-badge b { color: var(--fd-text); font-weight: 500; }
-  .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
-  .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: var(--fd-shadow); border-radius: var(--fd-card-radius);
-    padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
-  .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
-  .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
-    letter-spacing: -.04em; line-height: 1.1; color: var(--fd-text); font-variant-numeric: normal;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fd-tile-label { display: flex; align-items: center; gap: 6px; color: var(--fd-muted); font-size: 13px; margin-top: 6px; }
-  .fd-icon { flex: none; vertical-align: -3px; }
-  .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
-  .fd-panel { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
-    box-shadow: var(--fd-shadow); padding: 4px 24px 14px; margin-top: 12px; }
-  .fd-panel .fd-rows { border-top: 0; margin-top: 0; }
-  .fd-panel .fd-row:hover { background: transparent; }
-  .fd-panel .fd-row:last-child { border-bottom: 0; }
-  .fd-panel .fd-rows-foot { padding-bottom: 4px; }
-
-  /* Sliders: label left, value right, a thick filled track and a round white handle. */
-  .fd-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-    font-size: 13px; color: var(--fd-muted); margin-bottom: -10px; }
-  .fd-slider-head b { font-family: var(--fd-heading); font-size: 15px; font-weight: var(--fd-heading-weight);
-    color: var(--fd-text); letter-spacing: -.02em; }
-  .fd-slider-note { color: var(--fd-faint); margin-left: 8px; font-size: 12px; }
-  [data-testid="stSlider"] { padding-bottom: 6px; }
-  [data-testid="stSlider"] [role="group"] > div > div:first-child { height: 6px !important; border-radius: 3px;
-    background: linear-gradient(to right, var(--fd-accent) var(--fd-pct, 50%), var(--fd-hover) var(--fd-pct, 50%)) !important; }
-  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2) { width: 18px !important; height: 18px !important;
-    background: white !important; border: 1px solid var(--fd-border-strong); border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.10);
-    transition: transform 180ms cubic-bezier(.23,1,.32,1), box-shadow 180ms cubic-bezier(.23,1,.32,1); }
-  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):hover,
-  [data-testid="stSlider"] [role="group"] > div > div:nth-child(2):focus-within { transform: scale(1.12);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--fd-accent) 18%, transparent), 0 1px 3px rgba(0,0,0,.18); }
-  [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] { display: none !important; }
-  .fd-dot.ok { background: var(--fd-baseline); }
-  .fd-table td .fd-state { justify-content: flex-start; }
-  .fd-table td.fd-left, .fd-table th.fd-left { text-align: left; }
-  .fd-table td.fd-strong { color: var(--fd-text); font-weight: 500; }
-  .fd-table td.fd-over { color: var(--fd-brick); }
-  .fd-table td svg { vertical-align: middle; }
-  .fd-log { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 16px; padding: 10px 0;
-    border-bottom: 1px solid var(--fd-line); font-size: 13px; }
-  .fd-log-step { color: var(--fd-muted); padding-top: 1px; }
-  .fd-log-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .fd-log-text { color: var(--fd-soft); }
-
-  @container (max-width: 640px) {
-    .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
-    .fd-row .fd-row-state { grid-column: 1 / -1; }
-    .fd-row .fd-spark { display: none; }
-  }
-  /* Streamlit's own parts take the same colors, so nothing can disagree with the page. */
-  [data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p { color: var(--fd-soft) !important; }
-  [data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--fd-hover) !important; }
-  [data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--fd-text) !important; }
-  [data-testid="stPopoverBody"], div[data-baseweb="popover"] > div { background: var(--fd-tile) !important;
-    color: var(--fd-text) !important; border: 1px solid var(--fd-border); border-radius: 8px; }
-  .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--fd-text); }
-  [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg, [data-testid="stExpandSidebarButton"] svg { color: var(--fd-muted); fill: var(--fd-muted); }
-  [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary p { color: var(--fd-muted) !important; }
-  [data-testid="stCode"] pre, .stCode pre { background: var(--fd-tile) !important; border: 1px solid var(--fd-line); }
-
-  /* Streamlit's own controls take the page's colors in both modes. */
-  [data-baseweb="select"] > div { background: var(--fd-tile) !important; border-color: var(--fd-border) !important; }
-  [data-baseweb="select"] *, [data-baseweb="menu"] li, [role="listbox"] li { color: var(--fd-text) !important; }
-  [data-baseweb="popover"] ul, [data-baseweb="menu"], [role="listbox"] { background: var(--fd-tile) !important; }
-  [data-testid="stCode"] pre, [data-testid="stCode"] code, [data-testid="stCode"] span { background: transparent !important; color: var(--fd-soft) !important; }
-  [data-testid="stCode"] { background: var(--fd-card) !important; border-radius: 8px; }
-  [data-testid="stFileUploaderDropzone"] { background: var(--fd-card) !important; color: var(--fd-text) !important; }
   [data-testid="stBaseButton-segmented_control"], [data-testid="stBaseButton-segmented_controlActive"] {
     border-color: var(--fd-border) !important; background: transparent !important; color: var(--fd-muted) !important; }
   [data-testid="stBaseButton-segmented_controlActive"] { background: var(--fd-card) !important; border-color: var(--fd-border-strong) !important; }
@@ -365,6 +292,51 @@ CSS = """
   [data-testid="stSidebarNavSeparator"] { border-color: var(--fd-line) !important; }
   [data-testid="stSidebarResizeHandle"] { background-image: none !important; }
   [data-testid="stSidebar"] hr { border-color: var(--fd-line) !important; background: var(--fd-line) !important; }
+
+  /* The answer: what to do, then the numbers behind it. Equal cells, everything centered. */
+  .fd-answer { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); margin: 8px 0 16px; padding: 22px 0;
+    background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius); box-shadow: var(--fd-shadow); }
+  .fd-answer-wrap { container-type: inline-size; }
+  .fd-answer-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 0 12px; min-height: 76px; border-left: 1px solid var(--fd-line); }
+  .fd-answer-cell:first-child { border-left: 0; flex-direction: row; gap: 12px; }
+  .fd-answer-cell .fd-fig-value { font-size: 26px; }
+  .fd-call { white-space: nowrap; font-family: var(--fd-heading); font-size: 25px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; color: var(--fd-text); }
+  .fd-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    border-radius: 10px; color: var(--fd-tile); }
+  .fd-mark-go { background: var(--fd-button); color: var(--fd-on-button); } .fd-mark-stop { background: var(--fd-brick); } .fd-mark-wait { background: var(--fd-faint); }
+  @container (max-width: 760px) {
+    .fd-answer { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; }
+    .fd-answer-cell:first-child { grid-column: 1 / -1; min-height: 0; padding-bottom: 18px; border-bottom: 1px solid var(--fd-line); }
+    .fd-answer-cell:nth-child(2) { border-left: 0; }
+  }
+  @container (max-width: 420px) {
+    .fd-answer-cell { padding: 0 4px; } .fd-answer-cell .fd-fig-value { font-size: 19px; } .fd-answer-cell .fd-fig-sub { white-space: nowrap; }
+  }
+
+  /* A card that holds controls. Its columns pair up when it gets narrow. */
+  [class*="st-key-fd-card"] { background: var(--fd-tile); border: 1px solid var(--fd-border) !important; container-type: inline-size;
+    border-radius: var(--fd-card-radius) !important; box-shadow: var(--fd-shadow); padding: 20px 28px 16px !important; }
+  [class*="st-key-fd-card"] .fd-section { border-top: 0; margin-top: 0; padding-top: 0; }
+  [class*="st-key-fd-card"] [data-testid="stExpander"] details { border-bottom: 0; }
+  [class*="st-key-fd-card"] [data-testid="stHorizontalBlock"] { row-gap: 0; }
+  [class*="st-key-fd-card"] [data-testid="stExpander"] { margin-top: -10px; }
+  [class*="st-key-fd-card"] [data-testid="stExpanderDetails"] { padding: 6px 0 0 !important; border: 0 !important; }
+  [data-testid="stExpander"] summary, [data-testid="stExpander"] summary:hover { background: transparent !important; border: 0 !important; }
+  .fd-next .gc { margin-top: 2px; }  /* the card right after another one: same 16px gap as the rest */
+  @container (max-width: 780px) {
+    [class*="st-key-fd-card"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    [class*="st-key-fd-card"] [data-testid="stColumn"] { flex: 1 1 calc(50% - 2rem) !important; min-width: calc(50% - 2rem) !important; }
+  }
+  @media (max-width: 720px) { [class*="st-key-fd-card"] { padding: 18px 18px 12px !important; } }
+  @container (max-width: 380px) {
+    [class*="st-key-fd-card"] [data-testid="stColumn"] { flex: 1 1 100% !important; min-width: 100% !important; }
+  }
+  /* The track starts and ends exactly under its label and value. */
+  [data-testid="stSlider"] [role="group"] { width: calc(100% + 10.6px); margin-left: -5.3px; }
+
+  /* A click never fades the page while it is being worked on. */
+  [data-stale="true"] { opacity: 1 !important; transition: none !important; }
 
   /* Motion: hover only. Nothing fades in or follows the scroll. */
 
@@ -408,8 +380,8 @@ def brand_css() -> str:
     if _BRAND.get("mascot"):
         # In the title row, right side. It ends above the first card on every page.
         out.append('.block-container { position: relative; } .block-container::after { content: ""; position: absolute; '
-                   'top: 3.4rem; right: 5rem; width: 98px; height: 86px; pointer-events: none; '
-                   f'background: url("{escape(_BRAND["mascot"])}") no-repeat right top / contain; }} '
+                   'top: 3.4rem; right: calc(5rem - 20px); width: 98px; height: 86px; pointer-events: none; '
+                   f'background: url("{_BRAND["mascot"].replace(chr(34), "%22")}") no-repeat right top / contain; }} '
                    '@media (max-width: 1000px) { .block-container::after { display: none; } }')
     text = " ".join(filter(None, out))
     return f"<style>{text}</style>" if text else ""
@@ -452,6 +424,31 @@ def icon_html(name: str, tone: str = "") -> str:
     return (f'<svg class="fd-icon{tone_class}" width="16" height="16" viewBox="0 0 24 24" fill="none" '
             f'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" '
             f'aria-hidden="true"><path d="{ICONS[name]}"/></svg>')
+
+
+# Marks for a decision: a solid square with a white symbol. Each state differs by shape, not only color.
+MARKS = {
+    "go": "M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1ZM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2"
+          "c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2ZM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5",
+    "wait": "M9 5v14M15 5v14",
+    "stop": "M6 6l12 12M18 6 6 18",
+}
+
+
+def answer_html(call: str, tone: str, figures: list[tuple[str, str, str]]) -> str:
+    """The decision and the figures behind it, in one row of equal, centered cells."""
+    mark = (f'<span class="fd-mark fd-mark-{tone}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{MARKS[tone]}"/></svg></span>')
+    cells = [f'{mark}<span class="fd-call">{escape(call)}</span>']
+    cells += [f'<div class="fd-fig-label">{escape(label)}</div><div class="fd-fig-value">{escape(value)}</div>'
+              f'<div class="fd-fig-sub">{escape(sub)}</div>' for label, value, sub in figures]
+    return ('<div class="fd-answer-wrap"><div class="fd-answer">'
+            + "".join(f'<div class="fd-answer-cell">{cell}</div>' for cell in cells) + "</div></div>")
+
+
+def card(key: str):
+    """A card for controls, in the same shape as the charts."""
+    return st.container(border=True, key=f"fd-card-{key}")
 
 
 def slider_css(key: str, share: float) -> str:

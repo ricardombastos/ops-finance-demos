@@ -1,4 +1,5 @@
 """The company's mascot: in its own space, from its own site, and gone when the page names no company."""
+from html import escape
 from pathlib import Path
 
 from engine import ui
@@ -6,7 +7,8 @@ from engine.config import load_app
 from engine.shell import page_brand
 from engine.slack import render_preview
 
-URL = "https://www.corgi.insure/images/working-corgi.webp"
+# Their own resized copy: 6 KB instead of 665 KB.
+URL = "https://www.corgi.insure/_next/image?url=%2Fimages%2Fworking-corgi.webp&w=256&q=75"
 
 
 def test_one_mascot_in_the_title_row_and_none_in_the_sidebar():
@@ -37,7 +39,7 @@ def test_other_demos_stay_plain():
 def test_slack_bot_wears_the_mascot():
     message = {"channel": "#x", "blocks": [
         {"text": {"text": "Heads up"}}, {"text": {"text": "Line"}}, {"elements": [{"text": "Note"}]}, {"elements": []}]}
-    assert URL in render_preview([message], "Portfolio monitor", avatar=URL)
+    assert escape(URL) in render_preview([message], "Portfolio monitor", avatar=URL)
     assert ">PM</div>" in render_preview([message], "Portfolio monitor")
 
 

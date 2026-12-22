@@ -10,13 +10,14 @@ import io
 import os
 import zipfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 import pandas as pd
 import streamlit as st
 
 from engine import monitor, ui
-from engine.config import AppConfig, load_app
+from engine.config import AppConfig, app_dir, load_app, repo_root
 from engine.cycle import CycleResult, run_cycle
 from engine.registry import sample_source
 from engine.rules import Rule, fmt, load_rules
@@ -58,19 +59,93 @@ def page(key: str, title: str, render: Callable[[Ctx], None], icon: str | None =
     return PageDef(key, title, render, icon)
 
 
-@st.cache_data(show_spinner=False)
-def _sample_tables(app: str) -> dict[str, pd.DataFrame]:
-    return sample_source(app).tables
+# ---------- kept between clicks ----------
+# The sample data never changes while the app runs, so its queries and results are worked out once and
+# shared. Every saved result carries the version of the files behind it, so an update starts fresh.
+
+def _source_files(app: str) -> list[Path]:
+    folders = [repo_root() / "engine", app_dir(app), repo_root() / "sql" / app]
+    return [path for folder in folders for path in folder.glob("*") if path.suffix in {".py", ".yaml", ".sql", ".json"}]
 
 
-def _sample(app: str) -> SampleDuckDB:
-    return SampleDuckDB(_sample_tables(app))
+def _version(app: str) -> float:
+    return max(path.stat().st_mtime for path in _source_files(app))
+
+
+@st.cache_resource(show_spinner=False, max_entries=4)
+def _setup(app: str, version: float) -> tuple[AppConfig, list[Rule]]:
+    return load_app(app), load_rules(app)
+
+
+@st.cache_resource(show_spinner=False, max_entries=4)
+def _database(app: str, version: float) -> SampleDuckDB:
+    return sample_source(app)
+
+
+@st.cache_data(show_spinner=False, max_entries=200)
+def _answer(app: str, version: float, sql: str) -> pd.DataFrame:
+    return _database(app, version).query(sql)
+
+
+class SavedSample:
+    """The sample data, asking the database each question only once."""
+
+    name = "Sample data"
+
+    def __init__(self, app: str):
+        self._app, self._version = app, _version(app)
+
+    @property
+    def tables(self) -> dict[str, pd.DataFrame]:
+        return _database(self._app, self._version).tables
+
+    def query(self, sql: str) -> pd.DataFrame:
+        return _answer(self._app, self._version, sql)
+
+
+@st.cache_data(show_spinner=False, max_entries=100)
+def _cycle(app: str, version: float, limits: tuple) -> tuple[CycleResult, list]:
+    return _work_out(app, SavedSample(app), dict(limits))
+
+
+@st.cache_data(show_spinner=False, max_entries=50)
+def _history(app: str, version: float, limits: tuple) -> list:
+    cfg, rules = _setup(app, version)
+    return monitor.run_history(rules, SavedSample(app), app, cfg.as_of, dict(limits))
+
+
+def _work_out(app: str, source: DataSource, overrides: dict[str, float]) -> tuple[CycleResult, list]:
+    cfg, rules = _setup(app, _version(app))
+    result = run_cycle(app, source=source, overrides=overrides)
+    return result, monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
+
+
+def _results(app: str, source: DataSource, overrides: dict[str, float]) -> tuple[CycleResult, list]:
+    if isinstance(source, SavedSample):
+        return _cycle(app, _version(app), tuple(sorted(overrides.items())))
+    return _work_out(app, source, overrides)
+
+
+def history(ctx: "Ctx") -> list:
+    if isinstance(ctx.source, SavedSample):
+        return _history(ctx.app, _version(ctx.app), tuple(sorted(ctx.overrides.items())))
+    return monitor.run_history(ctx.rules, ctx.source, ctx.app, ctx.cfg.as_of, ctx.overrides)
+
+
+def run_again(ctx: "Ctx") -> CycleResult:
+    """A real run: it skips everything saved, so its timings are true."""
+    source = _database(ctx.app, _version(ctx.app)) if isinstance(ctx.source, SavedSample) else ctx.source
+    return run_cycle(ctx.app, source=source, overrides=ctx.overrides)
+
+
+def _sample(app: str) -> SavedSample:
+    return SavedSample(app)
 
 
 def _template_zip(app: str) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for table, frame in _sample_tables(app).items():
+        for table, frame in _sample(app).tables.items():
             archive.writestr(f"{table}.csv", frame.to_csv(index=False))
     return buffer.getvalue()
 
@@ -86,7 +161,7 @@ def _pick_source(app: str, cfg: AppConfig) -> DataSource:
         if uploads:
             files = {upload.name.rsplit(".", 1)[0]: upload.getvalue() for upload in uploads}
             try:
-                return CsvUpload(files, cfg.tables, reference=_sample_tables(app))
+                return CsvUpload(files, cfg.tables, reference=_sample(app).tables)
             except SchemaError as error:
                 st.error(f"{error}. Showing the sample data instead.")
     elif choice == "Snowflake":
@@ -133,12 +208,11 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
     `pages` are the screens only this business needs; they sit under Workspace."""
     from engine import pages_common as common  # here to avoid a circular import
 
-    cfg = load_app(app)
+    cfg, rules = _setup(app, _version(app))
     st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="auto")
     ui.set_brand(page_brand(cfg))
     ui.apply_theme()
 
-    rules = load_rules(app)
     with st.sidebar:
         ui.html(f'<div class="fd-side-brand">{cfg.display_title.split(":")[0]}</div>'
                 '<div class="fd-side-sub">Fictional data</div>')
@@ -148,14 +222,12 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
             source = _pick_source(app, cfg)
         st.toggle("Dark", key="fd-dark")
     try:
-        result = run_cycle(app, source=source, overrides=overrides)
-        tracked = monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
+        result, tracked = _results(app, source, overrides)
     except Exception as error:  # an uploaded file that passes the schema check but breaks a query
         st.error("The uploaded tables loaded, but the metrics could not be computed from them "
                  f"({type(error).__name__}). Showing the sample data instead.")
         source = _sample(app)
-        result = run_cycle(app, source=source, overrides=overrides)
-        tracked = monitor.tracked_series(rules, source, app, cfg.as_of, overrides, flags=result.flags)
+        result, tracked = _results(app, source, overrides)
     ctx = Ctx(app, cfg, source, rules, overrides, result, tracked)
 
     sections: dict[str, list[PageDef]] = {
@@ -183,12 +255,17 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
 
 
 def _bind(definition: PageDef, ctx: Ctx) -> Callable[[], None]:
-    def render() -> None:
+    def body() -> None:
         try:
             definition.render(ctx)
         except Exception as error:  # uploaded data that passes the checks but cannot fill this screen
             st.error(f"This screen could not be drawn from the current data ({type(error).__name__}). "
                      "Switch the data source back to sample data in the sidebar.")
+
+    body.__qualname__ = f"body_{definition.key}"
+
+    def render() -> None:
+        st.fragment(body)()  # a control on the page reruns the page, not the sidebar, rules and styles
 
     render.__name__ = f"page_{definition.key}"
     return render

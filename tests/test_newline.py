@@ -105,3 +105,17 @@ def test_first_preset_opens_on_a_launch():
 def test_memo_recommends_against_unprofitable_line():
     bad = params(expected_loss_ratio=0.95, launch_cost_usd=1_000_000)
     assert "Do not launch" in draft_memo(bad, evaluate_line(bad))
+
+
+def test_the_answer_is_one_row_with_a_solid_mark():
+    from engine import ui
+    html = ui.answer_html("Launch", "go", [("Combined ratio", "82.0%", "Profit under 100%"), ("Payback", "Month 25", "")])
+    assert html.count("fd-answer-cell") == 3
+    assert "fd-mark-go" in html and "Launch" in html and ui.ICONS["check"] not in html
+
+
+def test_every_verdict_has_its_own_mark():
+    from apps.corgi.pages import VERDICT_TONE
+    from engine import ui
+    assert set(VERDICT_TONE) == {"Launch", "Hold", "Do not launch"}
+    assert len({ui.MARKS[tone] for tone in VERDICT_TONE.values()}) == 3

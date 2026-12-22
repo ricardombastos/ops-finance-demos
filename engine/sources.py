@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import threading
 from typing import Protocol
 
 import duckdb
@@ -28,12 +29,14 @@ class SampleDuckDB:
 
     def __init__(self, tables: dict[str, pd.DataFrame]):
         self._con = duckdb.connect(":memory:")
+        self._lock = threading.Lock()  # one copy may serve several visitors at once
         self.tables = tables
         for table, frame in tables.items():
             self._con.register(table, frame)
 
     def query(self, sql: str) -> pd.DataFrame:
-        return self._con.execute(sql).df()
+        with self._lock:
+            return self._con.execute(sql).df()
 
 
 class CsvUpload(SampleDuckDB):
