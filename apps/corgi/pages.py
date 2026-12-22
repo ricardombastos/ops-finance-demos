@@ -5,11 +5,10 @@ from dataclasses import replace
 from html import escape
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 from apps.corgi.newline import PRESETS, draft_memo, evaluate_line, verdict
-from engine import ui
+from engine import charts, ui
 from engine.rules import fmt
 from engine.shell import Ctx
 from engine.sources import load_sql
@@ -51,29 +50,14 @@ def book(ctx: Ctx) -> None:
     ])
 
     by_line = _query(ctx, "loss_ratio_by_line")
-    current = by_line[by_line["period"] == by_line["period"].max()].sort_values("value")
-    flagged = {flag.entity for flag in ctx.result.flags if flag.rule_id == "loss_ratio_limit"}
-    limits = [_limit(ctx, "loss_ratio_limit", line) for line in current["entity"]]
-    ui.section("Loss ratio by line", "Tick = limit")
-    bars = go.Figure(go.Bar(
-        x=current["value"], y=current["entity"], orientation="h", name="Loss ratio",
-        marker={"color": [ui.COLORS["ahead"] if line in flagged else ui.COLORS["baseline"]
-                          for line in current["entity"]]},
-        text=[fmt(value, "pct") for value in current["value"]], textposition="inside", insidetextanchor="end",
-        textfont={"color": "#191918", "size": 12}, cliponaxis=False,
-        hovertemplate="%{y}: %{x:.1%}<extra></extra>",
-    ))
-    bars.add_trace(go.Scatter(
-        x=limits, y=current["entity"], mode="markers", name="Limit",
-        marker={"symbol": "line-ns", "size": 14, "line": {"width": 2, "color": ui.COLORS["text"]}},
-        hovertemplate="Limit %{x:.0%}<extra></extra>",
-    ))
-    ui.style_fig(bars, height=320)
-    bars.update_layout(hovermode="closest", showlegend=False, annotations=[], margin={"t": 12, "r": 48, "b": 12})
-    bars.update_xaxes(tickformat=".0%", showgrid=False, showticklabels=False, showline=False, range=[0, 0.85])
-    bars.update_yaxes(showgrid=False, tickfont={"color": ui.COLORS["text"]})
-    ui.show_fig(bars, key="overview-lines")
-    ui.note("Illustrative data. Net of reinsurance. Lines under 12 months old are left out.")
+    current = by_line[by_line["period"] == by_line["period"].max()].sort_values("value", ascending=False)
+    flagged = {flag.entity: flag.kind for flag in ctx.result.flags if flag.rule_id == "loss_ratio_limit"}
+    rows = [{"name": row.entity, "value": float(row.value), "limit": _limit(ctx, "loss_ratio_limit", row.entity),
+             "status": flagged.get(row.entity, "ok")} for row in current.itertuples()]
+    closest = max(rows, key=lambda row: row["value"] / row["limit"])
+    past = closest["value"] > closest["limit"]
+    ui.chart(charts.meter_card(f"{closest['name']} is {'past' if past else 'closest to'} its loss ratio limit", rows, "pct"))
+    ui.note("Net of reinsurance. Lines under 12 months old are left out.")
 
 
 def portfolio(ctx: Ctx) -> None:
@@ -93,55 +77,29 @@ def growth(ctx: Ctx) -> None:
     by_vertical = premium.groupby(["period", "vertical"], as_index=False)["written_premium"].sum()
     verticals = sorted(by_vertical["vertical"].unique())
 
-    ui.section("Written premium", f"Latest month, trend since {by_vertical['period'].min():%b %Y}")
-    for column, vertical in zip(st.columns(len(verticals)), verticals):
-        series = by_vertical[by_vertical["vertical"] == vertical]
-        with column:
-            ui.big_figure(vertical, fmt(float(series["written_premium"].iloc[-1]), "usd"))
-            line = go.Figure(go.Scatter(x=series["period"], y=series["written_premium"], mode="lines",
-                                        line={"color": ui.COLORS["data"], "width": 2}, name=vertical))
-            ui.style_fig(line, height=120, unit="usd")
-            line.update_xaxes(showticklabels=False)
-            line.update_yaxes(showticklabels=False, showgrid=False)
-            line.update_layout(annotations=[], margin={"t": 8, "b": 12, "l": 12, "r": 12})
-            ui.show_fig(line, key=f"growth-{vertical}")
+    ui.section("Written premium", "Latest month")
+    ui.chart(charts.mini_grid([
+        charts.mini_card(vertical, list(series[["period", "written_premium"]].itertuples(index=False, name=None)), "usd")
+        for vertical, series in by_vertical.groupby("vertical")]))
 
     ui.section("Channels")
     vertical = st.segmented_control("Vertical", verticals, key="growth-vertical", label_visibility="collapsed",
                                     default="Small business" if "Small business" in verticals else verticals[0])
     vertical = vertical or verticals[0]
-    left, right = st.columns(2, gap="large")
-    with left:
-        mix = premium[premium["vertical"] == vertical].pivot_table(
-            index="period", columns="channel", values="written_premium", aggfunc="sum").fillna(0)
-        share = mix.div(mix.sum(axis=1), axis=0)
-        fig = go.Figure()
-        direct = share.drop(columns=[c for c in ("Broker",) if c in share]).sum(axis=1)
-        fig.add_trace(go.Scatter(x=share.index, y=direct, name="Direct and partner", mode="lines", showlegend=False,
-                                 line={"color": ui.COLORS["baseline"], "width": 2}))
-        climbing = direct.iloc[-1] > direct.iloc[0]
-        spot = -1 if climbing else 0
-        ui.end_label(fig, share.index[spot], float(direct.iloc[spot]), "Direct and partner", quiet=not climbing)
-        if "Broker" in share:
-            fig.add_trace(go.Scatter(x=share.index, y=share["Broker"], name="Broker", mode="lines", showlegend=False,
-                                     line={"color": ui.COLORS["data"], "width": 2}))
-            # Name the line where it runs away from the label: at its end when rising, at its start when falling.
-            rising = share["Broker"].iloc[-1] > share["Broker"].iloc[0]
-            spot = -1 if rising else 0
-            ui.end_label(fig, share.index[spot], float(share["Broker"].iloc[spot]), "Broker", quiet=not rising)
-        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Share of written premium", unit="pct"), share.index, most=4), key="growth-mix")
-    with right:
-        funnel = _query(ctx, "quote_to_bind_by_channel")
-        fig = go.Figure()
-        for channel, series in funnel.groupby("entity"):
-            color = ui.COLORS["data"] if channel == "Broker" else ui.COLORS["baseline"]
-            fig.add_trace(go.Scatter(x=series["period"], y=series["value"], name=channel, mode="lines",
-                                     showlegend=False, line={"color": color, "width": 2}))
-            ui.end_label(fig, series["period"].iloc[0], float(series["value"].iloc[0]), channel, quiet=True)
-        floor = _limit(ctx, "quote_to_bind", "")
-        ui.limit_line(fig, floor, f"Floor {fmt(floor, 'pct')}", breach="below")
-        ui.show_fig(ui.month_ticks(ui.style_fig(fig, "Quote-to-bind rate by channel", unit="pct"), funnel["period"], most=4),
-                    key="growth-funnel")
+    mix = premium[premium["vertical"] == vertical].pivot_table(
+        index="period", columns="channel", values="written_premium", aggfunc="sum").fillna(0)
+    share = mix.div(mix.sum(axis=1), axis=0)
+    if "Broker" in share:
+        broker = float(share["Broker"].iloc[-1])
+        ui.chart(charts.trend_card("Broker share", list(share["Broker"].items()), "pct",
+                                   takeaway=f"Brokers sell {fmt(broker, 'pct')} of {vertical.lower()} premium"))
+
+    funnel = _query(ctx, "quote_to_bind_by_channel")
+    floor = _limit(ctx, "quote_to_bind", "")
+    ui.section("Quotes that become policies", f"Floor {fmt(floor, 'pct')}")
+    ui.chart(charts.mini_grid([
+        charts.mini_card(channel, list(series[["period", "value"]].itertuples(index=False, name=None)), "pct")
+        for channel, series in funnel.groupby("entity")]))
 
 
 # ---------- Claims development ----------
@@ -219,19 +177,14 @@ def claims(ctx: Ctx) -> None:
          "", "modeled"),
     ])
 
-    fig = go.Figure()
-    gap = {"width": 2, "color": ui.COLORS["page"]}
-    fig.add_trace(go.Bar(x=summary.index, y=summary["Loss ratio so far"], name="Reported so far",
-                         marker={"color": ui.COLORS["baseline"], "line": gap}))
-    fig.add_trace(go.Bar(x=summary.index, y=summary["Projected loss ratio"] - summary["Loss ratio so far"],
-                         name="Still to come", marker={"color": ui.tint(ui.COLORS["accent"], 0.2), "line": gap}))
-    fig.update_layout(barmode="stack", bargap=0.55)
     limit = _limit(ctx, "loss_ratio_limit", line)
-    ui.limit_line(fig, limit, f"Limit {fmt(limit, 'pct')}")
-    ui.style_fig(fig, "Loss ratio by the quarter the loss happened", height=300, unit="pct")
-    fig.update_layout(barmode="stack", bargap=0.55)
-    fig.update_xaxes(type="category", tickformat=None, nticks=len(summary))
-    ui.show_fig(fig, key="claims-chart")
+    known = summary.dropna()
+    over = int((known["Projected loss ratio"] > limit).sum())
+    ui.chart(charts.columns_card(
+        f"{over} of {len(known)} quarters are heading past the {fmt(limit, 'pct')} limit" if over else
+        f"Every quarter is heading in under the {fmt(limit, 'pct')} limit",
+        [(name, float(row["Loss ratio so far"]), float(row["Projected loss ratio"])) for name, row in known.iterrows()],
+        "pct", limit, ("Reported so far", "Still to come")))
     ui.note("Before reinsurance.")
 
     ui.section("By quarter")
@@ -301,18 +254,8 @@ def newline(ctx: Ctx) -> None:
              f"At a {fmt(params.max_premium_to_capital, 'ratio')} limit", "modeled"),
         ])
         monthly = result.monthly
-        fig = go.Figure(go.Scatter(x=monthly["month"], y=monthly["cumulative_result"], mode="lines",
-                                   name="Cumulative result", line={"color": ui.COLORS["data"], "width": 2}))
-        ui.limit_line(fig, 0, "Break-even", breach="below")
-        if result.payback_month:
-            fig.add_trace(go.Scatter(x=[result.payback_month], y=[0], mode="markers", name="Payback",
-                                     marker=ui.marker(ui.COLORS["text"]), hoverinfo="skip"))
-            fig.add_annotation(text=f"Month {result.payback_month}", x=result.payback_month, y=0, xanchor="right", xshift=-10, yshift=12, showarrow=False,
-                               font={"size": 12, "color": ui.COLORS["text"]})
-        ui.style_fig(fig, "Cumulative result by month", height=260, unit="usd")
-        fig.update_layout(showlegend=False, margin={"t": 36})
-        fig.update_xaxes(tickformat=None)
-        ui.show_fig(fig, key="newline-chart")
+        ui.chart(charts.payback_card([(int(month), float(value)) for month, value in
+                                     zip(monthly["month"], monthly["cumulative_result"])], result.payback_month))
 
     ui.section("Memo")
     memo = draft_memo(params, result)

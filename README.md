@@ -38,7 +38,8 @@ engine/              shared by every demo, knows nothing about any company
   shell.py           page frame, sidebar of tracked metrics, data source switch, limit sliders
   pages_common.py    screens every demo gets: monitor, one page per tracked metric, Slack preview, how it works
   monitor.py         every tracked series, run history, and the log of one run
-  ui.py              the look: colors, tiles, charts
+  ui.py              the look: colors, tiles, controls
+  charts.py          the charts, drawn as plain HTML and SVG
   new_app.py         starts a new demo from the template
 apps/<slug>/         one folder per demo
   config.yaml        title, as-of date, Slack channel, table schema

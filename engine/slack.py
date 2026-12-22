@@ -27,7 +27,7 @@ def build_payload(flag: Flag, exp: Explanation, channel: str) -> dict:
             {"type": "section", "text": {"type": "mrkdwn", "text": f"{line}\n{exp.text}\n_Suggested: {exp.action}_"},
              "fields": [{"type": "mrkdwn", "text": text} for text in _fields(flag, exp, actual, limit)]},
             {"type": "context", "elements": [
-                {"type": "mrkdwn", "text": f"Owner {exp.owner} \u00b7 {exp.source_label} \u00b7 Illustrative data"}
+                {"type": "mrkdwn", "text": f"{exp.source_label} \u00b7 Illustrative data"}
             ]},
             {"type": "actions", "elements": [
                 {"type": "button", "action_id": action_id, "value": flag.id,

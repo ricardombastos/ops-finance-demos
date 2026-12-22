@@ -4,10 +4,10 @@ from __future__ import annotations
 import json
 from html import escape
 
-import plotly.graph_objects as go
 import streamlit as st
 import yaml
 
+from engine import charts
 from engine import monitor as monitor_data
 from engine import ui
 from engine.config import app_dir, repo_root
@@ -85,17 +85,9 @@ def _runs(ctx: Ctx) -> None:
         ("New", len(latest.new), ""),
         ("Cleared", len(latest.cleared), ""),
     ])
-    labels = [f"{run.as_of:%b} {run.as_of.day}" for run in runs]
-    fig = go.Figure()
-    fig.add_trace(go.Bar(x=labels, y=[run.now for run in runs], name="Past limit",
-                         marker={"color": ui.COLORS["brick"], "line": {"width": 2, "color": ui.COLORS["page"]}}))
-    fig.add_trace(go.Bar(x=labels, y=[run.forecast for run in runs], name="At this rate",
-                         marker={"color": ui.COLORS["ahead"], "line": {"width": 2, "color": ui.COLORS["page"]}}))
-    ui.style_fig(fig, "Flags per run", height=260)
-    fig.update_layout(barmode="stack")
-    fig.update_xaxes(type="category", tickformat=None, nticks=len(runs))
-    fig.update_yaxes(dtick=1, rangemode="tozero")
-    ui.show_fig(fig, key="runs-chart")
+    total, before = latest.now + latest.forecast, runs[-2].now + runs[-2].forecast if len(runs) > 1 else 0
+    move = f"up from {before}" if total > before else f"down from {before}" if total < before else "same as the run before"
+    ui.chart(charts.blocks_card(f"{total} flag{'' if total == 1 else 's'} in the latest run, {move}", [(f"{run.as_of:%b} {run.as_of.day}", run.now, run.forecast) for run in runs]))
     ui.html(ui.runs_table_html(runs))
 
 
@@ -107,27 +99,11 @@ def _activity(ctx: Ctx) -> None:
     ui.html(ui.log_html(monitor_data.activity(result, ctx.tracked, ctx.rules, ctx.cfg)))
 
 
-def series_fig(item, rule) -> go.Figure:
-    """One tracked series against its limit: the line, its latest value, and the dotted path if it is on pace
-    to reach the limit. Nothing else is drawn on it."""
-    dates = [day for day, _ in item.history]
-    values = [value for _, value in item.history]
-    color = ui.COLORS[{"now": "brick", "forecast": "ahead"}.get(item.status, "data")]
-    fig = go.Figure(go.Scatter(x=dates, y=values, mode="lines", name=item.entity, line={"color": color, "width": 2},
-                               hovertemplate="%{x|%b %Y}: %{y}<extra></extra>"))
-    fig.add_trace(go.Scatter(x=dates[-1:], y=values[-1:], mode="markers", hoverinfo="skip", marker=ui.marker(color)))
-    landing = item.date_expected if item.status == "forecast" else None
-    if landing:
-        fig.add_trace(go.Scatter(x=[dates[-1], landing], y=[values[-1], item.limit], mode="lines", hoverinfo="skip",
-                                 line={"color": color, "width": 2, "dash": "dot"}))
-    ui.limit_line(fig, item.limit, f"Limit {fmt(item.limit, rule.unit)}", breach="above" if rule.op == ">" else "below")
-    ui.end_label(fig, dates[-1], values[-1], fmt(values[-1], rule.unit))
-    ui.style_fig(fig, height=260, unit=rule.unit)
-    low, high = min(values + [item.limit]), max(values + [item.limit])
-    pad = (high - low or abs(high) or 1.0) * 0.15
-    fig.update_yaxes(range=[low - pad, high + pad])
-    fig.update_layout(showlegend=False, hovermode="closest", margin={"r": 40})
-    return ui.month_ticks(fig, dates, extra=landing)
+def metric_chart(item, rule) -> str:
+    """One tracked series against its limit, with the path to it when it is on pace to get there."""
+    return charts.trend_card(item.entity, item.history, rule.unit, limit=item.limit,
+                             breach="above" if rule.op == ">" else "below", status=item.status,
+                             landing=item.date_expected if item.status == "forecast" else None)
 
 
 def metric_page(rule):
@@ -135,7 +111,6 @@ def metric_page(rule):
 
     def render(ctx: Ctx) -> None:
         items = [item for item in ctx.tracked if item.rule_id == rule.id]
-        flags = [flag for flag in ctx.result.flags if flag.rule_id == rule.id]
         _topline(ctx)
         base = fmt(rule.limit_for("", ctx.overrides), rule.unit)
         side = "Under" if rule.op == ">" else "Over"
@@ -143,26 +118,11 @@ def metric_page(rule):
         if not items:
             ui.html('<div class="fd-empty">No data yet.</div>')
             return
-        now, ahead, inside = _counts(items)
         closest = min(items, key=lambda item: item.headroom)
-        noun = rule.entity_label or "Item"
-        ui.tiles([
-            (noun if len(items) == 1 else f"{noun}s", len(items), ""),
-            ("Past limit", now, "now"),
-            ("At this rate", ahead, "forecast"),
-            (f"{'Over' if closest.headroom < 0 else 'Room left'}: {closest.entity}", f"{abs(closest.headroom) * 100:.0f}%", ""),
-        ])
-
         focus = [item for item in items if item.status != "ok"] or [closest]
-        for start in range(0, len(focus), 2):
-            pair = focus[start:start + 2]
-            for column, item in zip(st.columns(len(pair), gap="large"), pair):
-                with column:
-                    ui.section(item.entity, ui.STATUS_WORDS[item.status])
-                    ui.show_fig(series_fig(item, rule), key=f"metric-{rule.id}-{item.entity}")
+        for item in focus:
+            ui.chart(metric_chart(item, rule))
 
-        if flags:
-            ui.html(ui.panel_html(ui.flag_rows_html(flags, ctx.result.explanations)))
         ui.html(ui.tracked_table_html(items, show_metric=False))
 
     return render

@@ -72,6 +72,10 @@ def test_payload_carries_fields_and_a_primary_button():
     assert p["blocks"][3]["elements"][0]["style"] == "primary"
 
 
+def test_owner_is_named_once():
+    assert "owner" not in payload()["blocks"][2]["elements"][0]["text"].lower()
+
+
 def test_preview_looks_like_a_slack_channel():
     html = render_preview([payload()], "Portfolio monitor")
     for piece in ('class="s-fields"', 'class="btn primary"', 'class="composer"', "Preview only", ">APP<", "Today"):

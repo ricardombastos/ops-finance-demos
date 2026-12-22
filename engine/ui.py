@@ -12,9 +12,9 @@ from __future__ import annotations
 from html import escape
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
+from engine import charts
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
@@ -173,8 +173,6 @@ CSS = """
   .stButton > button[kind="primary"] { background: var(--fd-button); color: var(--fd-on-button); border-color: var(--fd-button); }
   .stButton > button[kind="primary"] p, .stButton > button[kind="primary"] [data-testid="stIconMaterial"] {
     color: var(--fd-on-button) !important; }
-  [data-testid="stPlotlyChart"] { background: var(--fd-tile); border: 1px solid var(--fd-border);
-    border-radius: var(--fd-card-radius); box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 0; overflow: hidden; }
   .stButton > button[kind="primary"]:hover { background: var(--fd-button); color: var(--fd-on-button); opacity: .9; }
   [data-testid="stExpander"] details { border: 0; border-bottom: 1px solid var(--fd-line); border-radius: 0; }
   [data-testid="stExpander"] summary { padding-left: 0; font-size: 13px; color: var(--fd-muted); }
@@ -196,7 +194,7 @@ CSS = """
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: 0 2px 12px rgba(32,32,39,.04); border-radius: var(--fd-card-radius);
+  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: var(--fd-shadow); border-radius: var(--fd-card-radius);
     padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
   .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
   .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
@@ -206,7 +204,7 @@ CSS = """
   .fd-icon { flex: none; vertical-align: -3px; }
   .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
   .fd-panel { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
-    box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 4px 24px 14px; margin-top: 12px; }
+    box-shadow: var(--fd-shadow); padding: 4px 24px 14px; margin-top: 12px; }
   .fd-panel .fd-rows { border-top: 0; margin-top: 0; }
   .fd-panel .fd-row:hover { background: transparent; }
   .fd-panel .fd-row:last-child { border-bottom: 0; }
@@ -284,7 +282,7 @@ CSS = """
   .fd-badge b { color: var(--fd-text); font-weight: 500; }
   .fd-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; padding: 8px 0 4px; }
-  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: 0 2px 12px rgba(32,32,39,.04); border-radius: var(--fd-card-radius);
+  .fd-tile { background: var(--fd-tile); border: 1px solid var(--fd-border); box-shadow: var(--fd-shadow); border-radius: var(--fd-card-radius);
     padding: 18px 20px; transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
   .fd-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 12px rgba(32,32,39,.08); }
   .fd-tile-value { font-family: var(--fd-heading); font-size: 32px; font-weight: var(--fd-heading-weight);
@@ -294,7 +292,7 @@ CSS = """
   .fd-icon { flex: none; vertical-align: -3px; }
   .fd-icon-now { color: var(--fd-brick); } .fd-icon-forecast { color: var(--fd-ahead); } .fd-icon-ok { color: var(--fd-faint); }
   .fd-panel { background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
-    box-shadow: 0 2px 12px rgba(32,32,39,.04); padding: 4px 24px 14px; margin-top: 12px; }
+    box-shadow: var(--fd-shadow); padding: 4px 24px 14px; margin-top: 12px; }
   .fd-panel .fd-rows { border-top: 0; margin-top: 0; }
   .fd-panel .fd-row:hover { background: transparent; }
   .fd-panel .fd-row:last-child { border-bottom: 0; }
@@ -361,6 +359,11 @@ CSS = """
   [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { color: var(--fd-muted) !important; }
   [data-testid="stWidgetLabel"] p, [data-testid="stToggle"] p { color: var(--fd-muted) !important; }
 
+  [data-testid="stSelectbox"] [role="group"] { background: var(--fd-tile) !important; border-color: var(--fd-border) !important; }
+  [data-testid="stSelectbox"] [role="group"] * { color: var(--fd-text) !important; }
+  [role="option"], [role="option"] * { color: var(--fd-text) !important; }
+  [data-testid="stSidebarNavSeparator"] { border-color: var(--fd-line) !important; }
+  [data-testid="stSidebarResizeHandle"] { background-image: none !important; }
   [data-testid="stSidebar"] hr { border-color: var(--fd-line) !important; background: var(--fd-line) !important; }
 
   /* Motion: hover only. Nothing fades in or follows the scroll. */
@@ -388,12 +391,25 @@ def variables_css(kind: str | None = None) -> str:
     shared = (f"--fd-heading: '{heading}', Geist, sans-serif; "
               f"--fd-heading-weight: {_BRAND.get('heading_weight') or 600}; "
               f"--fd-radius: {_BRAND.get('radius') or '8px'}; "
-              f"--fd-card-radius: {_BRAND.get('card_radius') or '10px'};")
+              f"--fd-card-radius: {_BRAND.get('card_radius') or '10px'}; "
+              f"--fd-accent-font: '{_BRAND.get('accent_font') or heading}', Georgia, serif; "
+              f"--fd-shadow: {_BRAND.get('shadow') or '0 2px 12px rgba(32,32,39,.04)'};")
     return f"<style>:root {{{_declarations(kind or mode())} {shared}}}</style>"
 
 
+def brand_css() -> str:
+    """One brand touch beyond color: the last word of a page title in the company's accent face."""
+    out = []
+    if _BRAND.get("accent_font"):
+        name = _BRAND["accent_font"].replace(" ", "+")
+        out.append(f"@import url('https://fonts.googleapis.com/css2?family={name}:ital,opsz,wght@1,6..72,400&display=swap');")
+        out.append("h1 em { font-family: var(--fd-accent-font); font-style: italic; font-weight: 400; color: var(--fd-accent); "
+                   "letter-spacing: -.035em; }")
+    return f"<style>{' '.join(out)}</style>" if out else ""
+
+
 def apply_theme() -> None:
-    st.markdown(variables_css() + CSS, unsafe_allow_html=True)
+    st.markdown(variables_css() + CSS + charts.CSS + brand_css(), unsafe_allow_html=True)
 
 
 # ---------- icons: one set, 24 box, 1.5 stroke, drawn at 16px ----------
@@ -460,8 +476,14 @@ def strip_html(brand: str, parts: list[str]) -> str:
     return f'<div class="fd-strip"><span class="fd-brand">{escape(brand)}</span>{rest}</div>'
 
 
+def accented(title: str) -> str:
+    """The title with its last word emphasized; a brand's accent font and color style it."""
+    *rest, last = title.split(" ")
+    return " ".join([*rest, f"*{last}*"])
+
+
 def page_header(title: str, subtitle: str = "") -> None:
-    st.title(title)
+    st.title(accented(title) if _BRAND.get("accent_font") else title)
     if subtitle:
         html(f'<div class="fd-sub">{escape(subtitle)}</div>')
 
@@ -536,7 +558,7 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
 
     step = history_width / max(len(values) - 1, 1)
     points = [(round(2 + index * step, 1), y(value)) for index, value in enumerate(values)]
-    color = {"now": "var(--fd-brick)", "forecast": "var(--fd-ahead)"}.get(kind, "var(--fd-muted)")
+    color = "var(--fd-brick)" if kind == "now" else "var(--fd-data)"
     parts = [
         f'<svg class="fd-spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="{escape(label)}">',
@@ -547,8 +569,8 @@ def spark_svg(values: list[float], limit: float, kind: str = "ok", label: str = 
     ]
     last_x, last_y = points[-1]
     if ahead:
-        parts.append(f'<line x1="{last_x}" y1="{last_y}" x2="{width - 3}" y2="{y(limit)}" stroke="{color}" '
-                     'stroke-width="1.75" stroke-dasharray="1 4" stroke-linecap="round"/>')
+        parts.append(f'<line x1="{last_x}" y1="{last_y}" x2="{width - 3}" y2="{y(limit)}" stroke="var(--fd-ahead)" '
+                     'stroke-width="2" stroke-dasharray="0 4.5" stroke-linecap="round"/>')
     parts.append(f'<circle cx="{last_x}" cy="{last_y}" r="2.5" fill="{color}"/></svg>')
     return "".join(parts)
 
@@ -686,118 +708,6 @@ def table(frame: pd.DataFrame, modeled: list[str] | None = None, index_label: st
 
 # ---------- charts ----------
 
-def axis_format(unit: str) -> dict:
-    if unit == "pct":
-        return {"tickformat": ".0%"}
-    if unit == "usd":
-        return {"tickprefix": "$", "tickformat": "~s"}
-    if unit == "ratio":
-        return {"ticksuffix": "x", "tickformat": ".1f"}
-    return {}
-
-
-def style_fig(fig: go.Figure, title: str = "", height: int = 280, unit: str | None = None) -> go.Figure:
-    many = len([trace for trace in fig.data if trace.showlegend is not False]) > 1
-    fig.update_layout(
-        title={"text": title, "font": {"size": 13, "color": COLORS["muted"], "family": FONT}, "x": 0, "xanchor": "left",
-               "y": 1, "yref": "container", "yanchor": "top", "pad": {"t": 8, "l": 16}},
-        height=height,
-        margin={"l": 16, "r": 28, "t": (34 if title else 12) + (24 if many else 0), "b": 52},
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font={"color": COLORS["muted"], "size": 12, "family": FONT},
-        showlegend=many,
-        legend={"orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0, "xanchor": "left",
-                "bgcolor": "rgba(0,0,0,0)", "font": {"size": 12, "color": COLORS["soft"]}},
-        hovermode="x unified",
-        hoverlabel={"bgcolor": COLORS["tile"], "bordercolor": COLORS["hover"],
-                    "font": {"color": COLORS["text"], "family": FONT}},
-        bargap=0.4,
-        barcornerradius=4,
-    )
-    fig.update_xaxes(showgrid=False, linecolor=COLORS["border-strong"], tickcolor="rgba(0,0,0,0)", automargin=True,
-                     tickangle=0, nticks=5, tickformat="%b %Y", tickfont={"color": COLORS["muted"]})
-    fig.update_yaxes(gridcolor=COLORS["line"], zeroline=False, automargin=True, tickfont={"color": COLORS["muted"]},
-                     **(axis_format(unit) if unit else {}))
-    fig.add_annotation(text=ILLUSTRATIVE, xref="paper", yref="paper", x=1, y=0, xanchor="right", yanchor="top",
-                       yshift=-32, showarrow=False, font={"size": 10, "color": COLORS["faint"]})
-    return fig
-
-
-def month_ticks(fig: go.Figure, days, extra=None, most: int = 6) -> go.Figure:
-    """Ticks on the data points themselves, named for the month each one measures (data is month-end, so a
-    default date axis would label August's point "Sep"). The year shows on the first tick and whenever it changes.
-    `extra` adds one dated tick, for where a projection lands."""
-    days = sorted({pd.Timestamp(day) for day in days})
-    stride = max(1, -(-len(days) // most))
-    picked = days[::-1][::stride][::-1]
-    text = [f"{day:%b %Y}" if index == 0 or day.year != picked[index - 1].year else f"{day:%b}"
-            for index, day in enumerate(picked)]
-    if extra is not None:
-        stamp = pd.Timestamp(extra)
-        picked, text = picked + [stamp], text + [f"{stamp:%b} {stamp.day}"]
-    fig.update_xaxes(tickmode="array", tickvals=picked, ticktext=text, ticklabeloverflow="allow")
-    return fig
-
-
-def tint(color: str, alpha: float) -> str:
-    """A hex color as rgba, for soft fills."""
-    red, green, blue = (int(color.lstrip("#")[index:index + 2], 16) for index in (0, 2, 4))
-    return f"rgba({red},{green},{blue},{alpha})"
-
-
-def _extent(fig: go.Figure, value: float) -> tuple[float, float]:
-    """Lowest and highest y the figure draws, with the limit included. Stacked bars count as their totals."""
-    lows, highs, stacks = [value], [value], {}
-    stacked = fig.layout.barmode == "stack"
-    for trace in fig.data:
-        ys = [float(y) for y in (trace.y if trace.y is not None else []) if y is not None]
-        if not ys:
-            continue
-        if trace.type == "bar" and stacked:
-            for x, y in zip(trace.x, ys):
-                stacks[x] = stacks.get(x, 0.0) + y
-        else:
-            lows.append(min(ys)), highs.append(max(ys))
-    if stacks:
-        lows.append(min(stacks.values())), highs.append(max(stacks.values()))
-    return min(lows), max(highs)
-
-
-def limit_line(fig: go.Figure, value: float, label: str, breach: str = "above") -> go.Figure:
-    """A ceiling or floor, shown as the zone it guards: a soft shaded band on the far side of the limit with a
-    thin solid edge, named and numbered inside the band. `breach` says which side is out of bounds."""
-    low, high = _extent(fig, value)
-    pad = (high - low or abs(high) or 1.0) * 0.15
-    bars = any(trace.type == "bar" for trace in fig.data)
-    low, high = (0 if bars and low >= 0 else low - pad), high + pad
-    fig.update_yaxes(range=[low, high])  # fixed, so the zone fills to the plot edge without stretching the axis
-    far = high if breach == "above" else low
-    fig.add_shape(type="rect", xref="paper", x0=0, x1=1, yref="y", y0=value, y1=far, layer="below",
-                  fillcolor=tint(COLORS["brick"], 0.08), line={"width": 0})
-    fig.add_shape(type="line", xref="paper", x0=0, x1=1, yref="y", y0=value, y1=value, layer="below",
-                  line={"color": tint(COLORS["brick"], 0.55), "width": 1})
-    fig.add_annotation(text=label, xref="paper", x=0, y=value, xanchor="left", xshift=6,
-                       yanchor="bottom" if breach == "above" else "top", yshift=3 if breach == "above" else -3,
-                       showarrow=False, font={"size": 11, "color": COLORS["muted"], "family": FONT})
-    return fig
-
-
-def end_label(fig: go.Figure, x, y: float, text: str, quiet: bool = False) -> go.Figure:
-    """Names a line at its latest point, in text ink. `quiet` is for context lines."""
-    fig.add_annotation(text=text, x=x, y=y, xanchor="left" if quiet else "right", yanchor="bottom", yshift=4 if quiet else 6,
-                       showarrow=False,
-                       font={"size": 11 if quiet else 12, "color": COLORS["muted" if quiet else "text"], "family": FONT})
-    return fig
-
-
-MARKER = {"size": 8}
-
-
-def marker(color: str) -> dict:
-    """End dots are 8px with a ring in the page color, so they stay clear where lines cross."""
-    return {"size": 8, "color": color, "line": {"width": 2, "color": COLORS["page"]}}
-
-
-def show_fig(fig: go.Figure, key: str | None = None) -> None:
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False}, key=key, theme=None)
+def chart(card: str) -> None:
+    """Shows a card built by engine/charts.py. (st.html would strip the SVG lines, so this goes through markdown.)"""
+    html(card)

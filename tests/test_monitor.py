@@ -80,9 +80,6 @@ def test_a_metric_chart_shows_one_series_against_its_limit():
     item = Tracked(rule_id=rule.id, label=rule.label, entity="Small business", unit="pct", op=">", actual=0.44,
                    limit=0.5, headroom=0.12, status="forecast", owner="@x", date_expected=dt.date(2026, 12, 20),
                    history=history)
-    fig = pages_common.series_fig(item, rule)
-    assert len(fig.data) == 3  # the line, its latest point, the dotted path to the limit
-    assert fig.layout.showlegend is False
-    assert [note.text for note in fig.layout.annotations if note.text.startswith("Limit")] == ["Limit 50.0%"]
-    low, high = fig.layout.yaxis.range
-    assert low < 0.36 and high > 0.5
+    html = pages_common.metric_chart(item, rule)
+    assert html.count('class="gc-path"') == 1 and html.count('class="gc-ahead"') == 1
+    assert "Limit 50.0%" in html and "44.0%" in html and "reaches its 50.0% limit around Dec 20" in html

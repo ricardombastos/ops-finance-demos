@@ -1,14 +1,6 @@
 import re
 
-import plotly.graph_objects as go
-
 from engine import ui
-
-
-def test_style_fig_has_illustrative_label():
-    fig = ui.style_fig(go.Figure(go.Bar(x=["a"], y=[1])), "Title")
-    assert any("Illustrative data" in (note.text or "") for note in fig.layout.annotations)
-    assert fig.layout.paper_bgcolor == "rgba(0,0,0,0)"
 
 
 def test_css_has_no_side_stripes():
@@ -194,41 +186,6 @@ def test_motion_is_quick_and_never_tied_to_scroll_position():
     assert "prefers-reduced-motion" in ui.CSS
 
 
-def test_a_limit_is_a_shaded_zone_with_a_solid_edge_and_its_name():
-    import plotly.graph_objects as go
-    fig = ui.limit_line(go.Figure(), 0.5, "Limit 50.0%")
-    zone, edge = fig.layout.shapes
-    assert zone.type == "rect" and zone.y0 == 0.5 and zone.y1 > 0.5 and zone.fillcolor.startswith("rgba(")
-    assert edge.type == "line" and edge.line.dash in (None, "solid")
-    assert fig.layout.annotations[0].text == "Limit 50.0%"
-    floor = ui.limit_line(go.Figure(), 0.18, "Floor 18.0%", breach="below")
-    assert floor.layout.shapes[0].y1 < 0.18
-    assert ui.tint("#b42318", 0.08) == "rgba(180,35,24,0.08)"
-
-
-def test_charts_sit_on_a_card_and_primary_buttons_read_clearly():
-    assert '[data-testid="stPlotlyChart"] { background: var(--fd-tile);' in ui.CSS
-    assert 'button[kind="primary"] p' in ui.CSS
-
-
-def test_one_series_has_no_legend_and_months_carry_the_year():
-    import plotly.graph_objects as go
-    fig = ui.style_fig(go.Figure(go.Scatter(x=[1], y=[1])))
-    assert fig.layout.showlegend is False and fig.layout.xaxis.tickformat == "%b %Y"
-    assert fig.layout.barcornerradius == 4
-
-
-def test_month_ticks_sit_on_the_data_and_name_the_month_they_measure():
-    import datetime as dt
-    import plotly.graph_objects as go
-    days = [dt.date(2026, 8, 31), dt.date(2026, 9, 30), dt.date(2026, 10, 31), dt.date(2026, 11, 30)]
-    fig = ui.month_ticks(go.Figure(), days, extra=dt.date(2026, 12, 20))
-    assert list(fig.layout.xaxis.ticktext) == ["Aug 2026", "Sep", "Oct", "Nov", "Dec 20"]
-    assert len(fig.layout.xaxis.tickvals) == 5
-    long = [dt.date(2026, 1, 31) + dt.timedelta(days=30 * i) for i in range(12)]
-    assert len(ui.month_ticks(go.Figure(), long).layout.xaxis.tickvals) <= 6
-
-
 def test_nothing_fades_in():
     assert "@keyframes" not in ui.CSS
 
@@ -248,13 +205,6 @@ def test_flag_rows_stack_by_their_own_width_not_the_window():
     assert "container-type: inline-size" in ui.CSS and "@container" in ui.CSS
 
 
-def test_charts_keep_their_own_text_colors_in_dark():
-    import plotly.graph_objects as go
-    fig = ui.style_fig(go.Figure(go.Scatter(x=[1], y=[1])))
-    assert fig.layout.xaxis.tickfont.color == ui.COLORS["muted"] and fig.layout.legend.font.color == ui.COLORS["soft"]
-    assert '[data-testid="stButtonGroup"] button[aria-checked="true"]' in ui.CSS
-
-
 def test_chart_series_use_ink_not_the_brand_accent():
     for kind in ("light", "dark"):
         assert ui.PALETTES[kind]["data"] != ui.PALETTES[kind]["accent"]
@@ -266,20 +216,32 @@ def test_chart_series_use_ink_not_the_brand_accent():
     assert '[aria-current="page"]' in ui.CSS
 
 
-def test_a_limit_zone_does_not_stretch_the_axis():
-    import plotly.graph_objects as go
-    fig = ui.limit_line(go.Figure(go.Scatter(x=[1, 2, 3], y=[0.2, 0.25, 0.3])), 0.5, "Limit 50.0%")
-    low, high = fig.layout.yaxis.range
-    assert low < 0.2 and 0.5 < high < 0.7
-    bars = go.Figure([go.Bar(x=["a", "b"], y=[0.4, 0.5]), go.Bar(x=["a", "b"], y=[0.2, 0.3])])
-    bars.update_layout(barmode="stack")
-    low, high = ui.limit_line(bars, 0.65, "Limit 65.0%").layout.yaxis.range
-    assert low == 0 and 0.8 < high < 1.0
+def test_streamlit_gray_does_not_show_through():
+    for part in ('[data-testid="stSelectbox"] [role="group"]', '[data-testid="stSidebarNavSeparator"]', '[data-testid="stSidebarResizeHandle"]'):
+        assert part in ui.CSS, part
+    assert '[role="group"] * { color: var(--fd-text) !important; }' in ui.CSS  # readable in dark mode too
+    assert '[role="option"], [role="option"] * { color: var(--fd-text) !important; }' in ui.CSS
 
 
-def test_month_ticks_can_be_thinned_for_narrow_charts():
+def test_controls_keep_readable_text_on_brand_color():
+    assert 'button[kind="primary"] p' in ui.CSS
+    assert '[data-testid="stButtonGroup"] button[aria-checked="true"]' in ui.CSS
+
+
+def test_month_labels_sit_on_the_data_and_name_the_month_they_measure():
     import datetime as dt
-    import plotly.graph_objects as go
-    days = [dt.date(2025, month, 28) for month in range(1, 13)] + [dt.date(2026, month, 28) for month in range(1, 12)]
-    fig = ui.month_ticks(go.Figure(), days, most=4)
-    assert len(fig.layout.xaxis.tickvals) <= 4
+
+    from engine import charts
+    days = [dt.date(2026, 8, 31), dt.date(2026, 9, 30), dt.date(2026, 10, 31), dt.date(2026, 11, 30)]
+    assert [text for _, text in charts.month_labels(days)] == ["Aug 2026", "Sep", "Oct", "Nov"]
+    long = [dt.date(2025, month, 28) for month in range(1, 13)] + [dt.date(2026, month, 28) for month in range(1, 12)]
+    labels = charts.month_labels(long, most=4)
+    assert len(labels) <= 4 and labels[-1][1].startswith("Nov") and any("2026" in text for _, text in labels)
+
+
+def test_brand_can_accent_the_last_word_of_a_title():
+    assert ui.accented("Net loss ratio") == "Net loss *ratio*"
+    assert ui.accented("Slack") == "*Slack*"
+    ui.set_brand({"accent_font": "Newsreader"})
+    css = ui.variables_css("light")
+    assert "--fd-accent-font: 'Newsreader'" in css

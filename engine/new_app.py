@@ -89,9 +89,8 @@ PAGES = '''"""Screens that only make sense for this business. Generic ones come 
 from __future__ import annotations
 
 import pandas as pd
-import plotly.graph_objects as go
 
-from engine import ui
+from engine import charts, ui
 from engine.rules import fmt
 from engine.shell import Ctx
 from engine.sources import load_sql
@@ -104,7 +103,6 @@ def overview(ctx: Ctx) -> None:
     frame = ctx.source.query(load_sql(APP, "spend_vs_budget"))
     frame["period"] = pd.to_datetime(frame["period"])
     latest = frame[frame["period"] == frame["period"].max()]
-    flagged = {{flag.entity for flag in ctx.result.flags}}
 
     ui.section("Spend")
     ui.figures([
@@ -112,13 +110,9 @@ def overview(ctx: Ctx) -> None:
         ("Spend", fmt(latest["spend"].sum(), "usd"), "Latest month"),
         ("Budget", fmt(latest["budget"].sum(), "usd"), "Latest month"),
     ])
-    fig = go.Figure()
-    for team, series in frame.groupby("entity"):
-        color = ui.COLORS["accent"] if team in flagged else ui.COLORS["baseline"]
-        fig.add_trace(go.Scatter(x=series["period"], y=series["value"], name=team, mode="lines",
-                                 line={{"color": color, "width": 1.75}}))
-    ui.show_fig(ui.style_fig(fig, "Spend against budget by team", unit="pct"), key="overview-teams")
-    ui.note("A blue line is a team with a flag.")
+    ui.chart(charts.mini_grid([
+        charts.mini_card(team, list(series[["period", "value"]].itertuples(index=False, name=None)), "pct")
+        for team, series in frame.groupby("entity")]))
 '''
 
 APP = '''"""{company} demo. Run: streamlit run apps/{slug}/app.py"""
