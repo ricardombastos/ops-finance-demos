@@ -9,7 +9,7 @@ import pandas as pd
 
 from engine.config import AppConfig
 from engine.cycle import CycleResult
-from engine.rules import Flag, Rule, evaluate
+from engine.rules import Flag, Rule, evaluate, limit_word
 from engine.sources import DataSource, load_sql
 
 STATUS_ORDER = {"now": 0, "forecast": 1, "ok": 2}
@@ -44,6 +44,7 @@ class Run:
     forecast: int
     new: list[str]
     cleared: list[str]
+    crossed: list[str] = field(default_factory=list)  # warned about before, past the limit now
 
 
 def _headroom(actual: float, limit: float, op: str) -> float:
@@ -96,18 +97,21 @@ def run_history(rules: list[Rule], source: DataSource, app: str, as_of: date,
     """The same rules replayed on each earlier month, oldest first. Shows when each flag first fired."""
     history: list[Run] = []
     previous: set[str] | None = None
+    past_before: set[str] = set()
     for back in range(runs - 1, -1, -1):
         day = _months_back(as_of, back)
         flags = evaluate(rules, source, app, day, overrides)
         checked = sum(1 for rule in rules for _ in _series(rule, source, app, day))
         current = {f"{flag.entity} · {flag.label}" for flag in flags}
+        past = {f"{flag.entity} · {flag.label}" for flag in flags if flag.kind == "now"}
         history.append(Run(
             as_of=day, checked=checked,
             now=sum(flag.kind == "now" for flag in flags), forecast=sum(flag.kind == "forecast" for flag in flags),
             new=sorted(current - previous) if previous is not None else [],
             cleared=sorted(previous - current) if previous is not None else [],
+            crossed=sorted((past - past_before) & previous) if previous is not None else [],
         ))
-        previous = current
+        previous, past_before = current, past
     return history
 
 
@@ -124,17 +128,17 @@ def activity(result: CycleResult, tracked: list[Tracked], rules: list[Rule], cfg
         ("Check", f"Ran {len(rules)} rules over {len(tracked)} series ({_ms(result.timings['flags'])})."),
     ]
     for item in now:
-        lines.append(("Flag", f"{item.entity}, {item.label}: past its limit."))
+        lines.append(("Flag", f"{item.entity}, {item.label}: past its {limit_word(item.op)}."))
     for item in ahead:
         when = f" around {item.date_expected:%b} {item.date_expected.day}" if item.date_expected else ""
-        lines.append(("Flag", f"{item.entity}, {item.label}: on pace to reach its limit{when}."))
+        lines.append(("Flag", f"{item.entity}, {item.label}: on pace to reach its {limit_word(item.op)}{when}."))
     if not result.flags:
         lines.append(("Flag", "Nothing is past a limit, and nothing is on pace to be."))
     sources = sorted({explanation.source_label for explanation in result.explanations.values()})
     if result.flags:
         lines.append(("Explain", f"Wrote {len(result.flags)} notes ({', '.join(sources)}). "
                                  f"Every figure was checked against the flagged rows ({_ms(result.timings['explain'])})."))
-        lines.append(("Draft", f"Drafted {len(result.payloads)} Slack messages for {cfg.channel}, one per owner "
+        lines.append(("Draft", f"Drafted {len(result.payloads)} Slack messages for {cfg.channel}, one per flag "
                                f"({_ms(result.timings['slack'])})."))
     lines.append(("Hold", "Nothing was sent. Messages wait for a person to approve, reassign or snooze."))
     return lines

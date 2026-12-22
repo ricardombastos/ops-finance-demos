@@ -30,9 +30,22 @@ def fmt(value: float, unit: str) -> str:
         return f"{sign}${magnitude:,.0f}"
     if unit == "ratio":
         return f"{value:.2f}x"
+    if unit in ("days", "weeks"):
+        return f"{f'{value:.1f}'.removesuffix('.0')} {unit}"
     if unit == "count":
         return f"{value:,.0f}"
     return f"{value:.1f}"
+
+
+def limit_word(op: str) -> str:
+    """A number that must stay under something has a limit; one that must stay over it has a floor."""
+    return "limit" if op == ">" else "floor"
+
+
+def fmt_limit(value: float, unit: str) -> str:
+    """A value written in front of the word it describes: "21-day" limit, "65.0%" floor."""
+    text = fmt(value, unit)
+    return text.replace(" ", "-").removesuffix("s") if unit in ("days", "weeks") else text
 
 
 @dataclass(frozen=True)

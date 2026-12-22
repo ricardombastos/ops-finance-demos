@@ -13,7 +13,7 @@ from html import escape
 
 import pandas as pd
 
-from engine.rules import fmt
+from engine.rules import fmt, fmt_limit
 
 ILLUSTRATIVE = "Illustrative data"
 WORDS = {"now": "Past limit", "forecast": "At this rate", "ok": "Within limit"}
@@ -29,7 +29,8 @@ CSS = """
   .gc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 0 var(--gc-inset) 18px; }
   .gc-title { font-family: var(--fd-heading); font-size: 16px; font-weight: var(--fd-heading-weight); letter-spacing: -.02em;
     line-height: 1.2; color: var(--fd-text); }
-  .gc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--fd-muted); margin-top: 6px; }
+  .gc-sub { font-size: 12px; line-height: 1.5; color: var(--fd-muted); margin-top: 6px; }
+  .gc-sub > span + span { margin-left: 6px; }
   .gc-value { font-family: var(--fd-heading); font-size: 26px; font-weight: var(--fd-heading-weight); letter-spacing: -.04em;
     line-height: 1; color: var(--fd-text); white-space: nowrap; }
   .gc-plot { position: relative; height: PLOTpx; margin: 0 var(--gc-inset); }
@@ -105,6 +106,7 @@ CSS = """
   .gc-block.none { height: 4px; border-radius: 2px; background: var(--fd-border); }
 
   .gc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 12px 0; }
+  .gc-foot { color: var(--fd-faint); font-size: 12px; margin: -4px 0 4px; }
   .gc-grid .gc { --gc-inset: 20px; margin: 0; padding: 18px 0 0; }
   .gc-grid .gc-head { display: block; padding-bottom: 12px; }
   .gc-grid .gc-title { font-size: 13px; letter-spacing: -.01em; color: var(--fd-muted); }
@@ -215,9 +217,9 @@ def _moved(first: float, last: float) -> str:
     return "up from" if last > first else "down from" if last < first else "the same as"
 
 
-def _icon(kind: str) -> str:
+def _icon(kind: str, op: str = ">") -> str:
     from engine import ui  # ui loads this module's CSS, so the icon is fetched late
-    return f'<span title="{WORDS[kind]}">{ui.icon_html(ui.STATUS_ICONS[kind], kind)}</span>'
+    return f'<span title="{WORDS[kind]}">{ui.status_icon(kind, op)}</span>'
 
 
 def _key(items: list[tuple[str, str]]) -> str:
@@ -278,13 +280,13 @@ def trend_card(title: str, points: list[tuple], unit: str, limit: float | None =
     elif limit is None:
         heading = title
     elif landing:
-        heading = f"{title} reaches its {fmt(limit, unit)} {word} around {end:%b} {end.day}"
+        heading = f"{title} reaches its {fmt_limit(limit, unit)} {word} around {end:%b} {end.day}"
     elif status == "now":
-        heading = f"{title} is past its {fmt(limit, unit)} {word}"
+        heading = f"{title} is past its {fmt_limit(limit, unit)} {word}"
     else:
-        heading = f"{title} is {'under' if breach == 'above' else 'above'} its {fmt(limit, unit)} {word}"
+        heading = f"{title} is {'under' if breach == 'above' else 'above'} its {fmt_limit(limit, unit)} {word}"
     change = f"{fmt(values[-1], unit)} now, {_moved(values[0], values[-1])} {fmt(values[0], unit)} in {start:%b %Y}"
-    icon = _icon(status) if status else ""
+    icon = _icon(status, ">" if breach == "above" else "<") if status else ""
     sub = f"{icon}<span>{escape(change)}</span><span>·</span><span>{ILLUSTRATIVE}</span>"
     return (f'<div class="gc">{_head(heading, sub)}'
             f'<div class="gc-plot" role="img" aria-label="{escape(heading)}. {escape(change)}">{"".join(parts)}</div>{_labels(labels)}</div>')
@@ -300,22 +302,29 @@ def mini_card(title: str, points: list[tuple], unit: str) -> str:
     curve = sample_curve(xy, 6)
     days = [pd.Timestamp(day) for day, _ in points]
     if unit == "pct":
-        change = f"{(values[-1] - values[0]) * 100:+.1f} pts"
+        change = f"{(values[-1] - values[0]) * 100:+.1f} pts since"
+    elif unit == "count" or values[0] <= 0 or values[-1] / values[0] > 4:
+        change = f"{_moved(values[0], values[-1])} {fmt(values[0], unit)} in"  # from a tiny start a percentage says nothing
     else:
-        change = f"{(values[-1] / values[0] - 1) * 100:+.0f}%" if values[0] else ""
+        change = f"{(values[-1] / values[0] - 1) * 100:+.0f}% since"
     return (f'<div class="gc"><div class="gc-head"><div class="gc-title">{escape(title)}</div>'
             f'<div class="gc-value">{escape(fmt(values[-1], unit))}</div>'
-            f'<div class="gc-sub">{change} since {days[0]:%b %Y}</div></div>'
-            f'<div class="gc-plot" role="img" aria-label="{escape(title)}, {change} since {days[0]:%B %Y}">'
+            f'<div class="gc-sub">{change} {days[0]:%b %Y}</div></div>'
+            f'<div class="gc-plot" role="img" aria-label="{escape(title)}, {change} {days[0]:%B %Y}">'
             f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="gc-path" d="{_d(curve)}"/></svg>'
             f'{_tips(xy, [f"{day:%b %Y}  {fmt(value, unit)}" for day, value in zip(days, values)])}</div></div>')
 
 
 def mini_grid(cards: list[str]) -> str:
-    return f'<div class="gc-grid">{"".join(cards)}</div>'
+    return f'<div class="gc-grid">{"".join(cards)}</div><div class="gc-foot">{ILLUSTRATIVE}</div>'
 
 
-def meter_card(title: str, rows: list[dict], unit: str) -> str:
+def _bare(value: float, unit: str) -> str:
+    """The value without a unit word, for places where the unit follows right after."""
+    return fmt(value, unit).split(" ")[0]
+
+
+def meter_card(title: str, rows: list[dict], unit: str, measure: str = "Share of each limit used") -> str:
     """How much of its own limit each item has used, closest first. Every bar runs toward the same edge."""
     rows = sorted(rows, key=lambda row: row["value"] / row["limit"], reverse=True)
     fills = {"now": "gc-brick", "forecast": "gc-solid", "ok": "gc-soft"}
@@ -326,8 +335,8 @@ def meter_card(title: str, rows: list[dict], unit: str) -> str:
             f'<div class="gc-meter"><div class="name">{escape(row["name"])}{icon}</div>'
             f'<div class="track-cell"><div class="track">'
             f'<div class="fill {fills[row["status"]]}" style="width:{min(row["value"] / row["limit"], 1) * 100:.1f}%"></div></div></div>'
-            f'<div class="value">{escape(fmt(row["value"], unit))} <span>of {escape(fmt(row["limit"], unit))}</span></div></div>')
-    sub = f"<span>Share of each limit used</span><span>·</span><span>{ILLUSTRATIVE}</span>"
+            f'<div class="value">{escape(_bare(row["value"], unit))} <span>of {escape(fmt(row["limit"], unit))}</span></div></div>')
+    sub = f"<span>{escape(measure)}</span><span>·</span><span>{ILLUSTRATIVE}</span>"
     return f'<div class="gc">{_head(title, sub)}<div class="gc-meters">{"".join(body)}</div></div>'
 
 

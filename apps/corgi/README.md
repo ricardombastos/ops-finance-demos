@@ -19,7 +19,7 @@ view on Corgi's results.
 - **New line**: sliders, recommendation, payback, capital needed, and a drafted memo.
 - **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
 
-Limits and the data source are in the sidebar. The app follows your light or dark setting, in the
+Limits and the data source are in the sidebar. Light is the default, with a Dark switch, in the
 company's colors (set under `brand:` in `config.yaml`; no logo is used; the mascot loads from their site and is credited).
 
 ## Planted problems in the sample data

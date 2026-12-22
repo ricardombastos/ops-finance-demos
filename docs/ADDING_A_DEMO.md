@@ -12,7 +12,7 @@ be warned about are enough. These become the planted problems.
 Rules for every demo:
 
 - Build from inside the company's business. No numbers or content from any past employer.
-- All data fictional and labeled. No logos or wordmarks. Company colors and type only through the `brand:` block, with "Built for <company>" and the author always visible.
+- All data fictional and labeled. No logos or wordmarks. The company's look (colors, type, card shape, shadow) goes only in the `brand:` block, with "Built for <company>" and the author always visible.
 - Nothing about a company's legal disputes, regulators or real customers.
 - No em dashes in any text.
 
@@ -37,10 +37,11 @@ It runs right away with a placeholder table and one planted problem.
 4. **`rules.yaml`**: one rule per limit. `op` is `>` or `<`. `thresholds` sets a limit per entity.
    `forecast_horizon_days` turns on the "at this rate" check. Give each an owner and an action.
 5. **`pages.py`**: only the screens this business needs, built from the pieces in `engine/ui.py`
-   (`section`, `tiles`, `figures`, `flag_rows`, `table`, `style_fig`). Monitor, one page per rule, the
-   Slack preview and "How it works" come from the engine with no code. Keep extra screens to two or three.
-   Optional `brand:` block in `config.yaml`: the company's colors per mode (`light`, `dark`), heading font
-   and corner radius, read from its public site. No logo. `tests/test_ui.py` shows the contrast check to copy.
+   (`section`, `tiles`, `figures`, `flag_rows`, `table`) and `engine/charts.py` (`trend_card`, `mini_card`, `meter_card`). Monitor, one page per rule, the
+   Slack preview and "How it works" come from the engine with no code. Keep extra screens to one or two, three at most.
+   Add a `brand:` block in `config.yaml`: the company's colors per mode (`light`, `dark`), heading font
+   and corner radius, read from its public site. No logo. `heading_font_query` loads a Google font in the right sizes.
+   `tests/test_ui.py` checks every app's colors for contrast.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.
 7. **`explanations.json`**: optional. Run `python -m engine.cycle --app <slug> --explain claude-live`
@@ -60,9 +61,10 @@ every file in `sql/` against the Snowflake dialect.
 
 ## 5. Check it by eye
 
-Open every screen at desktop width and at 390px. Look for: legends over titles, clipped
+Open every screen and every open panel, light and dark, at phone, about 1000px, laptop and wide widths. Look for: legends over titles, clipped
 labels, numbers that would not make sense to someone in that industry.
 
 ## 6. Add it to the README table
 
-Nothing is pushed or deployed until Ricardo says so.
+A new demo stays local until Ricardo says to publish it. After a push, the hosted app needs a manual reboot
+before it shows the change.

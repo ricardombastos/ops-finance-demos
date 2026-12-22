@@ -1,0 +1,67 @@
+title: "Built for Lance: company monitor and hotel group planner"
+portfolio_title: "Company monitor and rollout planner for a hotel software startup"
+subtitle: "A working sample of the Chief of Staff role. All data is fictional."
+as_of: 2026-12-14
+channel: "#ceo-weekly"
+bot_name: "Company monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Chief of Staff role."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+# Colors and type read from the company's public site on 2026-12-22, so the sample feels at home there.
+# No logo, wordmark or artwork is used. Their serif is not public, so Newsreader stands in for it.
+brand:
+  heading_font: "Newsreader"
+  heading_font_query: "Newsreader:opsz,wght@6..72,400;6..72,500"
+  heading_weight: 400
+  radius: "8px"
+  card_radius: "12px"
+  shadow: "0 1px 2px rgba(0,0,0,.04)"
+  light:
+    page: "#f7f6f4"
+    tile: "#ffffff"
+    hover: "#e9e7e1"
+    text: "#0a0a0a"
+    soft: "#262523"
+    muted: "#55534e"
+    faint: "#6f6d67"
+    border: "#dad9d4"
+    border-strong: "#bcbbb4"
+    line: "#e4e2dc"
+    wash: "rgba(0,0,0,.025)"
+    accent: "#0a0a0a"
+    accent-ink: "#0a0a0a"
+    ahead: "#8a5a14"
+    brick: "#a8321f"
+    baseline: "#bcbbb4"
+    card: "#efede8"
+    data: "#262523"
+    button: "#0a0a0a"
+    on-button: "#ffffff"
+  dark:
+    page: "#0a0a0a"
+    tile: "#1a1918"
+    hover: "#2b2a27"
+    text: "#f7f6f4"
+    soft: "#dad9d4"
+    muted: "#bcbbb4"
+    faint: "#8f8d86"
+    border: "#33322f"
+    border-strong: "#54524d"
+    line: "#292826"
+    wash: "rgba(247,246,244,.03)"
+    accent: "#f7f6f4"
+    accent-ink: "#f7f6f4"
+    ahead: "#d9a75a"
+    brick: "#f0907f"
+    baseline: "#7b7973"
+    card: "#1a1918"
+    data: "#dad9d4"
+    button: "#f7f6f4"
+    on-button: "#0a0a0a"
+tables:
+  hotels: [hotel_id, hotel_group, phone_system, keys, monthly_price, signed_date, live_date]
+  calls: [month, hotel_group, answered, resolved]
+  invoices: [month, hotel_group, billed, unpaid, unpaid_over_30_days]
+  security_reviews: [review_id, buyer_type, opened_date, cleared_date]
+  vendor_costs: [month, vendor_type, cost]

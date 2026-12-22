@@ -140,7 +140,7 @@ def slack(ctx: Ctx) -> None:
         ui.section("Try the buttons")
         for flag in ctx.result.flags[:6]:
             with st.container(horizontal=True, vertical_alignment="center", gap="small"):
-                st.markdown(f"**{flag.entity}**", width=220)
+                st.markdown(f"**{flag.entity}**, {short_label(flag).lower()}", width=300)
                 answers = [("Approve", f"Approved. {flag.owner} notified."), ("Reassign", "Reassigned to the next owner."),
                            ("Snooze", "Snoozed for 7 days.")]
                 for word, status in answers:
@@ -152,6 +152,9 @@ def slack(ctx: Ctx) -> None:
 
 
 def _business(ctx: Ctx) -> None:
+    if not ctx.cfg.names_company:  # the research and its sources are all about one company
+        ui.page_header("How it works", "All numbers in this app are fictional.")
+        return
     data = yaml.safe_load((app_dir(ctx.app) / "business.yaml").read_text(encoding="utf-8"))
     ui.page_header("How it works", data.get("intro", ""))
     for group in data.get("groups", []):

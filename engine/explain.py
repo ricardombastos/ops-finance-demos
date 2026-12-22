@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass
 
 from engine.config import app_dir
-from engine.rules import Flag, fmt
+from engine.rules import Flag, fmt, fmt_limit
 
 MODEL = "claude-haiku-5-5"
 NUMBER = re.compile(r"\$?\d[\d,]*(?:\.\d+)?[%KMBx]?")
@@ -53,7 +53,7 @@ def _template(flag: Flag) -> str:
         )
     else:
         side = "past" if flag.op == ">" else "below"
-        first = f"{flag.label} for {flag.entity} is {actual}, {side} its {limit} limit as of {_day(flag.as_of)}."
+        first = f"{flag.label} for {flag.entity} is {actual}, {side} its {fmt_limit(flag.threshold, flag.unit)} limit as of {_day(flag.as_of)}."
     values = [row["value"] for row in flag.evidence_rows if isinstance(row.get("value"), (int, float))]
     if not values:
         return first
@@ -62,7 +62,7 @@ def _template(flag: Flag) -> str:
 
 def allowed_numbers_only(text: str, flag: Flag) -> bool:
     """True when every figure in the text is one the engine produced (dates and counts aside)."""
-    allowed = set(flag.numbers())
+    allowed = set(flag.numbers()) | {part for number in flag.numbers() for part in NUMBER.findall(number)}
     for token in NUMBER.findall(text):
         token = token.rstrip(".,")
         if token in allowed:

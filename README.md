@@ -66,7 +66,8 @@ That gives a running demo with one table, one metric, one rule and one planted p
 | Demo | Role it samples | Status |
 | --- | --- | --- |
 | [Corgi](apps/corgi/README.md) | Strategic Projects Associate | [Live](https://portfolio-monitor-demo.streamlit.app) |
+| [Lance](apps/lance/README.md) | Chief of Staff | Runs locally |
 
 ## Portfolio mode
 
-Set `PORTFOLIO_MODE=1` and each demo shows a neutral title with no company name, for use as a work sample.
+Set `PORTFOLIO_MODE=1` and each demo shows a neutral title with no company name, no mascot and no company research, for use as a work sample.

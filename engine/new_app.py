@@ -28,6 +28,9 @@ links:
   Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
 tables:
   spend: [month, team, spend, budget]
+# The company's look, read from its public site. Copy the block in apps/lance/config.yaml or apps/corgi/config.yaml,
+# with both light and dark colors. A test checks that text stays readable in both.
+# brand:
 '''
 
 RULES = '''# Limits are fictional planning limits for this demo.
@@ -122,7 +125,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-# A hosted app keeps imported modules in memory after a new push. If any source file is newer than the
+# Streamlit Cloud can keep imported modules in memory after it picks up new code. If any source file is newer than the
 # copy that was loaded, drop the loaded copies so this run imports the new code.
 _stamp = max(path.stat().st_mtime for folder in ("engine", "apps") for path in (ROOT / folder).rglob("*.py"))
 if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp and "pytest" not in sys.modules:

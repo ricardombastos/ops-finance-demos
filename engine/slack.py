@@ -5,7 +5,7 @@ import re
 from html import escape
 
 from engine.explain import Explanation
-from engine.rules import Flag, fmt
+from engine.rules import Flag, fmt, fmt_limit, limit_word
 
 SEVERITY_WORDS = {"high": "Action needed", "medium": "Heads up", "watch": "Watch"}
 BUTTONS = (("approve", "Approve"), ("reassign", "Reassign"), ("snooze", "Snooze"))
@@ -14,9 +14,9 @@ BUTTONS = (("approve", "Approve"), ("reassign", "Reassign"), ("snooze", "Snooze"
 def build_payload(flag: Flag, exp: Explanation, channel: str) -> dict:
     actual, limit = fmt(flag.actual, flag.unit), fmt(flag.threshold, flag.unit)
     if flag.kind == "forecast":
-        line = f"*Now {actual}*, limit {limit}. Expected to reach it around {flag.date_expected:%b} {flag.date_expected.day}."
+        line = f"*Now {actual}*, {limit_word(flag.op)} {limit}. Expected to reach it around {flag.date_expected:%b} {flag.date_expected.day}."
     else:
-        line = f"*{actual}* against a {limit} limit."
+        line = f"*{actual}* against a {fmt_limit(flag.threshold, flag.unit)} {limit_word(flag.op)}."
     header = f"{SEVERITY_WORDS[flag.severity]} \u00b7 {flag.label} \u00b7 {flag.entity}"
     return {
         "channel": channel,
@@ -39,7 +39,7 @@ def build_payload(flag: Flag, exp: Explanation, channel: str) -> dict:
 
 
 def _fields(flag: Flag, exp: Explanation, actual: str, limit: str) -> list[str]:
-    fields = [f"*Now*\n{actual}", f"*Limit*\n{limit}"]
+    fields = [f"*Now*\n{actual}", f"*{limit_word(flag.op).capitalize()}*\n{limit}"]
     if flag.kind == "forecast" and flag.date_expected:
         fields.append(f"*Expected*\n{flag.date_expected:%b} {flag.date_expected.day}")
     fields.append(f"*Owner*\n{exp.owner}")
@@ -72,7 +72,7 @@ CSS = """
   .slack .day{display:flex;align-items:center;gap:12px;padding:14px 20px 4px;color:var(--s-text);font-size:13px;font-weight:700}
   .slack .day::before,.slack .day::after{content:"";flex:1;height:1px;background:var(--s-line)}
   .slack .msg{display:flex;gap:8px;padding:8px 20px}
-  .slack .av{flex:none;width:36px;height:36px;border-radius:4px;background:var(--fd-accent, #4a154b);color:#ffffff;
+  .slack .av{flex:none;width:36px;height:36px;border-radius:4px;background:var(--fd-accent, #4a154b);color:var(--fd-on-button, #ffffff);
     display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900}
   .slack .av.pic{background:#ffe4d5 no-repeat -4px -10px / 88px auto;}
   .slack .body{min-width:0;flex:1}

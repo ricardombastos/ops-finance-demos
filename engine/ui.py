@@ -16,7 +16,7 @@ import streamlit as st
 
 from engine import charts
 from engine.explain import Explanation
-from engine.rules import Flag, fmt
+from engine.rules import Flag, fmt, limit_word
 
 PALETTES = {
     "dark": {
@@ -72,6 +72,7 @@ class _Palette(dict):
 COLORS = _Palette(PALETTES["light"])
 ILLUSTRATIVE = "Illustrative data"
 FONT = "Geist, -apple-system, 'Segoe UI', sans-serif"
+LOADED_FONTS = {"Geist", "Instrument Sans"}  # imported by the stylesheet below
 KIND_WORDS = {"now": "Past limit", "forecast": "At this rate"}
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 
@@ -129,7 +130,7 @@ CSS = """
   .fd-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 168px 124px; gap: 16px; align-items: center;
     padding: 14px 0; border-bottom: 1px solid var(--fd-line); transition: background-color 120ms ease; }
   .fd-row:hover { background: var(--fd-wash); }
-  .fd-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fd-text); white-space: nowrap; }
+  .fd-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fd-text); white-space: nowrap; vertical-align: middle; }
   .fd-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
   .fd-dot.now { background: var(--fd-brick); }
   .fd-dot.forecast { border: 1.5px solid var(--fd-ahead); }
@@ -243,6 +244,7 @@ CSS = """
     .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
     .fd-row .fd-row-state { grid-column: 1 / -1; }
     .fd-row .fd-spark { display: none; }
+    .fd-row-nums { max-width: 124px; }
   }
   /* Streamlit's own parts take the same colors, so nothing can disagree with the page. */
   [data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p { color: var(--fd-soft) !important; }
@@ -252,6 +254,16 @@ CSS = """
     color: var(--fd-text) !important; border: 1px solid var(--fd-border); border-radius: 8px; }
   .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--fd-text); }
   [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg, [data-testid="stExpandSidebarButton"] svg { color: var(--fd-muted); fill: var(--fd-muted); }
+  [data-testid="stSidebarCollapseButton"] span, [data-testid="stExpandSidebarButton"] span { color: var(--fd-muted) !important; }
+  /* Panels open outside the page, so their text needs its own rule. */
+  [data-testid="stPopoverBody"] p, [data-testid="stPopoverBody"] label { color: var(--fd-text); }
+  [data-testid="stRadioOption"] > div > div:first-child { background: var(--fd-tile) !important; border: 1px solid var(--fd-border-strong) !important; }
+  [data-testid="stRadioOption"] > div > div:first-child > div { background: transparent !important; }
+  [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child { background: var(--fd-accent) !important; border-color: var(--fd-accent) !important; }
+  [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child > div { background: var(--fd-tile) !important; }
+  [data-testid="stCheckbox"] label > div:first-of-type { background: var(--fd-border-strong) !important; }
+  [data-testid="stCheckbox"] label[data-selected="true"] > div:first-of-type { background: var(--fd-accent) !important; }
+  [data-testid="stCheckbox"] label > div:first-of-type > div { background: var(--fd-tile) !important; }
   [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary p { color: var(--fd-muted) !important; }
   [data-testid="stCode"] pre, .stCode pre { background: var(--fd-tile) !important; border: 1px solid var(--fd-line); }
 
@@ -262,6 +274,9 @@ CSS = """
   [data-testid="stCode"] pre, [data-testid="stCode"] code, [data-testid="stCode"] span { background: transparent !important; color: var(--fd-soft) !important; }
   [data-testid="stCode"] { background: var(--fd-card) !important; border-radius: 8px; }
   [data-testid="stFileUploaderDropzone"] { background: var(--fd-card) !important; color: var(--fd-text) !important; }
+  [data-testid="stFileUploaderDropzone"] * { color: var(--fd-muted) !important; }
+  [data-testid="stFileUploaderDropzone"] button { background: var(--fd-tile) !important; border: 1px solid var(--fd-border-strong) !important; }
+  [data-testid="stFileUploaderDropzone"] button * { color: var(--fd-text) !important; }
   [data-testid="stButtonGroup"] button { border-color: var(--fd-border) !important; background: transparent !important; }
   [data-testid="stButtonGroup"] button p { color: var(--fd-muted) !important; }
   [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--fd-card) !important;
@@ -372,6 +387,11 @@ def variables_css(kind: str | None = None) -> str:
 def brand_css() -> str:
     """Brand touches beyond color, each off unless the demo's config asks for it."""
     out = []
+    heading = _BRAND.get("heading_font")
+    if heading and heading not in LOADED_FONTS:
+        # heading_font_query: the Google Fonts request, when the plain weights are not enough (optical sizes).
+        query = _BRAND.get("heading_font_query") or f"{heading}:wght@{_BRAND.get('heading_weight') or 600}"
+        out.append(f"@import url('https://fonts.googleapis.com/css2?family={query.replace(' ', '+')}&display=swap');")
     if _BRAND.get("accent_font"):
         name = _BRAND["accent_font"].replace(" ", "+")
         out.append(f"@import url('https://fonts.googleapis.com/css2?family={name}:ital,opsz,wght@1,6..72,400&display=swap');")
@@ -404,6 +424,7 @@ def apply_theme() -> None:
 ICONS = {
     "alert": "M12 9v4m0 4h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z",
     "trend": "M3 17l6-6 4 4 8-8M15 7h6v6",
+    "fall": "M3 7l6 6 4-4 8 8M15 17h6v-6",
     "check": "M20 6 9 17l-5-5",
     "database": "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
     "search": "M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm10 2-4.3-4.3",
@@ -593,16 +614,19 @@ def sparkline_svg(flag: Flag, width: int = 168, height: int = 40) -> str:
                      f"{flag.label} for {flag.entity}, recent trend against its limit", width, height)
 
 
-def _flag_row(flag: Flag, exp: Explanation) -> str:
-    actual, limit = fmt(flag.actual, flag.unit), fmt(flag.threshold, flag.unit)
+def limit_text(flag: Flag) -> str:
+    text = f"{limit_word(flag.op)} {fmt(flag.threshold, flag.unit)}"
     if flag.kind == "forecast" and flag.date_expected:
-        when = f"limit {limit} around {flag.date_expected:%b} {flag.date_expected.day}"
-    else:
-        when = f"limit {limit}"
+        text += f" around {flag.date_expected:%b} {flag.date_expected.day}"
+    return text
+
+
+def _flag_row(flag: Flag, exp: Explanation) -> str:
+    actual, when = fmt(flag.actual, flag.unit), limit_text(flag)
     over = ' class="over"' if flag.kind == "now" else ""
     return (
         '<div class="fd-row">'
-        f'<div class="fd-row-state">{status_html(flag.kind)}</div>'
+        f'<div class="fd-row-state">{status_html(flag.kind, flag.op)}</div>'
         f'<div><div class="fd-row-title">{escape(flag.entity)} <span>{escape(flag.label)}</span></div>'
         f'<div class="fd-row-text">{escape(exp.text).replace(chr(10), " ")}</div>'
         f'<div class="fd-row-meta">{escape(exp.owner)}</div></div>'
@@ -628,8 +652,13 @@ def flag_rows(flags: list[Flag], explanations: dict[str, Explanation]) -> None:
 STATUS_WORDS = {"now": "Past limit", "forecast": "At this rate", "ok": "Within limit"}
 
 
-def status_html(kind: str) -> str:
-    return f'<span class="fd-state">{icon_html(STATUS_ICONS[kind], kind)}{STATUS_WORDS[kind]}</span>'
+def status_icon(kind: str, op: str = ">") -> str:
+    """The pace arrow points the way the number moves: down when the danger is a floor."""
+    return icon_html("fall" if kind == "forecast" and op == "<" else STATUS_ICONS[kind], kind)
+
+
+def status_html(kind: str, op: str = ">") -> str:
+    return f'<span class="fd-state">{status_icon(kind, op)}{STATUS_WORDS[kind]}</span>'
 
 
 def badge_html(parts: list[str]) -> str:
@@ -666,7 +695,7 @@ def tracked_table_html(tracked: list, show_metric: bool = True) -> str:
         metric = f'<td class="fd-left">{escape(item.label)}</td>' if show_metric else ""
         over = " fd-over" if item.status == "now" else ""
         body.append(
-            f'<tr><td class="fd-left">{status_html(item.status)}</td>{metric}'
+            f'<tr><td class="fd-left">{status_html(item.status, item.op)}</td>{metric}'
             f'<td class="fd-left fd-strong">{escape(item.entity)}</td>'
             f'<td class="fd-strong{over}">{escape(fmt(item.actual, item.unit))}</td>'
             f'<td>{"under" if item.op == ">" else "over"} {escape(fmt(item.limit, item.unit))}</td>'
@@ -682,7 +711,7 @@ def runs_table_html(runs: list) -> str:
             '<th class="fd-left">Change since the run before</th>')
     body = []
     for run in reversed(runs):
-        changes = [f"New: {name}" for name in run.new] + [f"Cleared: {name}" for name in run.cleared]
+        changes = [f"New: {name}" for name in run.new] + [f"Now past: {name}" for name in run.crossed] + [f"Cleared: {name}" for name in run.cleared]
         body.append(
             f'<tr><td class="fd-left fd-strong">{run.as_of:%b} {run.as_of.day}, {run.as_of.year}</td>'
             f'<td>{run.checked}</td><td class="{"fd-over" if run.now else ""}">{run.now}</td><td>{run.forecast}</td>'

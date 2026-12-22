@@ -1,0 +1,90 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Every number in this app is fictional, and so is every hotel group. Nothing here is Lance data or a
+  view on Lance's actual results.
+groups:
+  - title: Going live
+    items:
+      - driver: Every hotel brings a different phone system
+        kind: fact
+        text: >-
+          Lance is hiring its first phone engineer to turn one-off hotel connections into a repeatable
+          process, across modern and decades-old systems, and to keep making setup faster.
+        source: VoIP Engineer posting
+        url: https://jobs.ashbyhq.com/Lance/f40c11f1-b11e-4ae5-a251-56d59028f2df
+        date: 2026-11-24
+        used_for: Days to live is tracked by phone system, not as one average.
+      - driver: People travel to each hotel to install and train
+        kind: fact
+        text: >-
+          Deployment specialists fly out with a partner, own setup and go-live, and train the whole
+          staff, sometimes more than 100 people at one hotel.
+        source: Deployment Specialist posting
+        url: https://jobs.ashbyhq.com/Lance/78b3572b-7e3a-4bce-b933-85da8458e916
+        date: read 2026-12-22
+        used_for: New hotel group counts install crews in pairs.
+      - driver: Install crews limit growth before cash does
+        kind: inference
+        text: >-
+          If a hotel pays back its install in a month or two, the hard question for a new group is the
+          date, not the money.
+        source: My reasoning. Crew pace and install cost are assumptions
+        used_for: The answer on New hotel group turns on the promised week.
+  - title: Hotels and revenue
+    items:
+      - driver: Each hotel pays a subscription
+        kind: fact
+        text: Pricing is per hotel and depends on its size and the products it uses.
+        source: Lance FAQ
+        url: https://lance.live/faq
+        date: read 2026-12-20
+        used_for: Revenue is the number of live hotels times a price that rises with room count.
+      - driver: Unsure calls go to a person
+        kind: fact
+        text: >-
+          The agent answers from the hotel's own information and offers to transfer the guest to the
+          front desk when it is not confident.
+        source: AI Front Desk page
+        url: https://lance.live/product/ai-front-desk
+        date: read 2026-12-20
+        used_for: Calls resolved without hotel staff has a floor for each hotel group.
+      - driver: A slipping account shows up in two places
+        kind: inference
+        text: >-
+          Call quality and late payment sit with different people. Only someone who looks across teams
+          sees that both belong to one customer.
+        source: My reasoning
+        used_for: Weekly brief puts a group's warnings side by side.
+  - title: The role
+    items:
+      - driver: The CEO's operating rhythm
+        kind: fact
+        text: The Chief of Staff runs the operating rhythm, prepares key meetings and turns one-off work into automated processes.
+        source: Chief of Staff posting
+        url: https://www.workatastartup.com/jobs/119712
+        date: read 2026-12-22
+        used_for: Weekly brief writes the Monday note from the data and the flags.
+      - driver: Security reviews
+        kind: fact
+        text: The role manages contracts and keeps compliance on track through enterprise security reviews.
+        source: Chief of Staff posting
+        url: https://www.workatastartup.com/jobs/119712
+        date: read 2026-12-22
+        used_for: Days to clear a review is tracked by type of buyer.
+      - driver: Billing and vendors
+        kind: fact
+        text: The role runs billing, payables, bookkeeping and insurance, and is the contact for vendors.
+        source: Chief of Staff posting
+        url: https://www.workatastartup.com/jobs/119712
+        date: read 2026-12-22
+        used_for: Late invoices and vendor costs each have their own limit.
+  - title: Left out
+    items:
+      - driver: Bookings
+        kind: fact
+        text: The sales agent captures inquiries and leaves rates and availability to the hotel's team.
+        source: AI Sales Agent page
+        url: https://lance.live/product/ai-sales-agent
+        date: read 2026-12-20
+        used_for: No screen claims bookings or booking fees saved.

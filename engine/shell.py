@@ -199,7 +199,7 @@ def _pick_limits(rules: list[Rule]) -> dict[str, float]:
 
 def page_brand(cfg: AppConfig) -> dict:
     """The demo's look. A page that does not name the company does not show its mascot either."""
-    named = cfg.display_title == cfg.title
+    named = cfg.names_company
     return {key: value for key, value in cfg.brand.items() if named or not key.startswith("mascot")}
 
 

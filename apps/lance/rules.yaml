@@ -1,0 +1,66 @@
+# Limits are fictional planning limits for this demo, not Lance's.
+rules:
+  - id: days_to_live
+    label: "Days to live (from signing)"
+    metric: days_to_live
+    unit: days
+    op: ">"
+    threshold: 21
+    forecast_horizon_days: 120
+    severity: high
+    owner: "@deployment-lead"
+    action: "Test the phone line before the install date is promised, starting with older systems"
+    entity_label: "Phone system"
+
+  - id: resolved_calls
+    label: "Calls resolved (without hotel staff)"
+    metric: resolved_calls
+    unit: pct
+    op: "<"
+    threshold: 0.65
+    forecast_horizon_days: 120
+    severity: high
+    owner: "@agent-quality"
+    action: "Listen to a sample of transferred calls and fill the missing answers for this group"
+    entity_label: "Hotel group"
+
+  - id: late_invoices
+    label: "Late invoices (over 30 days)"
+    metric: late_invoices
+    unit: pct
+    op: ">"
+    threshold: 0.15
+    forecast_horizon_days: 120
+    severity: medium
+    owner: "@chief-of-staff"
+    action: "Call the group's finance contact and agree a payment date before the next invoice"
+    entity_label: "Hotel group"
+
+  - id: security_reviews
+    label: "Security reviews (days to clear)"
+    metric: security_reviews
+    unit: days
+    op: ">"
+    threshold: 20
+    thresholds:
+      "Hotel brand": 30
+    forecast_horizon_days: 120
+    severity: medium
+    owner: "@chief-of-staff"
+    action: "Build one approved answer set so each new questionnaire starts mostly filled in"
+    entity_label: "Buyer"
+
+  - id: vendor_costs
+    label: "Vendor costs (share of revenue)"
+    metric: vendor_costs
+    unit: pct
+    op: ">"
+    threshold: 0.18
+    thresholds:
+      "Phone and text": 0.09
+      "Cloud hosting": 0.08
+    forecast_horizon_days: 120
+    severity: medium
+    owner: "@chief-of-staff"
+    action: "Compare usage with the contract tier before the renewal"
+    entity_label: "Vendor"

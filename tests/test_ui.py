@@ -1,5 +1,8 @@
+import pytest
 import re
 
+from engine.config import load_app
+from engine.registry import list_apps
 from engine import ui
 
 
@@ -252,3 +255,19 @@ def test_corgi_titles_use_one_font():
     import yaml
     brand = yaml.safe_load(Path("apps/corgi/config.yaml").read_text())["brand"]
     assert "accent_font" not in brand
+
+
+@pytest.mark.parametrize("app", list_apps())
+@pytest.mark.parametrize("kind", ["light", "dark"])
+def test_every_demo_stays_readable_in_its_own_colors(app, kind):
+    def luminance(color):
+        channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+    ui.set_brand(load_app(app).brand)
+    colors = ui.palette(kind)
+    for ink in ("text", "soft", "muted", "accent-ink", "brick"):
+        for surface in ("page", "tile"):
+            a, b = sorted([luminance(colors[ink]), luminance(colors[surface])], reverse=True)
+            assert (a + 0.05) / (b + 0.05) >= 4.5, (ink, surface)

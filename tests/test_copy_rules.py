@@ -24,7 +24,8 @@ def test_no_em_dashes():
 
 def test_no_past_employer_content():
     for path in _files():
-        assert "gusto" not in path.read_text(encoding="utf-8").lower(), f"past employer mention in {path}"
+        words = path.read_text(encoding="utf-8").lower()
+        assert not any(name in words for name in ("gusto", "btg", "pactual")), f"past employer mention in {path}"
 
 
 def test_no_litigation_or_regulator_commentary():

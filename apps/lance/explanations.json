@@ -1,0 +1,14 @@
+{
+  "days_to_live:Older phone system:now:cdb1925283": {
+    "text": "Hotels with an older phone system now take 26.2 days to go live, past the 21-day limit.\nIt was 15 days in August, and it has climbed every month since."
+  },
+  "security_reviews:Management company:forecast:ffb8dad4e0": {
+    "text": "Security reviews from management companies now take 18 days to clear, up from 10.5 days in June.\nAt this rate they reach the 20-day limit around Jan 11."
+  },
+  "resolved_calls:Calder Stays:forecast:b2d161fdd0": {
+    "text": "The agent resolves 69.3% of Calder Stays' calls without hotel staff, down from 76.7% in June.\nAt this rate it reaches the 65.0% floor around Feb 21."
+  },
+  "late_invoices:Calder Stays:forecast:e1db831ace": {
+    "text": "Calder Stays has 10.9% of its unpaid invoices more than 30 days late, up from 3.4% in June.\nAt this rate it reaches the 15.0% limit around Feb 23."
+  }
+}

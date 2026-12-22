@@ -28,8 +28,13 @@ class AppConfig:
     brand: dict = field(default_factory=dict)
 
     @property
+    def names_company(self) -> bool:
+        """Off in portfolio mode, where the demo is shown as a general work sample."""
+        return os.environ.get("PORTFOLIO_MODE") != "1"
+
+    @property
     def display_title(self) -> str:
-        return self.portfolio_title if os.environ.get("PORTFOLIO_MODE") == "1" else self.title
+        return self.title if self.names_company else self.portfolio_title
 
 
 def app_dir(app: str) -> Path:

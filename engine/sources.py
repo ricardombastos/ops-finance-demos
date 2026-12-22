@@ -63,7 +63,10 @@ class CsvUpload(SampleDuckDB):
             for column in columns:
                 if column == "month" or column.endswith("_month") or column.endswith("_date"):
                     parsed = pd.to_datetime(frame[column], errors="coerce", format="mixed")
-                    if parsed.isna().any():
+                    # A date the sample leaves blank (not live yet) may be blank in the upload too.
+                    may_be_blank = expected is not None and column in expected and expected[column].isna().any()
+                    unread = parsed.isna() & frame[column].notna() if may_be_blank else parsed.isna()
+                    if unread.any():
                         raise SchemaError(table, f"has values in column {column} that are not dates")
                     frame[column] = parsed
                 elif expected is not None and column in expected and pd.api.types.is_numeric_dtype(expected[column]):
