@@ -15,7 +15,7 @@ from typing import Callable
 import pandas as pd
 import streamlit as st
 
-from engine import monitor, ui
+from engine import art, monitor, ui
 from engine.config import AppConfig, load_app
 from engine.cycle import CycleResult, run_cycle
 from engine.registry import sample_source
@@ -129,7 +129,7 @@ def run_app(app: str, pages: list[PageDef] | None = None) -> None:
 
     cfg = load_app(app)
     st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="auto")
-    ui.set_brand(cfg.brand)
+    ui.set_brand(art.with_files(app, cfg.brand, named=cfg.display_title == cfg.title))
     ui.apply_theme()
 
     rules = load_rules(app)

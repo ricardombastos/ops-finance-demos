@@ -14,7 +14,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from engine import charts
+from engine import art, charts
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
@@ -398,14 +398,20 @@ def variables_css(kind: str | None = None) -> str:
 
 
 def brand_css() -> str:
-    """One brand touch beyond color: the last word of a page title in the company's accent face."""
+    """Brand touches beyond color, each off unless the demo's config asks for it."""
     out = []
     if _BRAND.get("accent_font"):
         name = _BRAND["accent_font"].replace(" ", "+")
         out.append(f"@import url('https://fonts.googleapis.com/css2?family={name}:ital,opsz,wght@1,6..72,400&display=swap');")
         out.append("h1 em { font-family: var(--fd-accent-font); font-style: italic; font-weight: 400; color: var(--fd-accent); "
                    "letter-spacing: -.035em; }")
-    return f"<style>{' '.join(out)}</style>" if out else ""
+    out.append(art.css(_BRAND.get("mascot"), _BRAND.get("backdrop"), palette()["accent"]))
+    text = " ".join(filter(None, out))
+    return f"<style>{text}</style>" if text else ""
+
+
+def avatar() -> str | None:
+    return _BRAND.get("avatar")
 
 
 def apply_theme() -> None:

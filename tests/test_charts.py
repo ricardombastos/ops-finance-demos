@@ -128,3 +128,8 @@ def test_only_what_is_past_a_limit_is_filled():
     assert "gc-fill" not in trend() and "gc-fill" not in charts.mini_card("Broker", POINTS, "pct")
     assert "gc-fill" not in charts.payback_card([(1, -5.0), (2, 1.0)], 2)
     assert trend(limit=0.4, status="now", landing=None).count('class="gc-fill"') == 1
+
+
+def test_a_value_close_under_its_limit_is_labelled_below_the_line():
+    assert 'gc-mark under' in trend(limit=0.48)
+    assert 'gc-mark under' not in trend(limit=0.9)

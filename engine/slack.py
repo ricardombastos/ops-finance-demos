@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from html import escape
 
+from engine.art import data_uri
 from engine.explain import Explanation
 from engine.rules import Flag, fmt
 
@@ -102,7 +103,9 @@ def _field(text: str) -> str:
 
 
 def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_label: str = "9:00 AM",
-                   statuses: dict[str, str] | None = None, dark: bool = False) -> str:
+                   statuses: dict[str, str] | None = None, dark: bool = False,
+                   avatar: str | None = None) -> str:
+    """avatar: an SVG for the bot. Without one it shows its initials."""
     statuses = statuses or {}
     channel = payloads[0]["channel"] if payloads else ""
     name = escape(channel) or "Slack"
@@ -113,6 +116,7 @@ def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_la
     if not payloads:
         parts.append('<div class="none">No flags this cycle.</div>')
     initials = escape("".join(word[0] for word in bot_name.split()[:2]).upper())
+    face = f'<img class="av" alt="" src="{data_uri(avatar)}">' if avatar else f'<div class="av">{initials}</div>'
     for payload in payloads[:limit]:
         header, section, context, actions = payload["blocks"]
         status = statuses.get(payload.get("metadata", {}).get("flag_id", ""))
@@ -125,7 +129,7 @@ def render_preview(payloads: list[dict], bot_name: str, limit: int = 10, time_la
             )
         fields = "".join(_field(field["text"]) for field in section.get("fields", []))
         parts.append(
-            f'<div class="msg"><div class="av">{initials}</div><div class="body">'
+            f'<div class="msg">{face}<div class="body">'
             f'<div class="who">{escape(bot_name)}<span class="app">APP</span><span class="time">{escape(time_label)}</span></div>'
             f'<div class="head">{escape(header["text"]["text"])}</div>'
             f'<div class="text">{_mrkdwn(section["text"]["text"])}</div>'

@@ -134,7 +134,8 @@ def slack(ctx: Ctx) -> None:
     statuses = st.session_state.setdefault("fd-slack-status", {})
     live = {flag.id for flag in ctx.result.flags}
     shown = {flag_id: status for flag_id, status in statuses.items() if flag_id in live}
-    st.html(render_preview(ctx.result.payloads, ctx.cfg.bot_name, statuses=shown, dark=ui.mode() == "dark"))
+    st.html(render_preview(ctx.result.payloads, ctx.cfg.bot_name, statuses=shown, dark=ui.mode() == "dark",
+                          avatar=ui.avatar()))
 
     if ctx.result.flags:
         ui.section("Try the buttons")

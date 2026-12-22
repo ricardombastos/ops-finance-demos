@@ -52,6 +52,7 @@ CSS = """
   .gc-dot.land { box-sizing: border-box; background: var(--fd-tile); border: 2px solid var(--fd-ahead); }
   .gc-mark { position: absolute; transform: translate(-50%, -100%); margin-top: -12px; font-size: 13px; font-weight: 600;
     color: var(--fd-text); white-space: nowrap; }
+  .gc-mark.under { transform: translate(-50%, 0); margin-top: 10px; } .gc-mark.under.end { transform: translate(-100%, 0); }
   .gc-mark.start { transform: translate(0, -100%); font-weight: 400; color: var(--fd-muted); margin-top: -8px; }
   .gc-mark.end { transform: translate(-100%, -100%); }
   .gc-months { position: relative; height: 18px; margin: 10px var(--gc-inset) 0; font-size: 12px; color: var(--fd-muted); }
@@ -259,6 +260,8 @@ def trend_card(title: str, points: list[tuple], unit: str, limit: float | None =
     tone = status if status in ("now", "forecast") else ""
     parts.append(f'<div class="gc-dot {tone}" style="left:{xy[-1][0]:.2f}%;top:{xy[-1][1]:.2f}%"></div>')
     side = " end" if xy[-1][0] > 94 else ""
+    if limit is not None and breach == "above" and 0 <= (xy[-1][1] - y(limit)) / 100 * PLOT < 34:
+        side = " under" + side  # above the point it would sit on the limit line
     parts.append(f'<div class="gc-mark{side}" style="left:{xy[-1][0]:.2f}%;top:{xy[-1][1]:.2f}%">{escape(fmt(values[-1], unit))}</div>')
     parts.append(f'<div class="gc-mark start" style="left:0;top:{xy[0][1]:.2f}%">{escape(fmt(values[0], unit))}</div>')
     parts.append(_tips(xy, [f"{day:%b %Y}  {fmt(value, unit)}" for day, value in points]))
