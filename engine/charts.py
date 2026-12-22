@@ -4,7 +4,7 @@ Each function returns one finished card. The rules they share:
 - The title is the takeaway in words. The drawing only backs it up.
 - The plot is inset by the same amount on both sides, so it lines up with the headline and sits centered.
 - No axis box, no grid. The few numbers that matter are written on the drawing; every point answers on hover.
-- One thin ink line over a faint tint. Strong color is only for what needs attention. Dotted is always a projection.
+- One thin ink line, no fill under it. Strong color is only for what needs attention. Dotted is always a projection.
 - A limit is the zone it guards: a soft band with a thin solid edge and its name.
 """
 from __future__ import annotations
@@ -17,9 +17,9 @@ from engine.rules import fmt
 
 ILLUSTRATIVE = "Illustrative data"
 WORDS = {"now": "Past limit", "forecast": "At this rate", "ok": "Within limit"}
-PLOT = 190  # px, the height of a full plot
-MINI = 52
-COLUMNS = 190
+PLOT = 160  # px, the height of a full plot
+MINI = 40
+COLUMNS = 160
 
 
 CSS = """
@@ -27,27 +27,26 @@ CSS = """
   .gc { --gc-inset: 28px; background: var(--fd-tile); border: 1px solid var(--fd-border); border-radius: var(--fd-card-radius);
     box-shadow: var(--fd-shadow); padding: 24px 0 20px; margin: 12px 0; container-type: inline-size; overflow: hidden; }
   .gc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 0 var(--gc-inset) 18px; }
-  .gc-title { font-family: var(--fd-heading); font-size: 18px; font-weight: var(--fd-heading-weight); letter-spacing: -.025em;
+  .gc-title { font-family: var(--fd-heading); font-size: 16px; font-weight: var(--fd-heading-weight); letter-spacing: -.02em;
     line-height: 1.2; color: var(--fd-text); }
   .gc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--fd-muted); margin-top: 6px; }
   .gc-value { font-family: var(--fd-heading); font-size: 26px; font-weight: var(--fd-heading-weight); letter-spacing: -.04em;
     line-height: 1; color: var(--fd-text); white-space: nowrap; }
   .gc-plot { position: relative; height: PLOTpx; margin: 0 var(--gc-inset); }
   .gc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .gc-path { fill: none; stroke: var(--fd-data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .gc-ahead { stroke: var(--fd-ahead); stroke-width: 2; stroke-dasharray: 0 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .gc-path { fill: none; stroke: var(--fd-data); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .gc-ahead { stroke: var(--fd-ahead); stroke-width: 1.75; stroke-dasharray: 0 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .gc-fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--fd-accent) 9%, transparent); }
   .gc-past { position: absolute; inset: 0; }
-  .gc-past .gc-fill { background: color-mix(in srgb, var(--fd-brick) 16%, transparent); }
-  .gc-past.gain .gc-fill { background: color-mix(in srgb, var(--fd-accent) 14%, transparent); }
+  .gc-past .gc-fill { background: color-mix(in srgb, var(--fd-brick) 10%, transparent); }
   .gc-zero { position: absolute; left: 0; right: 0; border-top: 1px solid var(--fd-border-strong); }
   .gc-zero span { position: absolute; left: 0; bottom: 4px; font-size: 12px; color: var(--fd-muted); }
-  .gc-zone { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--fd-brick) 6%, transparent); border-radius: 4px 4px 0 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--fd-brick) 60%, transparent); }
-  .gc-zone.below { border-radius: 0 0 6px 6px; border-bottom: 0; border-top: 1px solid color-mix(in srgb, var(--fd-brick) 60%, transparent); }
+  .gc-zone { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--fd-brick) 4%, transparent); border-radius: 4px 4px 0 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--fd-brick) 40%, transparent); }
+  .gc-zone.below { border-radius: 0 0 6px 6px; border-bottom: 0; border-top: 1px solid color-mix(in srgb, var(--fd-brick) 40%, transparent); }
   .gc-zone span { position: absolute; left: 10px; bottom: 5px; font-size: 12px; font-weight: 500; color: var(--fd-brick); white-space: nowrap; }
   .gc-zone.below span { bottom: auto; top: 5px; }
-  .gc-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--fd-data); }
+  .gc-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--fd-data); }
   .gc-dot.now { background: var(--fd-brick); }
   .gc-dot.forecast { background: var(--fd-accent); }
   .gc-dot.land { box-sizing: border-box; background: var(--fd-tile); border: 2px solid var(--fd-ahead); }
@@ -75,15 +74,15 @@ CSS = """
 
   /* Fill colors shared by bars, columns, blocks and their keys. */
   .gc-solid { background: var(--fd-accent); }
-  .gc-soft { background: color-mix(in srgb, var(--fd-accent) 32%, var(--fd-tile)); }
+  .gc-soft { background: color-mix(in srgb, var(--fd-accent) 24%, var(--fd-tile)); }
   .gc-coming { background: color-mix(in srgb, var(--fd-accent) 10%, var(--fd-tile)); }
   .gc-brick { background: var(--fd-brick); }
 
   .gc-meters { padding: 0 var(--gc-inset); }
   .gc-meter { display: grid; grid-template-columns: 160px minmax(0, 1fr) 112px; align-items: center; gap: 14px; padding: 9px 0; font-size: 13px; }
   .gc-meter .name { color: var(--fd-text); font-weight: 500; }
-  .gc-meter .track { height: 8px; border-radius: 4px 0 0 4px; background: color-mix(in srgb, var(--fd-accent) 9%, var(--fd-tile));
-    border-right: 2px solid color-mix(in srgb, var(--fd-brick) 60%, transparent); box-sizing: border-box; }
+  .gc-meter .track { height: 6px; border-radius: 3px 0 0 3px; background: color-mix(in srgb, var(--fd-accent) 9%, var(--fd-tile));
+    border-right: 1.5px solid color-mix(in srgb, var(--fd-brick) 40%, transparent); box-sizing: border-box; }
   .gc-meter .fill { height: 100%; border-radius: 4px 0 0 4px; }
   .gc-meter .value { text-align: right; font-weight: 600; color: var(--fd-text); white-space: nowrap; }
   .gc-meter .value span { color: var(--fd-faint); font-size: 12px; font-weight: 400; }
@@ -91,16 +90,16 @@ CSS = """
 
   .gc-cols { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: COLSpx; margin: 0 var(--gc-inset); }
   .gc-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; z-index: 1; }
-  .gc-col .stack { width: min(40px, 60%); display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+  .gc-col .stack { width: min(28px, 50%); display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
   .gc-col .stack div:first-child { border-radius: 4px 4px 0 0; }
   .gc-col .total { font-size: 13px; font-weight: 600; color: var(--fd-text); margin-bottom: 5px; }
   .gc-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--fd-brick); z-index: 2; }
   .gc-names { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 10px var(--gc-inset) 0; font-size: 12px;
     color: var(--fd-muted); text-align: center; border: 0; }
   .gc-names .on { color: var(--fd-text); font-weight: 600; }
-  .gc-blocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; min-height: 84px; margin: 0 var(--gc-inset); }
+  .gc-blocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; min-height: 60px; margin: 0 var(--gc-inset); }
   .gc-pile { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .gc-block { width: min(40px, 66%); height: 16px; border-radius: 4px; }
+  .gc-block { width: min(28px, 50%); height: 10px; border-radius: 3px; }
   .gc-block.now { background: var(--fd-brick); } .gc-block.forecast { background: var(--fd-accent); }
   .gc-block.none { height: 4px; border-radius: 2px; background: var(--fd-border); }
 
@@ -250,7 +249,6 @@ def trend_card(title: str, points: list[tuple], unit: str, limit: float | None =
         place = f"top:0;height:{edge:.2f}%" if breach == "above" else f"top:{edge:.2f}%;bottom:0"
         name = f"{'Limit' if breach == 'above' else 'Floor'} {fmt(limit, unit)}"
         parts.append(f'<div class="gc-zone{"" if breach == "above" else " below"}" style="{place}"><span>{escape(name)}</span></div>')
-    parts.append(_fill(curve))
     if limit is not None and status == "now" and breach == "above":
         parts.append(f'<div class="gc-past" style="clip-path:inset(0 0 {100 - y(limit):.2f}% 0)">{_fill(curve)}</div>')
     if landing and limit is not None:
@@ -305,7 +303,7 @@ def mini_card(title: str, points: list[tuple], unit: str) -> str:
     return (f'<div class="gc"><div class="gc-head"><div class="gc-title">{escape(title)}</div>'
             f'<div class="gc-value">{escape(fmt(values[-1], unit))}</div>'
             f'<div class="gc-sub">{change} since {days[0]:%b %Y}</div></div>'
-            f'<div class="gc-plot" role="img" aria-label="{escape(title)}, {change} since {days[0]:%B %Y}">{_fill(curve)}'
+            f'<div class="gc-plot" role="img" aria-label="{escape(title)}, {change} since {days[0]:%B %Y}">'
             f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="gc-path" d="{_d(curve)}"/></svg>'
             f'{_tips(xy, [f"{day:%b %Y}  {fmt(value, unit)}" for day, value in zip(days, values)])}</div></div>')
 
@@ -380,7 +378,6 @@ def payback_card(points: list[tuple[int, float]], payback: int | None) -> str:
     xy = [(x(month), y(value)) for (month, _), value in zip(points, values)]
     zero = y(0.0)
     parts = [f'<div class="gc-zero" style="top:{zero:.2f}%"><span>Break-even</span></div>',
-             f'<div class="gc-past gain" style="clip-path:inset(0 0 {100 - zero:.2f}% 0)">{_fill(xy)}</div>',
              f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="gc-path" d="{_d(xy)}"/></svg>']
     if payback:
         parts.append(f'<div class="gc-dot forecast" style="left:{x(payback):.2f}%;top:{zero:.2f}%"></div>')

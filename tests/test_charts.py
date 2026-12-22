@@ -122,3 +122,9 @@ def test_the_look_stays_quiet():
     css = charts.CSS + ui.CSS
     for loud in ("mask-image", "radial-gradient", "data:image"):
         assert loud not in css, loud
+
+
+def test_only_what_is_past_a_limit_is_filled():
+    assert "gc-fill" not in trend() and "gc-fill" not in charts.mini_card("Broker", POINTS, "pct")
+    assert "gc-fill" not in charts.payback_card([(1, -5.0), (2, 1.0)], 2)
+    assert trend(limit=0.4, status="now", landing=None).count('class="gc-fill"') == 1

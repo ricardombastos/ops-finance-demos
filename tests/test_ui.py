@@ -245,3 +245,10 @@ def test_brand_can_accent_the_last_word_of_a_title():
     ui.set_brand({"accent_font": "Newsreader"})
     css = ui.variables_css("light")
     assert "--fd-accent-font: 'Newsreader'" in css
+
+
+def test_corgi_titles_use_one_font():
+    from pathlib import Path
+    import yaml
+    brand = yaml.safe_load(Path("apps/corgi/config.yaml").read_text())["brand"]
+    assert "accent_font" not in brand

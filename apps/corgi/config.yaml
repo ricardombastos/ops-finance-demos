@@ -16,7 +16,6 @@ brand:
   radius: "8px"
   card_radius: "16px"
   shadow: "0 0 24px rgba(25,25,25,.05)"
-  accent_font: "Newsreader"
   light:
     page: "#fffaf7"
     tile: "#ffffff"
