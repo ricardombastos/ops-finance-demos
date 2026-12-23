@@ -67,7 +67,7 @@ That gives a running demo with one table, one metric, one rule and one planted p
 | --- | --- | --- |
 | [Corgi](apps/corgi/README.md) | Strategic Projects Associate | [Live](https://portfolio-monitor-demo.streamlit.app) |
 | [Lance](apps/lance/README.md) | Chief of Staff | [Live](https://hotel-ops-monitor-demo.streamlit.app) |
-| [Pika](apps/pika/README.md) | Growth Analytics Intern | Local |
+| [Pika](apps/pika/README.md) | Growth Analytics Intern | [Live](https://growth-monitor-demo.streamlit.app) |
 
 ## Portfolio mode
 

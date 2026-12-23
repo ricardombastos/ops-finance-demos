@@ -71,6 +71,8 @@ h1 { font-size: 40px !important; line-height: 1.04 !important; letter-spacing: .
 [data-testid="stSlider"] [role="group"] > div > div:first-child {
   background: linear-gradient(to right, var(--fd-accent) var(--fd-pct, 50%), var(--fd-border-strong) var(--fd-pct, 50%)) !important; }
 
+@container (min-width: 641px) and (max-width: 800px) { .fd-row { grid-template-columns: 78px minmax(0, 1fr) 104px 122px; gap: 14px; }
+  .fd-row .fd-spark { width: 100%; height: auto; } }
 @container (max-width: 640px) { .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
   .fd-row .fd-state { flex-direction: row; align-items: center; } .fd-row .fd-state .fd-icon { width: 32px; height: 32px; padding: 7px; border-radius: 8px; } }
 @container (max-width: 420px) { .fd-answer-cell:not(:first-child) { justify-content: flex-start; } .fd-answer-cell .fd-fig-value { font-size: 17px; }
