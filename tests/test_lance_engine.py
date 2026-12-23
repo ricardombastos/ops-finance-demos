@@ -91,7 +91,7 @@ def test_slack_writes_the_limit_as_a_person_would():
 def test_a_floor_is_called_a_floor():
     falling = forecast_flag(op="<", actual=0.693, threshold=0.65, unit="pct", date_expected=date(2027, 2, 21))
     assert _line(falling) == "*Now 69.3%*, floor 65.0%. Expected to reach it around Feb 21."
-    assert ui.limit_text(falling) == "floor 65.0% around Feb 21"
+    assert ui.limit_text(falling) == "floor 65.0% around Feb\u00a021"
 
 
 def test_the_pace_icon_points_the_way_the_number_moves():

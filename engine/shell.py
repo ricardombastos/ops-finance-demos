@@ -65,7 +65,7 @@ def page(key: str, title: str, render: Callable[[Ctx], None], icon: str | None =
 
 def _source_files(app: str) -> list[Path]:
     folders = [repo_root() / "engine", app_dir(app), repo_root() / "sql" / app]
-    return [path for folder in folders for path in folder.glob("*") if path.suffix in {".py", ".yaml", ".sql", ".json", ".css", ".svg"}]
+    return [path for folder in folders for path in folder.glob("*") if path.suffix in {".py", ".yaml", ".sql", ".json", ".css", ".svg", ".webp"}]
 
 
 def _version(app: str) -> float:

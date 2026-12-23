@@ -1,0 +1,64 @@
+# Limits are fictional planning limits for this demo, not Pika's.
+rules:
+  - id: ad_return
+    label: "Return per ad dollar (first payment)"
+    metric: ad_return
+    unit: ratio
+    op: "<"
+    threshold: 0.22
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@growth-lead"
+    action: "Hold any budget increase on this channel until the failing step is fixed"
+    entity_label: "Channel"
+
+  - id: click_rate
+    label: "Clicks per 1,000 views"
+    metric: click_rate
+    unit: rate
+    op: "<"
+    threshold: 9
+    thresholds:
+      "Google": 40
+      "Creator launches": 12
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@creative-lead"
+    action: "Replace the oldest ads first and watch the first week of clicks on the new ones"
+    entity_label: "Channel"
+
+  - id: signup_rate
+    label: "Visits that sign up"
+    metric: signup_rate
+    unit: pct
+    op: "<"
+    threshold: 0.18
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@web-lead"
+    action: "Compare the ad's promise with the top of this page, then test one change"
+    entity_label: "Landing page"
+
+  - id: paid_rate
+    label: "Sign-ups that pay"
+    metric: paid_rate
+    unit: pct
+    op: "<"
+    threshold: 0.025
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@product-lead"
+    action: "Check whether new users finish a first video before they reach the plans page"
+    entity_label: "Channel"
+
+  - id: counted_twice
+    label: "Payments counted twice"
+    metric: counted_twice
+    unit: pct
+    op: ">"
+    threshold: 0.02
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@growth-analytics"
+    action: "Send one shared payment ID from the browser and the server, then restate the months since September"
+    entity_label: "Channel"

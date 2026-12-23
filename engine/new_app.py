@@ -25,7 +25,7 @@ bot_name: "Ops monitor"
 about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the {role} role."
 links:
   LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
-  Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+  Portfolio: "https://ricardombastos.com"
 tables:
   spend: [month, team, spend, budget]
 # The company's look, read from its public site. Copy the block in apps/lance/config.yaml or apps/corgi/config.yaml,

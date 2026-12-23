@@ -1,0 +1,83 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Every number in this app except the public plan prices is fictional. Nothing here is Pika data or a
+  view on Pika's actual results.
+groups:
+  - title: What a paying user is worth
+    items:
+      - driver: Plans start at $10 a month
+        kind: fact
+        text: >-
+          Starter is $10 a month, Creator is $35 and Fancy starts at $95 when paid monthly. Each plan
+          comes with credits, and people can also buy credit packs.
+        source: Pika pricing page
+        url: https://pika.art/pricing
+        date: read 2026-12-22
+        used_for: Sample payments use these three prices. The mix of plans is made up.
+      - driver: The first payment is a floor, not the full value
+        kind: inference
+        text: >-
+          A subscription renews and some people buy extra credits, so the first payment understates what
+          a user brings. It is also known the same day, which makes it a fast way to compare channels.
+        source: My reasoning
+        used_for: Return per ad dollar counts first payments only and says so.
+  - title: How people arrive
+    items:
+      - driver: There is a page for each model and each app
+        kind: fact
+        text: >-
+          The public site has separate pages for the video models it offers and for single-purpose
+          apps, next to the home page.
+        source: Pika site map
+        url: https://pika.art/sitemap.xml
+        date: read 2026-12-22
+        used_for: Visits that sign up is tracked by type of landing page.
+      - driver: Launches bring visits in bursts to one page
+        kind: inference
+        text: >-
+          A launch usually points everyone at the new thing, so one weak page can make a good creator
+          look like a poor one.
+        source: My reasoning
+        used_for: Diagnose separates the ad from the page it leads to.
+  - title: The role
+    items:
+      - driver: Follow each dollar from click to paying user
+        kind: fact
+        text: >-
+          The posting asks for the return on each ad and launch, from click to sign-up to paying user,
+          and a view on where the budget goes next.
+        source: Growth Analytics Intern posting
+        url: https://jobs.ashbyhq.com/pika/07a2b29b-2b3e-49ab-8faf-83a63b796153
+        date: read 2026-12-22
+        used_for: Next dollar.
+      - driver: Say whether the ad, the page or the product is the problem
+        kind: fact
+        text: The posting asks the intern to work out if results come from the creative, the landing page or what the product delivers.
+        source: Growth Analytics Intern posting
+        url: https://jobs.ashbyhq.com/pika/07a2b29b-2b3e-49ab-8faf-83a63b796153
+        date: read 2026-12-22
+        used_for: Diagnose.
+      - driver: Audit the numbers
+        kind: fact
+        text: The posting asks for checks on A/B test math, broken tracking and data bugs, and for how sure we are.
+        source: Growth Analytics Intern posting
+        url: https://jobs.ashbyhq.com/pika/07a2b29b-2b3e-49ab-8faf-83a63b796153
+        date: read 2026-12-22
+        used_for: Payments counted twice, A/B check, and the 95% range on Next dollar.
+      - driver: Automate the repeat work
+        kind: fact
+        text: The posting asks for scripts and AI workflows that watch campaigns and flag changes, with no unverified AI output.
+        source: Growth Analytics Intern posting
+        url: https://jobs.ashbyhq.com/pika/07a2b29b-2b3e-49ab-8faf-83a63b796153
+        date: read 2026-12-22
+        used_for: Monitor and Slack. A note written by Claude is dropped if it has a figure the data did not produce.
+  - title: Left out
+    items:
+      - driver: Search and AI assistant visibility
+        kind: inference
+        text: >-
+          The role also covers market study and search visibility. Both need outside traffic data, and
+          inventing it here would teach nothing.
+        source: My choice
+        used_for: No screen shows search rankings or competitor traffic.

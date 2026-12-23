@@ -7,7 +7,7 @@ bot_name: "Portfolio monitor"
 about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Strategic Projects Associate role."
 links:
   LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
-  Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+  Portfolio: "https://ricardombastos.com"
 # Colors and type read from the company's public site on 2026-12-21, so the sample feels at home there.
 # No logo or wordmark is used. Anything left out falls back to the neutral palette in engine/ui.py.
 brand:

@@ -1,0 +1,14 @@
+{
+  "counted_twice:Meta:now:f00f9284c4": {
+    "text": "46.1% of Meta payments reached the reports twice in November, past the 2.0% limit.\nIt was 0.0% in August, then 21.0% in September and 38.1% in October."
+  },
+  "ad_return:TikTok:forecast:9236f24104": {
+    "text": "Each TikTok ad dollar brought back 0.26x in first payments, down from 0.37x in June.\nAt this rate it reaches the 0.22x floor around Jan 24."
+  },
+  "signup_rate:App page:forecast:79b99d608c": {
+    "text": "20.3% of visits to the app page now sign up, down from 26.8% in June.\nAt this rate it reaches the 18.0% floor around Jan 26."
+  },
+  "click_rate:TikTok:forecast:2f51ef5ced": {
+    "text": "TikTok ads now get 10.7 clicks per thousand views, down from 14.8 in June.\nAt this rate they reach the floor of 9.0 around Feb 3."
+  }
+}

@@ -1,0 +1,68 @@
+title: "Built for Pika: ad return monitor and test checker"
+portfolio_title: "Ad return monitor and test checker for a consumer AI product"
+subtitle: "A working sample of the Growth Analytics Intern role. All data is fictional."
+as_of: 2026-12-14
+channel: "#growth-weekly"
+bot_name: "Growth monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Growth Analytics Intern role. Built with Claude. The math is covered by tests."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardombastos.com"
+# Colors, sizes and corner radii read from the company's public site on 2026-12-23, so the sample feels at home there.
+# No logo, wordmark, photo or artwork of theirs is used: scene.webp is an original picture made with code.
+# Their typeface is not public, so Archivo stands in for it, in its wide cut for titles and figures.
+brand:
+  heading_font: "Archivo"
+  heading_font_query: "Archivo:wdth,wght@100..125,400..700"
+  heading_weight: 500
+  stylesheet: look.css
+  scene: scene.webp
+  radius: "10px"
+  card_radius: "16px"
+  shadow: "none"
+  light:
+    page: "#faf8f4"
+    tile: "#ffffff"
+    hover: "#fff785"
+    text: "#111111"
+    soft: "#2e2e2e"
+    muted: "#57554f"
+    faint: "#66645d"
+    border: "#e2dfd7"
+    border-strong: "#c2beb3"
+    line: "#ebe8e1"
+    wash: "rgba(0,0,0,.025)"
+    accent: "#111111"
+    accent-ink: "#111111"
+    ahead: "#8a6500"
+    brick: "#b0301c"
+    baseline: "#d2c8b2"
+    card: "#f4f1e9"
+    data: "#2e2e2e"
+    button: "#111111"
+    on-button: "#ffffff"
+  dark:
+    page: "#111111"
+    tile: "#1c1b1a"
+    hover: "#3b3920"
+    text: "#fcfaf7"
+    soft: "#dedbd4"
+    muted: "#b9b6ae"
+    faint: "#8f8c85"
+    border: "#343230"
+    border-strong: "#56534e"
+    line: "#2a2927"
+    wash: "rgba(252,250,247,.03)"
+    accent: "#fff785"
+    accent-ink: "#fff785"
+    ahead: "#fff785"
+    brick: "#f2917f"
+    baseline: "#7d7a73"
+    card: "#1c1b1a"
+    data: "#dedbd4"
+    button: "#fff785"
+    on-button: "#111111"
+tables:
+  ads: [month, channel, spend, views, clicks]
+  visits: [month, channel, landing_page, visits, signups, paid]
+  payment_events: [payment_id, month, channel, plan, amount, sent_by]

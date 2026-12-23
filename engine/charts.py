@@ -79,6 +79,7 @@ CSS = """
   .gc-soft { background: color-mix(in srgb, var(--fd-accent) 24%, var(--fd-tile)); }
   .gc-coming { background: color-mix(in srgb, var(--fd-accent) 10%, var(--fd-tile)); }
   .gc-brick { background: var(--fd-brick); }
+  .gc-marked { background: var(--fd-hover); box-shadow: inset 0 0 0 1px var(--fd-border-strong); }
 
   .gc-meters { padding: 0 var(--gc-inset); }
   .gc-meter { display: grid; grid-template-columns: 160px minmax(0, 1fr) 112px; align-items: center; gap: 14px; padding: 9px 0; font-size: 13px; }
@@ -90,7 +91,7 @@ CSS = """
   .gc-meter .value span { color: var(--fd-faint); font-size: 12px; font-weight: 400; }
   .gc-meter .name .fd-icon { margin-left: 6px; }
 
-  .gc-cols { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: COLSpx; margin: 0 var(--gc-inset); }
+  .gc-cols { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: COLSpx; margin: 0 var(--gc-inset); }
   .gc-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; z-index: 1; }
   .gc-col .stack { width: min(28px, 50%); display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
   .gc-col .stack div:first-child { border-radius: 4px 4px 0 0; }
@@ -265,7 +266,9 @@ def trend_card(title: str, points: list[tuple], unit: str, limit: float | None =
     if limit is not None and breach == "above" and 0 <= (xy[-1][1] - y(limit)) / 100 * PLOT < 34:
         side = " under" + side  # above the point it would sit on the limit line
     parts.append(f'<div class="gc-mark{side}" style="left:{xy[-1][0]:.2f}%;top:{xy[-1][1]:.2f}%">{escape(fmt(values[-1], unit))}</div>')
-    parts.append(f'<div class="gc-mark start" style="left:0;top:{xy[0][1]:.2f}%">{escape(fmt(values[0], unit))}</div>')
+    hidden = limit is not None and breach == "above" and -4 <= (xy[0][1] - y(limit)) / 100 * PLOT < 26
+    if not hidden:  # just under the limit line it would sit on the limit's name; the subtitle gives the same number
+        parts.append(f'<div class="gc-mark start" style="left:0;top:{xy[0][1]:.2f}%">{escape(fmt(values[0], unit))}</div>')
     parts.append(_tips(xy, [f"{day:%b %Y}  {fmt(value, unit)}" for day, value in points]))
 
     labels = []
@@ -296,12 +299,16 @@ def mini_card(title: str, points: list[tuple], unit: str) -> str:
     """A number with its trend running along the bottom of the card."""
     values = [float(value) for _, value in points]
     low, high = min(values), max(values)
-    span = (high - low) or 1.0
+    # A series that barely moves is drawn as a nearly flat line, so noise never looks like a trend.
+    span = max(high - low, 0.2 * max(abs(low), abs(high))) or 1.0
+    high += (span - (high - low)) / 2
     step = 100 / max(len(values) - 1, 1)
     xy = [(index * step, 12 + (high - value) / span * 66) for index, value in enumerate(values)]
     curve = sample_curve(xy, 6)
     days = [pd.Timestamp(day) for day, _ in points]
-    if unit == "pct":
+    if fmt(values[0], unit) == fmt(values[-1], unit):
+        change = "Same as"
+    elif unit == "pct":
         change = f"{(values[-1] - values[0]) * 100:+.1f} pts since"
     elif unit == "count" or values[0] <= 0 or values[-1] / values[0] > 4:
         change = f"{_moved(values[0], values[-1])} {fmt(values[0], unit)} in"  # from a tiny start a percentage says nothing
@@ -340,19 +347,20 @@ def meter_card(title: str, rows: list[dict], unit: str, measure: str = "Share of
     return f'<div class="gc">{_head(title, sub)}<div class="gc-meters">{"".join(body)}</div></div>'
 
 
-def columns_card(title: str, rows: list[tuple[str, float, float]], unit: str, limit: float, names: tuple[str, str]) -> str:
-    """rows: (label, known so far, expected total). The part still to come is drawn in dots."""
-    top = max([limit, *(max(known, total) for _, known, total in rows)]) * 1.14
+def columns_card(title: str, rows: list[tuple[str, float, float]], unit: str, limit: float, names: tuple[str, str],
+                 limit_name: str = "Limit", total_word: str = "expected", rest: str = "gc-coming") -> str:
+    """rows: (label, known so far, expected total). The rest, between the two, is drawn in the `rest` fill."""
+    top = max([limit, *(max(known, total) for _, known, total in rows)]) * 1.2  # room for the number above the tallest bar
     cols = []
     for label, known, total in rows:
         coming = max(total - known, 0.0)
-        tip = f"{label}: {fmt(known, unit)} {names[0].lower()}, {fmt(total, unit)} expected"
-        parts = f'<div class="gc-coming" style="height:{coming / top * COLUMNS:.0f}px"></div>' if coming / top > 0.004 else ""
+        tip = f"{label}: {fmt(known, unit)} {names[0].lower()}, {fmt(total, unit)} {total_word}"
+        parts = f'<div class="{rest}" style="height:{coming / top * COLUMNS:.0f}px"></div>' if coming / top > 0.004 else ""
         parts += f'<div class="gc-soft" style="height:{known / top * COLUMNS:.0f}px"></div>'
         cols.append(f'<div class="gc-col" title="{escape(tip)}"><div class="total">{total * 100:.0f}%</div><div class="stack">{parts}</div></div>'
                     if unit == "pct" else
                     f'<div class="gc-col" title="{escape(tip)}"><div class="total">{escape(fmt(total, unit))}</div><div class="stack">{parts}</div></div>')
-    key = _key([("gc-soft", names[0]), ("gc-coming", names[1]), ("gc-brick", f"Limit {fmt(limit, unit)}")])
+    key = _key([("gc-soft", names[0]), (rest, names[1]), ("gc-brick", f"{limit_name} {fmt(limit, unit)}")])
     labels = "".join(f"<div>{escape(label)}</div>" for label, _, _ in rows)
     return (f'<div class="gc">{_head(title, f"<span>{ILLUSTRATIVE}</span>" + key)}'
             f'<div class="gc-cols" role="img" aria-label="{escape(title)}"><div class="gc-line" style="bottom:{limit / top * 100:.2f}%"></div>'

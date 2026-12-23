@@ -7,7 +7,7 @@ bot_name: "Company monitor"
 about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Chief of Staff role."
 links:
   LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
-  Portfolio: "https://ricardo-bastos578.netlify.app/#experience"
+  Portfolio: "https://ricardombastos.com"
 # Colors and type read from the company's public site on 2026-12-22, so the sample feels at home there.
 # No logo, wordmark or artwork of theirs is used: art.svg is an original drawing in the same thin-line manner.
 # Their two fonts are not public, so Newsreader and Libre Franklin stand in for them.

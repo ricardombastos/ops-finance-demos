@@ -1,0 +1,92 @@
+/* Pika's own look, on top of the shared one. Read from their public site on 2026-12-23:
+   very wide capitals for titles, one big rounded picture at the top with a white box sitting on its lower edge,
+   black square icon tiles, warm cards with no outline and 16px corners, and a pale yellow as the only color.
+   Colors come from config.yaml, so light and dark stay in one place. */
+
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp button, .stApp input, .stApp textarea {
+  font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif; letter-spacing: .012em; }
+
+/* Wide capitals. */
+h1, .fd-call, .fd-tile-value, .fd-answer-cell .fd-fig-value, .fd-row-nums b, .gc-value, .fd-slider-head b {
+  font-stretch: 125%; font-variant-numeric: normal; }
+h1 { font-size: 40px !important; line-height: 1.04 !important; letter-spacing: .012em !important; text-transform: uppercase;
+  padding: 0 0 10px !important; }
+.block-container { padding-top: 5.4rem; max-width: 1096px; }
+[data-testid="stHeader"] { border-bottom: 0; }
+.fd-section { border-top: 0; margin-top: 44px; padding-top: 0; }
+.fd-section-title { font-size: 22px; font-weight: 400; letter-spacing: .01em; }
+
+/* The top panel: our picture, with the title on it. Only the Monitor has it. */
+.block-container:has(.fd-art-row) { position: relative; padding-top: 5.7rem; }
+.block-container:has(.fd-art-row)::before { content: ""; position: absolute; top: 4rem; left: 2.5rem; right: 2.5rem; height: 244px;
+  border-radius: 16px; background: #3d4a3a var(--fd-scene) 62% 42% / cover no-repeat; }
+.block-container:has(.fd-art-row) > div { position: relative; }
+.block-container:has(.fd-art-row) h1 { color: #ffffff !important; font-size: 56px !important; }
+.block-container:has(.fd-art-row) .fd-badge, .block-container:has(.fd-art-row) .fd-badge b,
+.block-container:has(.fd-art-row) .fd-badge .fd-icon { color: #ffffff; }
+.block-container:has(.fd-art-row) .fd-topline { margin-bottom: 4px; }
+.block-container:has(.fd-art-row) :is(.fd-topline, h1, [data-testid="stButtonGroup"]) { margin-left: 28px; }
+.block-container:has(.fd-art-row) [data-testid="stButtonGroup"] button { background: rgba(17,17,17,.62) !important;
+  border-color: transparent !important; box-shadow: none; }
+.block-container:has(.fd-art-row) [data-testid="stButtonGroup"] button p { color: #ffffff !important; }
+.block-container:has(.fd-art-row) [data-testid="stButtonGroup"] button[aria-checked="true"] { background: #ffffff !important; }
+.block-container:has(.fd-art-row) [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #111111 !important; }
+.fd-art-row { height: 8px; }
+/* Activity has no strip of figures, so its picture ends under the tabs. */
+.block-container:has(.fd-art-row):not(:has(.fd-tiles))::before { height: 194px; }
+.block-container:has(.fd-art-row):not(:has(.fd-tiles)) .fd-art-row { height: 44px; }
+
+/* The white box on the picture's lower edge: one strip of figures. */
+.fd-tiles { gap: 0; margin: 0 28px 20px; padding: 22px 4px; background: var(--fd-tile); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(17,17,17,.10); }
+.fd-tile { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0 22px; }
+.fd-tile + .fd-tile { border-left: 1px solid var(--fd-line); }
+.fd-tile:hover { transform: none; box-shadow: none; }
+.fd-tile-value { font-size: 40px; font-weight: 500; letter-spacing: 0; }
+
+/* Cards: a warm fill, no outline, no shadow. */
+.fd-panel, .gc, .fd-answer, [class*="st-key-fd-card"] { background: var(--fd-card); border: 0 !important; box-shadow: none; border-radius: 16px !important; }
+.fd-panel { padding: 8px 28px 16px; }
+.gc-title { font-size: 20px; font-weight: 400; letter-spacing: .005em; }
+.gc-grid .gc-title { font-size: 14px; letter-spacing: .012em; }
+.gc-value { font-weight: 500; letter-spacing: 0; }
+.gc-soft { background: var(--fd-baseline); }
+
+/* Black square tiles carry the icons, as on their app list. */
+.fd-row { grid-template-columns: 96px minmax(0, 1fr) 168px 132px; gap: 20px; padding: 22px 0; }
+.fd-row .fd-state { flex-direction: column; align-items: flex-start; gap: 8px; }
+.fd-row .fd-state .fd-icon { box-sizing: border-box; width: 40px; height: 40px; padding: 10px; border-radius: 10px;
+  background: var(--fd-button); color: var(--fd-on-button); }
+.fd-row .fd-state .fd-icon-now { background: var(--fd-brick); color: var(--fd-tile); }
+.fd-row-title { font-size: 16px; font-weight: 500; }
+.fd-row-nums b { font-size: 26px; font-weight: 500; line-height: 1.25; }
+.fd-call { font-size: 22px; font-weight: 500; letter-spacing: 0; text-transform: uppercase; }
+.fd-answer { padding: 26px 0; }
+@container (min-width: 761px) { .fd-answer { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); } }
+.fd-answer-cell .fd-fig-value { font-size: 24px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+
+/* Controls. */
+[data-testid="stSidebar"] { background: var(--fd-page); border-right: 0; }
+[data-testid="stSidebarNavLink"] { border-radius: 10px !important; }
+[data-testid="stSlider"] [role="group"] > div > div:first-child {
+  background: linear-gradient(to right, var(--fd-accent) var(--fd-pct, 50%), var(--fd-border-strong) var(--fd-pct, 50%)) !important; }
+
+@container (max-width: 640px) { .fd-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+  .fd-row .fd-state { flex-direction: row; align-items: center; } .fd-row .fd-state .fd-icon { width: 32px; height: 32px; padding: 7px; border-radius: 8px; } }
+@container (max-width: 420px) { .fd-answer-cell:not(:first-child) { justify-content: flex-start; } .fd-answer-cell .fd-fig-value { font-size: 17px; }
+  .fd-answer-cell .fd-fig-sub { white-space: normal; } .fd-call { font-size: 24px; } }
+@media (min-width: 721px) and (max-width: 1100px) { .fd-tile { padding: 0 14px; } .fd-tile-label { white-space: nowrap; font-size: 12px; } }
+@media (max-width: 720px) {
+  h1 { font-size: 27px !important; }
+  [data-testid="stButtonGroup"] button { padding-left: 9px !important; padding-right: 9px !important; }
+  [data-testid="stButtonGroup"] button p { font-size: 13px !important; }
+  .block-container:has(.fd-art-row)::before { left: .6rem; right: .6rem; }
+  .block-container:has(.fd-art-row):not(:has(.fd-tiles))::before { height: 172px; }
+  .block-container:has(.fd-art-row) h1 { font-size: 36px !important; }
+  .block-container:has(.fd-art-row) :is(.fd-topline, h1, [data-testid="stButtonGroup"]) { margin-left: 10px; }
+  .fd-tiles { margin: 0 10px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .fd-tile { padding: 0 16px; } .fd-tile:nth-child(3) { border-left: 0; } .fd-tile-value { font-size: 32px; }
+  .fd-panel { padding: 4px 18px 12px; }
+}
+
+.fd-note { max-width: 96ch; }
