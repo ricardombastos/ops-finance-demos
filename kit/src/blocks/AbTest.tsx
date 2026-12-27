@@ -6,7 +6,7 @@ import { commas, signedPct } from "../format"
 import { Icon } from "../icons"
 import { readTest, type AbInput } from "../math/abtest"
 import type { Block } from "../types"
-import { Choice, Head, Slide, Tile } from "../ui"
+import { Call, Choice, Head, Slide, Tile } from "../ui"
 
 const chance = (value: number) => (value < 0.001 ? "<0.1%" : `${(value * 100).toFixed(1)}%`)
 const TONE: Record<string, string> = { "Ship B": "go", "Keep A": "stop", "No winner": "wait", "Keep running": "wait", "Fix the split": "stop" }
@@ -79,19 +79,20 @@ export function AbTest({ block, order }: { block: Block; order: number }) {
   )
   return (
     <>
-      <Tile span={4} order={order} className="k-inputs">
-        <div><h3>Example</h3><Choice label="Example" value={String(preset)} onChange={(id) => { setPreset(Number(id)); setTest(load(Number(id))) }} options={presets.map((item, index) => ({ id: String(index), label: item.name }))} /></div>
-        {slide("visitors_a", "Visitors, A")}{slide("visitors_b", "Visitors, B")}{slide("rate_a", `${block.version_label}, A`, true)}{slide("rate_b", `${block.version_label}, B`, true)}
-        <Slide label="Smallest lift worth having" shown={`${(lift * 100).toFixed(0)}%`} value={Math.round(lift * 100)} min={3} max={30} step={1} onChange={(next) => setLift(next / 100)} />
-      </Tile>
-      <Tile span={8} order={order + 1} className="k-answer">
-        <header className={`k-call ${TONE[read.verdict]}`}><Icon name={TONE[read.verdict] === "go" ? "check" : TONE[read.verdict] === "wait" ? "clock" : "alert"} size={22} /><div><h2>{read.verdict}</h2><p>{why(test, lift)}</p></div></header>
+      <Tile order={order} className="k-answer">
+        <Call tone={TONE[read.verdict]} name={read.verdict} text={why(test, lift)}>
+          <Choice label="Example" value={String(preset)} onChange={(id) => { setPreset(Number(id)); setTest(load(Number(id))) }} options={presets.map((item, index) => ({ id: String(index), label: item.name }))} />
+        </Call>
         <ol className="k-checks">{checks.map((check) => <li key={check.ask} className={check.late ? "late" : check.ok ? "ok" : "no"}><Icon name={check.ok ? "check" : "close"} /><div><b>{check.ask}</b><small>{check.found}</small></div><span>{check.late ? "Waits" : check.word}</span></li>)}</ol>
+        <div className="k-controls sliders"><div>
+          {slide("visitors_a", "Visitors, A")}{slide("visitors_b", "Visitors, B")}{slide("rate_a", `${block.version_label}, A`, true)}{slide("rate_b", `${block.version_label}, B`, true)}
+          <Slide label="Smallest useful lift" shown={`${(lift * 100).toFixed(0)}%`} value={Math.round(lift * 100)} min={3} max={30} step={1} onChange={(next) => setLift(next / 100)} />
+        </div></div>
         <h3>Where each true rate probably sits</h3>
         <Hills test={test} />
         <dl className="k-facts wide"><div><dt>B against A</dt><dd>{signedPct(read.lift, 1)}</dd></div><div><dt>95% range, points</dt><dd>{(read.low * 100).toFixed(1)} to {(read.high * 100).toFixed(1)}</dd></div></dl>
       </Tile>
-      <Tile span={12} order={order + 2}><Head title="How it is worked out" />
+      <Tile span={12} order={order + 1}><Head title="How it is worked out" />
         <ul className="k-bullets two">
           <li>Fair split: a chi-square test against half and half. Under a 0.1% chance is treated as a fault.</li>
           <li>Big enough: visitors needed to catch the smallest lift four times out of five, at 95% confidence.</li>

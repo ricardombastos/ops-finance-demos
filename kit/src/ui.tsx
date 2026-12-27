@@ -27,6 +27,16 @@ export function Head({ title, sub, children }: { title: ReactNode; sub?: ReactNo
     </header>
   )
 }
+/** The verdict: a solid mark that is seen first, the word, and one line on why. */
+export function Call({ tone, name, text, children }: { tone: string; name: string; text: ReactNode; children?: ReactNode }) {
+  return (
+    <header className={`k-call ${tone}`}>
+      <i><Icon name={tone === "go" ? "check" : tone === "wait" ? "clock" : "close"} size={22} /></i>
+      <div><h2>{name}</h2><p>{text}</p></div>
+      {children && <div className="k-head-side">{children}</div>}
+    </header>
+  )
+}
 /** One choice out of a few. The filled square slides to the picked one. */
 export function Choice({ options, value, onChange, label }: {
   options: { id: string; label: string }[]; value: string; onChange: (id: string) => void; label: string

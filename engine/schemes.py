@@ -108,12 +108,15 @@ def _mode(theme: dict[str, str], mode: str) -> dict[str, str]:
     muted = readable(muted, grounds, text)
     if contrast(mark, nav) < 1.6:  # the active tab has to stand out from the bar it sits on
         mark = ink_on(nav)
+    # The tint behind a picked filter: as much of the brand color as still lets text be read on it.
+    tints = [mix(mark, tile, share / 20) for share in range(10 if colorful(mark) else 6, 0, -1)]
+    hot = next((tint for tint in tints if contrast(text, tint) >= 4.6), tile)
     colors = {
         "page": page, "tile": tile, "card": get("muted"), "text": text, "soft": mix(text, tile, 0.88), "muted": muted,
         "faint": readable(mix(muted, tile, 0.85), grounds, text), "border": mix(text, tile, 0.13), "border-strong": mix(text, tile, 0.34),
         "line": mix(text, tile, 0.09), "data": mix(text, tile, 0.88), "button": button, "on-button": ink_on(button),
         "nav": nav, "nav-text": ink_on(nav), "mark": mark, "on-mark": ink_on(mark),
-        "hot": mix(mark, tile, 0.5 if colorful(mark) else 0.3), "hot-edge": mix(mark, text, 0.75), "tan": mix(muted, tile, 0.42),
+        "hot": hot, "hot-edge": mix(mark, text, 0.75), "tan": mix(muted, tile, 0.42),
         "brick": readable(parse(status["brick"]), grounds, text), "ahead": readable(parse(status["ahead"]), grounds, text),
     }
     return {name: to_hex(colors[name]) for name in NAMES}

@@ -2,6 +2,7 @@
 import pytest
 
 from engine import schemes
+from engine.config import load_app
 from engine.schemes import NAMES, NEUTRAL, complete, contrast, from_theme, parse, to_hex
 
 # Three real shapes: plain gray, a pale brand color with small text as dark as body text, and low contrast in hsl.
@@ -21,7 +22,7 @@ def test_text_is_readable_in_every_scheme(theme):
         for ink in ("text", "soft", "muted", "faint", "brick", "ahead"):
             for ground in ("page", "tile"):
                 assert contrast(colors[ink], colors[ground]) >= 4.5, (mode, ink, ground)
-        for ink, ground in (("on-button", "button"), ("nav-text", "nav"), ("on-mark", "mark")):
+        for ink, ground in (("on-button", "button"), ("nav-text", "nav"), ("on-mark", "mark"), ("text", "hot")):
             assert contrast(colors[ink], colors[ground]) >= 4.5, (mode, ink, ground)
         assert contrast(colors["soft"], colors["tile"]) >= contrast(colors["muted"], colors["tile"])
 
@@ -36,6 +37,13 @@ def test_colors_are_read_in_all_three_ways():
 def test_a_demo_without_colors_gets_the_neutral_scheme():
     assert complete({}) == NEUTRAL and complete({"light": {"page": "#123456"}})["light"]["page"] == "#123456"
     assert set(NEUTRAL["light"]) == set(NEUTRAL["dark"]) == set(NAMES)
+
+
+@pytest.mark.parametrize("brand", [{}, load_app("pika").brand], ids=["neutral", "pika"])
+def test_what_is_written_on_a_color_can_be_read(brand):
+    for mode, colors in complete(brand).items():
+        for ink, ground in (("on-button", "button"), ("nav-text", "nav"), ("on-mark", "mark"), ("text", "hot"), ("muted", "tile"), ("muted", "page")):
+            assert contrast(parse(colors[ink]), parse(colors[ground])) >= 4.5, (mode, ink, ground)
 
 
 def test_a_system_font_name_is_never_asked_of_google():
