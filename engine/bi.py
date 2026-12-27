@@ -337,6 +337,7 @@ HOST_CSS = """<style>
   [data-testid="stMainBlockContainer"] { padding: 0 !important; max-width: none !important; }
   [data-testid="stMain"] [data-testid="stVerticalBlock"] { gap: 0 !important; }
   [data-testid="stApp"], [data-testid="stMain"] { background: %s; }
+  [data-testid="stMain"]::before { display: none !important; } /* a frame around the whole page when Tab reaches it. Every button has its own ring. */
 </style>"""
 
 
