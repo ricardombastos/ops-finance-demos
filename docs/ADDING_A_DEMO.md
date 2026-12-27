@@ -19,11 +19,15 @@ Rules for every demo:
 ## 2. Start from the template
 
 ```bash
-.venv/bin/python -m engine.new_app <slug> --company "<Company>" --role "<Role title>"
+.venv/bin/python -m engine.new_app <slug> --company "<Company>" --role "<Role title>" [--scheme <name>]
 .venv/bin/streamlit run apps/<slug>/app.py
 ```
 
-It runs right away with a placeholder table and one planted problem.
+It runs right away with a placeholder table, one planted problem, a scene and a README. `--scheme` starts from a ready-made
+look (`python -m engine.schemes list`) until you have read the company's own colors from its site.
+
+These come with the kit and need no work: filters, search, limits a visitor can move, CSV upload and Snowflake as data
+sources, light and dark, phone layout, the Explore, Agent and How it works pages, and the Slack preview.
 
 ## 3. Replace the pieces, in this order
 
@@ -36,19 +40,23 @@ It runs right away with a placeholder table and one planted problem.
    so the same file runs on Snowflake and DuckDB.
 4. **`rules.yaml`**: one rule per limit. `op` is `>` or `<`. `thresholds` sets a limit per entity.
    `forecast_horizon_days` turns on the "at this rate" check. Give each an owner and an action.
+   Write `label` in the singular or as a rate ("Cost per parcel"), because sentences read "<label> is past its limit".
+   `unit` uses the words listed in [kit/README.md](../kit/README.md). A limit that is only expected to be passed is
+   always marked medium, or watch if the rule says watch: `high` is for what has already happened.
 5. **`board.py`**: the facts, the measures and the pages, as a list of blocks. [kit/README.md](../kit/README.md) lists
    every block and its options, and `apps/pika/board.py` uses all of them. `*shared_pages()` adds Explore, Agent and
    How it works. Keep the screens only this business needs to one or two, three at most. Anything a visitor can filter is
    added up from `facts`, so facts are counts and money, never rates. Slider answers are worked out ahead in Python.
    Then the look, in the `brand:` block of `config.yaml`: the company's colors per mode, heading font and card radius,
-   read from its public site. No logo. Colors and a font alone still read as this template, so give it a `scene`: an
-   original picture in their manner with a blank sign in it, where the live number is written. Never copy their artwork.
-   Tests check every app's colors for contrast.
+   read from its public site. No logo. Colors and a font alone still read as this template, so redraw the `scene`
+   (`apps/<slug>/draw_scene.py`): an original picture in their manner with a blank sign in it, where the live number is
+   written. Never copy their artwork. Tests check every app's colors and scene for contrast.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.
-7. **`explanations.json`**: optional. Run `python -m engine.cycle --app <slug> --explain claude-live`
-   locally with an API key to write it, or leave it as `{}` and the template text is used.
-8. **`app.py`**: nothing to change.
+7. **`explanations.json`**: two sentences per flag on why it happened. `python -m engine.cycle --app <slug> --notes` prints
+   the key, the figures a note may use and the template text for each flag, and any saved note that no longer matches.
+   Write them by hand, or run `--explain claude-live` locally with an API key. With `{}` the template text is used.
+8. **`README.md`**: what each screen shows and which problems are planted. **`app.py`**: nothing to change.
 
 ## 4. Tests to copy
 
@@ -64,8 +72,9 @@ every file in `sql/` against the Snowflake dialect.
 
 ## 5. Check it by eye
 
-Open every screen, the flag panel, search, limits and data, light and dark, at phone, about 1000px, laptop and wide widths. Look for: legends over titles, clipped
-labels, numbers that would not make sense to someone in that industry.
+Open every screen, the flag panel, search, limits and data, light and dark, at phone, about 1000px, laptop and wide widths.
+Look for: titles that do not match the chart, clipped labels, bars that all look the same length (use dots), the headline
+or the number on the sign hard to read, numbers that would not make sense to someone in that industry.
 
 ## 6. Add it to the README table
 

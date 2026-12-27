@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react"
 import { motion } from "motion/react"
 import { Spark } from "../charts/Spark"
-import { fmt, money, monthName, signedPct } from "../format"
+import { change, fmt, money, monthName } from "../format"
 import { fill, measure, pick, ranked } from "../measures"
 import { useBoard } from "../state"
 import type { Block } from "../types"
@@ -38,15 +38,14 @@ export function Hero({ block }: { block: Block }) {
             const item = model.measures.find((each) => each.id === id)!
             const value = (day: string) => measure(pick(model, day, view.entity), item, view.reading)
             const now = value(month)
-            const change = before ? now / value(before) - 1 : null
-            const better = change === null || !item.good ? "" : change > 0 === (item.good === "up") ? "better" : "worse"
-            const steady = change !== null && Math.abs(change) < 0.01
+            const moved = before ? change(value(before), now, item.unit) : null
+            const tone = !moved || moved.steady || !item.good ? "" : moved.up === (item.good === "up") ? "better" : "worse"
             return (
               <div key={id}>
                 <dt>{item.label}</dt>
                 <dd>{item.unit === "usd" && now < 1000 ? money(now) : fmt(now, item.unit)}</dd>
                 <dd className="k-figure-foot">
-                  <span className={steady ? "" : better}>{change === null ? "" : steady ? "Steady" : signedPct(change, 1)}{before && <i> vs {monthName(before)}</i>}</span>
+                  <span className={tone}>{moved?.text}{before && <i> vs {monthName(before)}</i>}</span>
                   <Spark values={model.months.slice(0, at + 1).map(value)} />
                 </dd>
               </div>

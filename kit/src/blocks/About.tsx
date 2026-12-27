@@ -7,15 +7,14 @@ import { Button, Head, Tile } from "../ui"
 export function Sources({ block, order }: { block: Block; order: number }) {
   const { model } = useBoard()
   const { research, app } = model
-  const [open, setOpen] = useState(0)
   return (
     <Tile span={block.span} order={order}>
       <Head title="What it is based on" sub={research.intro} />
       <div className="k-sources">
-        {research.groups.map((group, index) => (
+        {research.groups.map((group) => (
           <section key={group.title}>
-            <button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? -1 : index)}><span>{group.title}</span><small>{group.items.length}</small><Icon name="next" /></button>
-            {open === index && group.items.map((item) => (
+            <h3>{group.title}</h3>
+            {group.items.map((item) => (
               <article key={item.driver}>
                 <h4>{item.driver}</h4><p>{item.text}</p>
                 <small>{item.kind === "fact" ? "Fact" : "My inference"}. {item.url ? <><a href={item.url} target="_blank" rel="noopener noreferrer">{item.source}</a>, {item.date}.</> : ""} {item.used_for}</small>

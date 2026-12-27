@@ -16,13 +16,14 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import yaml
+from PIL import Image, ImageDraw
 
 from engine import monitor, shell
 from engine.config import app_dir, repo_root
 from engine.cycle import CycleResult
 from engine.explain import explain
 from engine.rules import Flag, Rule, evaluate, limit_word
-from engine.schemes import complete
+from engine.schemes import complete, glass, parse
 from engine.shell import Ctx, SavedSample
 from engine.slack import build_payload
 from engine.sources import CsvUpload, SchemaError, list_sql
@@ -51,11 +52,13 @@ NEEDS = {
     "hero": ("measure", "measures", "headline", "board"),
     "rank": ("measure", "title"),
     "flow": ("steps", "splits", "advice", "result"),
-    "whatif": ("axes", "cells", "calls", "chart", "figures", "method", "month", "why"),
+    "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
     "abtest": ("presets", "version_label"),
 }
 ICONS = set("alert arrow budget book agent check next clock copy data download test hash home info chart moon click pause page "
             "play search limits sun table tag upload product close".split())  # the names in kit/src/icons.tsx
+UNITS = ("pct", "ratio", "usd", "price", "count", "rate", "days", "weeks")  # kit/README.md shows one of each
+DRAWS = ("bars", "dots")
 MAX_UPLOAD = 6_000_000  # characters, all files together
 REPLAY = 8
 
@@ -66,7 +69,65 @@ def block(kind: str, span: int = 12, **props) -> dict:
     missing = [name for name in NEEDS.get(kind, ()) if name not in props]
     if missing:
         raise ValueError(f"The '{kind}' block needs: {', '.join(missing)}. See kit/README.md")
+    if kind == "whatif":
+        _check_answers(props)
     return {"kind": kind, "span": span, **props}
+
+
+def _check_answers(props: dict) -> None:
+    """The table of a what-if: one cell per combination of its axes, in order, the last axis moving fastest."""
+    axes, cells, wide = props["axes"], props["cells"], 3 + len(props["figures"])
+    known = [axis["id"] for axis in axes]
+    if props["chart"]["x"] not in known:
+        raise ValueError(f"The 'whatif' block draws axis '{props['chart']['x']}', but its axes are: {', '.join(known)}")
+    need = math.prod(len(axis["options"]) for axis in axes)
+    if len(cells) != need:
+        raise ValueError(f"The 'whatif' block has {len(cells)} cells, and its axes make {need} combinations")
+    for index, cell in enumerate(cells):
+        if cell is None:
+            continue
+        if len(cell) != wide:
+            raise ValueError(f"The 'whatif' block: cell {index} has {len(cell)} values. It needs value, low, high, call and one more for each figure after the first")
+        if cell[3] not in range(len(props["calls"])):
+            raise ValueError(f"The 'whatif' block: cell {index} asks for call {cell[3]}, and there are {len(props['calls'])}")
+
+
+def check_board(board: dict, rules: set[str]) -> None:
+    """Name a mistake here. In the browser it would only be an empty page."""
+    readings = [reading["id"] for reading in board["readings"]]
+    measures = {item["id"]: item for item in board["measures"]}
+    fields = set(board["facts"][0]) if board["facts"] else None
+
+    def every_reading(what: str, given: dict, extra: tuple[str, ...] = (), readings: list[str] = readings) -> None:
+        missing = [name for name in (*extra, *readings) if name not in given]
+        if missing:
+            raise ValueError(f"{what} needs an entry for: {', '.join(missing)}")
+
+    for item in board["measures"]:
+        if item["unit"] not in UNITS:
+            raise ValueError(f"Measure '{item['id']}' has the unit '{item['unit']}'. The kit draws: {', '.join(UNITS)}")
+        for part in ("num", "den"):
+            if part in item:
+                every_reading(f"Measure '{item['id']}': `{part}`", item[part])
+                for field in item[part].values():
+                    if fields is not None and field not in fields:
+                        raise ValueError(f"Measure '{item['id']}' adds up '{field}', which is not in the facts")
+    for page in board["pages"]:
+        for item in page["blocks"]:
+            where = f"The '{item['kind']}' block"
+            for name in [item[key] for key in ("measure",) if key in item] + list(item.get("measures", [])):
+                if name not in measures:
+                    raise ValueError(f"{where} asks for the measure '{name}'. The board has: {', '.join(measures)}")
+            if item.get("rule") and item["rule"] not in rules:
+                raise ValueError(f"{where} asks for the rule '{item['rule']}'. rules.yaml has: {', '.join(sorted(rules))}")
+            if item["kind"] == "hero":
+                every_reading(f"{where}: `headline`", item["headline"])
+            if item["kind"] == "rank":
+                if item.get("draw", "bars") not in DRAWS:
+                    raise ValueError(f"{where}: `draw` is one of: {', '.join(DRAWS)}")
+                drawn = measures[item["measure"]]
+                one_way = all(len({drawn[part][name] for name in readings}) == 1 for part in ("num", "den") if part in drawn)
+                every_reading(f"{where}: `title`", item["title"], ("same",), readings=[] if one_way else readings)
 
 
 def board_page(key: str, title: str, icon: str, *blocks: dict | None) -> dict:
@@ -188,7 +249,8 @@ def _theme(brand: dict) -> dict:
     """scene: a picture with a blank sign in it. scene_sign: where the sign is, as left, top, width and height in percent."""
     font = brand.get("heading_font", "Archivo")
     query = brand.get("heading_font_query", "").replace(" ", "+")
-    return {**complete(brand), "scene": brand.get("scene", ""), "sign": brand.get("scene_sign", [60, 24, 24, 40]),
+    modes = {mode: {**colors, "glass": f"{glass(parse(colors['tile']), parse(colors['text'])):.0%}"} for mode, colors in complete(brand).items()}
+    return {**modes, "scene": brand.get("scene", ""), "sign": brand.get("scene_sign", [60, 24, 24, 40]),
             "shape": brand.get("scene_shape", 25 / 7), "font": font, "titles": brand.get("titles", "wide" if font == "Archivo" else "plain"),
             "font_url": "" if font == "Archivo" or not query else f"https://fonts.googleapis.com/css2?family={query}&display=swap",
             "radius": brand.get("card_radius", "10px")}
@@ -196,6 +258,7 @@ def _theme(brand: dict) -> dict:
 
 def view_model(ctx: Ctx, board: dict) -> dict:
     """board: {"facts", "measures", "entities", "entity_label", "readings", "pages"} from the demo's own board.py."""
+    check_board(board, {rule.id for rule in ctx.rules})
     cfg, brand = ctx.cfg, ctx.cfg.brand
     months = sorted({row["month"] for row in board["facts"]})
     company, name = cfg.title.split(":")[0], cfg.display_title.split(":")[-1].strip()
@@ -277,6 +340,17 @@ HOST_CSS = """<style>
 </style>"""
 
 
+def tab_icon(brand: dict) -> Image.Image:
+    """Three bars in the demo's own colors, so the browser tab does not show Streamlit's logo."""
+    colors = complete(brand)["light"]
+    icon = Image.new("RGBA", (64, 64))
+    draw = ImageDraw.Draw(icon)
+    draw.rounded_rectangle((0, 0, 63, 63), 14, fill=colors["mark"])
+    for left, top in ((14, 36), (27, 26), (40, 14)):
+        draw.rounded_rectangle((left, top, left + 9, 49), 2, fill=colors["on-mark"])
+    return icon
+
+
 def _kit_file(path: Path) -> str:
     if not path.exists():
         raise FileNotFoundError(f"{path.name} is missing. Run `npm install && npm run build` in kit/.")
@@ -289,7 +363,7 @@ def _nothing() -> None:
 
 def run_board(app: str, build) -> None:
     cfg = shell._setup(app, shell._version(app))[0]
-    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title=cfg.display_title, page_icon=tab_icon(cfg.brand), layout="wide", initial_sidebar_state="collapsed")
     st.html(HOST_CSS % cfg.brand.get("light", {}).get("page", "#ffffff"))
     state = dict(st.session_state.get("board") or {})
     ctx = context(app, state)

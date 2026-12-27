@@ -28,6 +28,8 @@ def fmt(value: float, unit: str) -> str:
         if magnitude >= 1_000:
             return f"{sign}${magnitude / 1_000:.1f}K"
         return f"{sign}${magnitude:,.0f}"
+    if unit == "price":  # one of something, to the cent; usd is for totals
+        return f"{'-' if value < 0 else ''}${abs(value):,.2f}"
     if unit == "ratio":
         return f"{value:.2f}x"
     if unit in ("days", "weeks"):

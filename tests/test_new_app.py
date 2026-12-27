@@ -31,7 +31,7 @@ def new_app():
 def test_scaffold_creates_every_file(new_app):
     names = {path.name for path in new_app}
     assert {"config.yaml", "rules.yaml", "seed.py", "board.py", "app.py", "business.yaml",
-            "explanations.json", "__init__.py", "spend_vs_budget.sql"} <= names
+            "explanations.json", "__init__.py", "spend_vs_budget.sql", "README.md", "draw_scene.py", "scene.webp"} <= names
     cfg = load_app(SLUG)
     assert "Acme Robotics" in cfg.title and "Acme" not in cfg.portfolio_title
     assert "Business Operations Associate" in cfg.subtitle
@@ -68,7 +68,7 @@ def test_the_scaffolded_board_has_an_answer_and_the_shared_pages(new_app):
     model = bi.view_model(ctx, board.build(ctx))
     assert [page["key"] for page in model["pages"]] == ["overview", "explore", "agent", "about"]
     assert [flag["entity"] for flag in model["runs"][-1]["flags"]] == ["Support"]
-    assert model["theme"]["light"]["page"] and model["theme"]["scene"] == ""
+    assert model["theme"]["light"]["page"] and model["theme"]["scene"].startswith("data:image/webp")
     log = " ".join(text for _, text in model["log"])
     assert "Read 1 table from" in log and "Ran 1 rule over 3 series" in log and "Wrote 1 note (" in log and "Drafted 1 Slack message for" in log
     assert "{" not in model["pages"][0]["blocks"][0]["headline"]["actual"].replace("{leader}", "")
@@ -77,7 +77,9 @@ def test_the_scaffolded_board_has_an_answer_and_the_shared_pages(new_app):
 def test_a_scheme_can_be_written_into_the_new_demo(tmp_path):
     from engine.schemes import NEUTRAL
     scaffold("acme", "Acme", "Anything", root=tmp_path, brand={"heading_font": "Outfit", **NEUTRAL})
-    config = yaml.safe_load((tmp_path / "apps" / "acme" / "config.yaml").read_text())
+    text = (tmp_path / "apps" / "acme" / "config.yaml").read_text()
+    config = yaml.safe_load(text)
+    assert "read from its public site" not in text and "ready-made scheme" in text
     assert config["brand"]["light"] == NEUTRAL["light"] and config["tables"]
 
 

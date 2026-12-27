@@ -41,12 +41,12 @@ FLOW = [
 ]
 CALLS = [
     {"name": "Move it", "tone": "go", "text": "The whole 95% range is above zero.",
-     "note": "Move {amount} a month from {from} to {to}. Expect about {change} a month in first payments (95% range {low} to {high})."},
+     "note": "Move {amount} a month from {from} to {to}. Expect about {value} a month in first payments (95% range {low} to {high})."},
     {"name": "Test it first", "tone": "wait", "text": "Likely better, but it could still be luck.",
-     "note": "Try {amount} for two weeks before moving it for good. The estimate is about {change} a month in first payments "
+     "note": "Try {amount} for two weeks before moving it for good. The estimate is about {value} a month in first payments "
              "(95% range {low} to {high}), so it could still be luck."},
     {"name": "Leave it", "tone": "stop", "text": "This move is not expected to pay.",
-     "note": "Leave the budget where it is. Moving {amount} from {from} to {to} gives about {change} a month in first payments "
+     "note": "Leave the budget where it is. Moving {amount} from {from} to {to} gives about {value} a month in first payments "
              "(95% range {low} to {high})."},
 ]
 
@@ -119,8 +119,8 @@ def budget(rows: list[Channel], month: str) -> dict | None:
                         cells.append(None)
                         continue
                     move = move_budget(source, target, amount, fade)
-                    cells.append([round(move.revenue), round(move.low), round(move.high), round(move.payers, 1),
-                                  names.index(move_verdict(move))])
+                    cells.append([round(move.revenue), round(move.low), round(move.high), names.index(move_verdict(move)),
+                                  round(move.payers, 1)])
     options = [{"value": row.name, "label": row.name} for row in rows]
     best, looks = rows[0], max(rows, key=lambda row: row.reported_value)
     why = (f"{looks.name} looks best in the reports at {fmt(looks.reported_value, 'ratio')}, but some of its payments were sent twice. "
@@ -129,15 +129,16 @@ def budget(rows: list[Channel], month: str) -> dict | None:
     return block(
         "whatif", month=month, why=why, calls=CALLS, cells=cells,
         axes=[
-            {"id": "from", "label": "Take from", "control": "choice", "options": options, "default": len(rows) - 1},
-            {"id": "to", "label": "Give to", "control": "choice", "options": options, "default": 0},
+            {"id": "from", "label": "Take from", "control": "choice", "options": options, "default": len(rows) - 1, "swaps_with": "to"},
+            {"id": "to", "label": "Give to", "control": "choice", "options": options, "default": 0, "swaps_with": "from"},
             {"id": "amount", "label": "Each month", "control": "slider", "default": AMOUNTS.index(5_000),
-             "options": [{"value": value, "label": f"${value:,}"} for value in AMOUNTS]},
+             "options": [{"value": value, "label": f"${value:,}", "short": f"${value / 1000:g}K"} for value in AMOUNTS]},
             {"id": "fade", "label": "Doubling a budget adds", "control": "slider", "default": FADES.index(0.7),
              "options": [{"value": value, "label": f"{(2**value - 1) * 100:.0f}%"} for value in FADES]},
         ],
         chart={"x": "amount", "title": "First payments a month, by size of the move"},
-        figures=[{"id": "change", "label": "First payments a month"}, {"id": "payers", "label": "Paying users a month"}],
+        figures=[{"label": "First payments a month", "unit": "usd", "signed": True}, {"label": "Paying users a month", "unit": "count", "signed": True}],
+        range_label="95% range", empty="{from} does not spend enough for a move this large.",
         method=[
             "A payment counts once, matched on its payment ID.",
             "Extra spend brings less each time. The slider sets how much a doubled budget would add (my assumption).",

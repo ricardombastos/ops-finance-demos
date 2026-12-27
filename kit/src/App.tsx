@@ -10,12 +10,11 @@ import { takeaway } from "./blocks/Explore"
 import { Filters } from "./blocks/Filters"
 import { Trend } from "./charts/Trend"
 import { fmt, monthName, monthYear, shortLabel } from "./format"
+import { limitScale } from "./measures"
 import { Icon } from "./icons"
 import { BoardProvider, useBoard } from "./state"
 import type { Model, Series } from "./types"
 import { Button, Choice, Mark, SPRING, Slide, save } from "./ui"
-
-const SCALE: Record<string, [number, number]> = { pct: [100, 0.5], ratio: [100, 5], rate: [1, 0.5] }
 
 function Limits() {
   const { model, send } = useBoard()
@@ -31,10 +30,10 @@ function Limits() {
     <div className="k-panel">
       <header><h3>Limits</h3>{Object.keys(moved).length > 0 && <Button onClick={() => { setMoved({}); send("limits", {}) }}>Reset</Button>}</header>
       {model.rules.map((rule) => {
-        const [scale, step] = SCALE[rule.unit] ?? [1, Math.max(rule.start / 50, 0.1)]
+        const { scale, step, max } = limitScale(rule)
         const value = moved[rule.id] ?? rule.start
         const read = (shown: number) => (Math.abs(shown / scale - rule.start) < 1e-9 ? null : shown / scale)
-        return <Slide key={rule.id} label={shortLabel(rule.label)} shown={`${rule.op === "<" ? "under" : "over"} ${fmt(value, rule.unit)}`} value={value * scale} min={0} max={rule.start * scale * 2} step={step}
+        return <Slide key={rule.id} label={shortLabel(rule.label)} shown={`${rule.op === "<" ? "under" : "over"} ${fmt(value, rule.unit)}`} value={value * scale} min={0} max={max} step={step}
           onChange={(shown) => change(rule.id, read(shown), false)} onDone={(shown) => change(rule.id, read(shown), true)} />
       })}
     </div>
@@ -78,9 +77,18 @@ function Data() {
 function Nav() {
   const { model, view, set, dark, toggleDark, still } = useBoard()
   const moved = model.rules.some((rule) => rule.limit !== rule.start)
+  // Over the scene the strip behind the bar is only blurred. Over the page it also fades into the page's color.
+  const [past, setPast] = useState(false)
+  useEffect(() => {
+    const hero = document.querySelector(".kit .k-hero")
+    if (!hero) return setPast(true)
+    const watch = new IntersectionObserver(([entry]) => setPast(!entry.isIntersecting), { rootMargin: "-90px 0px 0px 0px" })
+    watch.observe(hero)
+    return () => watch.disconnect()
+  }, [view.page])
   return (
-    <div className="k-nav-hold">
-      <nav className="k-nav" aria-label="Pages">
+    <div className={`k-nav-hold ${past ? "past" : ""}`}>
+      <nav className="k-nav k-glass" aria-label="Pages">
         <b className="k-name">{model.app.name}</b>
         <div className="k-tabs">
           {model.pages.map((page) => (
@@ -92,8 +100,8 @@ function Nav() {
         </div>
         <div className="k-tools">
           <button type="button" title="Search (Cmd K)" aria-label="Search" onClick={() => set({ search: true })}><Icon name="search" /></button>
-          <Popover><PopoverTrigger asChild><button type="button" title="Limits" aria-label="Limits" className={moved ? "on" : ""}><Icon name="limits" /></button></PopoverTrigger><PopoverContent align="end" sideOffset={12} collisionPadding={12} className="k-pop w-[340px] rounded-[14px] p-[18px]"><Limits /></PopoverContent></Popover>
-          <Popover><PopoverTrigger asChild><button type="button" title="Data" aria-label="Data" className={model.app.problem ? "on" : ""}><Icon name="data" /></button></PopoverTrigger><PopoverContent align="end" sideOffset={12} collisionPadding={12} className="k-pop w-[340px] rounded-[14px] p-[18px]"><Data /></PopoverContent></Popover>
+          <Popover><PopoverTrigger asChild><button type="button" title="Limits" aria-label="Limits" className={moved ? "on" : ""}><Icon name="limits" /></button></PopoverTrigger><PopoverContent align="end" sideOffset={12} collisionPadding={12} className="k-pop k-pane w-[340px] rounded-[14px] bg-(--pane) p-[18px]"><Limits /></PopoverContent></Popover>
+          <Popover><PopoverTrigger asChild><button type="button" title="Data" aria-label="Data" className={model.app.problem ? "on" : ""}><Icon name="data" /></button></PopoverTrigger><PopoverContent align="end" sideOffset={12} collisionPadding={12} className="k-pop k-pane w-[340px] rounded-[14px] bg-(--pane) p-[18px]"><Data /></PopoverContent></Popover>
           <button type="button" title={dark ? "Light" : "Dark"} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={(event) => toggleDark(event.currentTarget)}><Icon name={dark ? "sun" : "moon"} /></button>
         </div>
       </nav>
@@ -112,7 +120,7 @@ function Search() {
   const go = (action: () => void) => () => { set({ search: false }); action() }
   const flags = model.runs[model.runs.length - 1].flags
   return (
-    <CommandDialog open={view.search} onOpenChange={(search) => set({ search })} title="Search" description="Jump to a page, a flag or a series" className="k-search top-[14%] translate-y-0 rounded-[14px] sm:max-w-[560px]" showCloseButton={false}>
+    <CommandDialog open={view.search} onOpenChange={(search) => set({ search })} title="Search" description="Jump to a page, a flag or a series" className="k-search k-pane bg-(--pane) top-[14%] translate-y-0 rounded-[14px] sm:max-w-[560px]" showCloseButton={false}>
       <CommandInput placeholder="Go to a page or a flag, or filter" />
       <CommandList>
         <CommandEmpty>Nothing found</CommandEmpty>
@@ -132,7 +140,7 @@ function FlagDrawer() {
   const series: Series | null = flag && base ? { ...base, status: flag.kind, limit: flag.limit, expected: flag.expected, points: base.points.filter((point) => point[0] <= run.date) } : null
   return (
     <Sheet open={!!flag && !!series} onOpenChange={(open) => { if (!open) set({ flag: null }) }}>
-      <SheetContent className="k-drawer w-full gap-4 p-7 sm:max-w-[540px]" onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}>
+      <SheetContent className="k-drawer k-pane bg-(--pane) w-full gap-4 p-7 sm:max-w-[540px]" onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}>
         {flag && series && (
           <>
             <p className="k-drawer-kind"><Mark status={flag.kind} words /></p>

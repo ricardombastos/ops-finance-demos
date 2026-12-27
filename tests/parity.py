@@ -9,7 +9,8 @@ from engine.rules import fmt
 
 FILE = KIT_SOURCE / "src" / "parity.json"
 VALUES = [(0.4612, "pct"), (0.0, "pct"), (0.42401, "ratio"), (81092, "usd"), (26555, "usd"), (950, "usd"), (-1250, "usd"),
-          (2_400_000, "usd"), (10.698, "rate"), (9.0, "rate"), (1359, "count"), (21, "days"), (1.5, "weeks")]
+          (2_400_000, "usd"), (10.698, "rate"), (9.0, "rate"), (1359, "count"), (21, "days"), (1.5, "weeks"),
+          (3.684, "price"), (0.5, "price"), (1250.5, "price"), (-4.2, "price")]
 
 
 def cases() -> dict:

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Spark } from "../charts/Spark"
 import { Trend } from "../charts/Trend"
 import { changeText, dayName, fmt, monthName, monthYear, shortLabel } from "../format"
+import { Icon } from "../icons"
 import { useBoard } from "../state"
 import type { Block, Series } from "../types"
 import { Button, Choice, Mark, Tile, save } from "../ui"
@@ -20,11 +21,12 @@ export function Explore({ block, order }: { block: Block; order: number }) {
   const picked = model.series.find((item) => item.id === view.series) ?? model.series[0]
   if (!picked) return null
   const room = picked.headroom
+  const flag = model.runs[model.runs.length - 1].flags.find((item) => item.series === picked.id)
   const facts: [string, string][] = [
     ["Now", fmt(picked.points[picked.points.length - 1][1], picked.unit)],
     [picked.op === ">" ? "Limit" : "Floor", fmt(picked.limit, picked.unit)],
     [room < 0 ? "Past by" : "Room left", room < -1 ? `${(1 - room).toFixed(0)}x limit` : `${Math.abs(room * 100).toFixed(0)}%`],
-    ["Owner", picked.owner],
+    ...(flag ? [] : [["Owner", picked.owner] as [string, string]]), // with a flag, the owner stands beside the action
   ]
   const file = () => save(`${picked.id.replace(/\W+/g, "-").toLowerCase()}.csv`, `month,value\n${picked.points.map((point) => point.join(",")).join("\n")}\n`)
   return (
@@ -60,8 +62,11 @@ export function Explore({ block, order }: { block: Block; order: number }) {
           </tbody></table></div>
         )}
         <dl className="k-facts">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-        {picked.status !== "ok" && (
-          <Button icon={picked.status === "now" ? "alert" : "clock"} onClick={() => set({ flag: `${picked.id}:${picked.status}`, run: model.runs.length - 1 })}>What to do about it</Button>
+        {flag && (
+          <>
+            <p className="k-prose">{flag.text.replace("\n", " ")}</p>
+            <div className="k-todo"><Icon name="arrow" /><div><b>{flag.action}</b><small>{flag.owner}</small></div></div>
+          </>
         )}
         <p className="k-foot">{model.app.fictional}, {monthName(picked.points[0][0])} {picked.points[0][0].slice(0, 4)} to {monthName(picked.points[picked.points.length - 1][0])} {picked.points[picked.points.length - 1][0].slice(0, 4)}</p>
       </Tile>

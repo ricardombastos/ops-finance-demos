@@ -58,7 +58,7 @@ export function Trend({ series, height = 260 }: { series: Series; height?: numbe
         aria-label={`${series.entity}, ${series.label}: ${fmt(last[1], unit)}, ${word.toLowerCase()} ${fmt(limit, unit)}`}
       >
         <clipPath id={clip}><rect x={0} y={zone.y} width={width} height={zone.height} /></clipPath>
-        <rect className="k-zone" x={inset.left} y={zone.y} width={zoneWidth} height={zone.height} rx={3} />
+        <rect className={`k-zone ${zone.height > height / 2 ? "most" : ""}`} x={inset.left} y={zone.y} width={zoneWidth} height={zone.height} rx={3} />
         <line className="k-edge" x1={inset.left} x2={inset.left + zoneWidth} y1={edge} y2={edge} />
         <text className="k-edge-name" x={nameLeft ? inset.left + 6 : inset.left + zoneWidth - 6} textAnchor={nameLeft ? "start" : "end"}
           y={op === ">" ? edge - 7 : edge + 15}>{word} {fmt(limit, unit)}</text>

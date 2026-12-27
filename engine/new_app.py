@@ -11,7 +11,7 @@ import argparse
 import re
 from pathlib import Path
 
-from engine import schemes
+from engine import scene, schemes
 from engine.config import repo_root
 
 SLUG = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -28,9 +28,59 @@ links:
   Portfolio: "https://ricardombastos.com"
 tables:
   spend: [month, team, spend, budget]
-# The company's look, read from its public site: colors for both modes, heading font, card radius, and a scene.
+'''
+
+LOOK_TO_READ = '''# The company's look, read from its public site: colors for both modes, heading font, card radius, and a scene.
 # apps/pika/config.yaml is the model. Whatever is left out comes from the neutral scheme in engine/schemes.py.
 # `python -m engine.schemes show <name>` prints a ready-made block. A test checks that text stays readable.
+'''
+
+LOOK_GIVEN = '''# A ready-made scheme to start from. Replace its colors with the company's own as you find them on its site.
+# A test checks that text stays readable.
+'''
+
+DRAW_SCENE = '''"""Draws scene.webp, the picture behind the headline.
+
+    python -m apps.{slug}.draw_scene
+
+This draws the starter picture. Draw something from the company's world instead, with code and never with its artwork:
+picture = scene.Scene(top, low), then .box(), .ridge() and .sign(). Keep the left side dark and the sign light.
+"""
+from engine import scene
+from engine.config import app_dir, load_app
+
+if __name__ == "__main__":
+    brand = load_app("{slug}").brand
+    path = app_dir("{slug}") / "scene.webp"
+    picture = scene.starter(brand)
+    picture.save(path)
+    print("\\n".join(scene.problems(path, brand["scene_sign"])) or f"Drew {{path.name}}. Words can be read on it.")
+'''
+
+README = '''# {company} demo
+
+A working sample of the {role} role. All data is fictional. Nothing here is {company} data.
+
+```bash
+.venv/bin/streamlit run apps/{slug}/app.py
+```
+
+## Screens
+
+- **Overview**: say what a visitor learns here in one line.
+- **Explore**: every series the agent watches, as a chart, a table or a CSV.
+- **Agent**: past runs, a button that runs the rules again, and the Slack messages the team would get. A preview only.
+- **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
+
+The screens are blocks from the [BI kit](../../kit/README.md), listed in `board.py`.
+
+## Planted problems in the sample data
+
+| Flag | Kind | What is happening |
+| --- | --- | --- |
+| Spend against budget, Support | At this rate | Support spend climbs three points a month |
+
+`build_tables(stories=False)` returns a calm company where no rule fires. Tests check both.
 '''
 
 RULES = '''# Limits are fictional planning limits for this demo.
@@ -181,12 +231,15 @@ def scaffold(slug: str, company: str, role: str, root: Path | None = None, brand
     if app_folder.exists() or sql_folder.exists():
         raise FileExistsError(f"A demo called {slug} already exists.")
     values = {"slug": slug, "company": company, "role": role}
+    look = {**(brand or {}), "scene": "scene.webp", "scene_sign": scene.SIGN}
     files = {
         app_folder / "__init__.py": "",
-        app_folder / "config.yaml": CONFIG.format(**values) + (schemes.as_yaml(brand) if brand else ""),
+        app_folder / "config.yaml": CONFIG.format(**values) + (LOOK_GIVEN if brand else LOOK_TO_READ) + schemes.as_yaml(look),
         app_folder / "rules.yaml": RULES,
         app_folder / "seed.py": SEED.format(**values),
         app_folder / "board.py": BOARD.format(**values),
+        app_folder / "draw_scene.py": DRAW_SCENE.format(**values),
+        app_folder / "README.md": README.format(**values),
         app_folder / "app.py": APP.format(**values),
         app_folder / "business.yaml": BUSINESS.format(**values),
         app_folder / "explanations.json": "{}\n",
@@ -195,7 +248,8 @@ def scaffold(slug: str, company: str, role: str, root: Path | None = None, brand
     for path, content in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-    return list(files)
+    scene.starter(look).save(app_folder / "scene.webp")
+    return [*files, app_folder / "scene.webp"]
 
 
 def main() -> None:

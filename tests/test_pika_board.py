@@ -40,8 +40,9 @@ def test_every_cell_of_the_budget_table_is_the_real_calculation(ctx, pages):
                         assert cell is None
                         continue
                     move = move_budget(channels[a["value"]], channels[b["value"]], amounts[k]["value"], fades[m]["value"])
-                    assert cell[:4] == [round(move.revenue), round(move.low), round(move.high), round(move.payers, 1)]
-                    assert data["calls"][cell[4]]["name"] == move_verdict(move)
+                    value, low, high, call, payers = cell
+                    assert [value, low, high, payers] == [round(move.revenue), round(move.low), round(move.high), round(move.payers, 1)]
+                    assert data["calls"][call]["name"] == move_verdict(move)
                     checked += 1
     assert checked == 72
 
@@ -54,7 +55,7 @@ def test_the_default_move_is_worst_to_best_and_says_move_it(pages):
         stride //= len(axis["options"])
         index += axis["default"] * stride
         picked.append(axis["options"][axis["default"]]["value"])
-    assert picked[:2] == ["TikTok", "Google"] and data["calls"][data["cells"][index][4]]["name"] == "Move it"
+    assert picked[:2] == ["TikTok", "Google"] and data["calls"][data["cells"][index][3]]["name"] == "Move it"
 
 
 @pytest.mark.parametrize("channel, cause", [("TikTok", "click_rate"), ("Creator launches", "signup_rate"), ("Google", None)])

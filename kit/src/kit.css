@@ -32,7 +32,8 @@
 }
 
 /* ---------- ground ---------- */
-.kit { --r: 10px; --ease: cubic-bezier(.32,.72,0,1); position: relative; min-height: 100vh; background: var(--page); color: var(--text); font: 400 14px/1.45 var(--font), system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-align: left; }
+.kit { --r: 10px; --ease: cubic-bezier(.32,.72,0,1); --pane: color-mix(in srgb, var(--tile) 88%, transparent); --edge: rgba(255,255,255,.55); --shine: rgba(255,255,255,.9); --rim: rgba(0,0,0,.07); position: relative; min-height: 100vh; background: var(--page); color: var(--text); font: 400 14px/1.45 var(--font), system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-align: left; }
+.kit.dark { --edge: rgba(255,255,255,.14); --shine: rgba(255,255,255,.24); --rim: rgba(0,0,0,.4); }
 .kit *, .kit *::before, .kit *::after { box-sizing: border-box; border: 0 solid var(--border); font-family: inherit; letter-spacing: normal; }
 .kit :is(h1,h2,h3,h4,p,dl,dd,dt,ol,ul,figure,pre) { margin: 0; padding: 0; }
 .kit :is(ol,ul) { list-style: none; }
@@ -65,41 +66,55 @@
 .k-empty { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 24px 0 !important; }
 .k-title { font-size: 34px !important; font-stretch: 125% !important; text-transform: uppercase; line-height: 1.1 !important; padding-top: 104px !important; padding-bottom: 24px !important; }
 
+/* ---------- glass ---------- */
+/* Only what floats over the page is glass: the top bar, the two menus, the flag panel and search. Everything on the page is solid.
+   --glass is worked out in engine/schemes.py: as clear as it can be with labels still read over black and white. */
+.k-glass, .k-pane { -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+.k-glass { background: color-mix(in srgb, var(--tile) var(--glass, 72%), transparent); box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--shine), 0 0 0 1px var(--rim), 0 6px 20px rgba(0,0,0,.12); }
+.k-drawer { --pane: color-mix(in srgb, var(--tile) 96%, transparent); } /* it holds a chart, so it is close to solid */
+.kit .k-pane { border-color: var(--edge); }
+.k-pane :is(small, .row span), .k-drawer [data-slot=sheet-description] { color: var(--soft) !important; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .kit, .k-drawer { --pane: var(--tile); } .k-glass { background: var(--tile); } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .kit, .k-drawer { --pane: var(--tile); } .k-glass, .k-pane { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .k-glass { background: var(--tile); box-shadow: inset 0 0 0 1px var(--border-strong); } .kit .k-pane { border-color: var(--border-strong); } .k-nav-hold::before { display: none; }
+}
+
 /* ---------- top bar ---------- */
 .k-nav-hold { position: sticky; top: 12px; z-index: 40; height: 0; }
-.k-nav { display: flex; align-items: center; gap: 16px; height: 52px; width: calc(100% - 48px); max-width: 1200px; margin: 0 auto; padding: 0 8px 0 18px !important; color: var(--nav-text); background: color-mix(in srgb, var(--nav) 92%, transparent); backdrop-filter: blur(14px); border-radius: 14px; }
+.k-nav-hold.past::before { background-color: color-mix(in srgb, var(--page) 80%, transparent); }
+.k-nav-hold::before { content: ""; transition: background-color .2s; position: absolute; inset: -12px 0 auto; height: 84px; pointer-events: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 45%, rgba(0,0,0,.7) 65%, rgba(0,0,0,.25) 85%, transparent); mask-image: linear-gradient(#000 45%, rgba(0,0,0,.7) 65%, rgba(0,0,0,.25) 85%, transparent); }
+.k-nav { position: relative; display: flex; align-items: center; gap: 16px; height: 52px; width: calc(100% - 48px); max-width: 1200px; margin: 0 auto; padding: 0 8px 0 18px !important; color: var(--text); border-radius: 17px; }
 .k-name { font-weight: 600; font-stretch: 112%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
 .k-tabs { display: flex; gap: 2px; margin: 0 auto; }
-.k-tabs button, .k-tools button { position: relative; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 9px; color: color-mix(in srgb, var(--nav-text) 78%, transparent); transition: color .12s; white-space: nowrap; }
-.k-tabs button:hover, .k-tools button:hover, .k-tools button[data-state=open] { color: var(--nav-text); }
+.k-tabs button, .k-tools button { position: relative; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 9px; font-weight: 500; transition: background .12s; white-space: nowrap; }
+.k-tabs button:not([aria-current]):hover, .k-tools button:hover, .k-tools button[data-state=open] { background: color-mix(in srgb, var(--text) 9%, transparent); }
 .k-tools button { width: 36px; padding: 0; justify-content: center; }
-.k-tools button:hover, .k-tools button[data-state=open] { background: color-mix(in srgb, var(--nav-text) 13%, transparent); }
-.k-tools button.on::after { content: ""; position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--mark); }
+.k-tools button.on::after { content: ""; position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--hot-edge); }
 .k-tabs button > :not(.k-tab-on) { position: relative; }
 .k-tabs button[aria-current] { color: var(--on-mark); }
 .k-tab-on { position: absolute; inset: 0; background: var(--mark); border-radius: 9px; }
-.kit .k-nav :focus-visible { outline-color: var(--mark); }
 .k-tools { display: flex; gap: 2px; }
 
 /* ---------- the scene ---------- */
 .k-hero { --h: max(372px, 28vw); --w: max(100vw, calc(var(--h) * var(--shape))); --high: calc(var(--w) / var(--shape)); position: relative; height: var(--h); color: #fff; }
-.k-scene { position: absolute; inset: 0; overflow: hidden; background: var(--sky, var(--nav)); }
+.k-scene { position: absolute; inset: 0; overflow: hidden; background: var(--sky); }
 .k-scene img { position: absolute; top: 0; right: 0; width: var(--w); height: auto; max-width: none; aspect-ratio: var(--shape); }
 .k-billboard { position: absolute; top: calc(var(--high) * var(--sign-y)); right: calc(var(--w) * (1 - var(--sign-x) - var(--sign-w))); width: calc(var(--w) * var(--sign-w)); height: calc(var(--high) * var(--sign-h)); overflow: hidden; container-type: size; color: #111; }
 .k-scene.plain .k-billboard { top: 88px; bottom: 78px; right: max(24px, calc(50% - 600px)); width: min(34%, 380px); height: auto; background: var(--tile); color: var(--text); border-radius: var(--card-radius); }
 .k-scene.plain .k-billboard span { color: var(--muted); }
 .k-billboard > div { position: absolute; inset: 0; padding: 0 5%; text-wrap: balance; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqh; text-align: center; }
 .k-billboard span { font-size: 12cqh; line-height: 1.15; color: #45423b; }
-.k-billboard b { font-size: min(45cqh, calc(125cqw / var(--chars, 5))); line-height: 1; font-weight: 600; font-stretch: 125%; }
+.k-billboard b { letter-spacing: -.02em; font-size: min(45cqh, calc(125cqw / var(--chars, 5))); line-height: 1; font-weight: 600; font-stretch: 125%; }
 .k-hero-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 6.5vw !important; padding-top: 74px !important; }
 .k-hero-text p { color: rgba(255,255,255,.9); margin-bottom: 12px !important; }
-.k-hero-text h1 { font-size: clamp(30px, 3.9vw, 60px); font-stretch: 125%; line-height: 1.04; text-transform: uppercase; max-width: 13.5em; width: 56%; padding: 0; color: #fff; }
+.k-hero-text h1 { letter-spacing: -.01em; font-size: clamp(30px, 3.9vw, 60px); font-stretch: 125%; line-height: 1.04; text-transform: uppercase; max-width: 13.5em; width: 56%; padding: 0; color: #fff; }
 .k-hero-figures { position: absolute; left: 0; right: 0; bottom: -52px; z-index: 2; }
 .k-figures { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); background: var(--tile); color: var(--text); border: 1px solid var(--border) !important; border-radius: var(--card-radius); box-shadow: 0 10px 30px rgba(20,18,12,.10); }
 .k-figures > div { padding: 18px 24px 16px; min-width: 0; }
 .k-figures > div + div { border-left: 1px solid var(--line); }
 .k-figures dt { color: var(--muted); }
-.k-figures dd:first-of-type { font-size: 30px; font-weight: 600; font-stretch: 116%; line-height: 1.2; }
+.k-figures dd:first-of-type { letter-spacing: -.01em; font-size: 30px; font-weight: 600; font-stretch: 116%; line-height: 1.2; }
 .k-figure-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-top: 4px !important; }
 .k-figure-foot > span { white-space: nowrap; } .k-figure-foot i { font-style: normal; color: var(--muted); }
 .k-figure-foot .worse { color: var(--brick); }
@@ -123,6 +138,10 @@
 .k-button.primary { background: var(--button) !important; color: var(--on-button) !important; border-color: var(--button) !important; }
 .k-problem { display: flex; gap: 8px; align-items: center; color: var(--brick); padding-bottom: 12px !important; }
 
+/* Pressed is felt at once, not on release. */
+:is(.k-button, .k-choice button, .k-time > div button, .k-tabs button, .k-tools button, .k-files button) { transition: color .12s, background .12s, border-color .12s, transform .1s; }
+:is(.k-button, .k-choice button, .k-time > div button, .k-tabs button, .k-tools button, .k-files button):active:not(:disabled) { transform: scale(.97); }
+
 /* ---------- marks and keys ---------- */
 .k-mark { display: inline-flex; align-items: center; gap: 7px; }
 .k-mark.now { color: var(--brick); } .k-mark.forecast { color: var(--ahead); } .k-mark.ok { color: var(--faint); }
@@ -144,6 +163,10 @@
 .k-rank .track i { display: block; height: 100%; background: var(--tan); border-radius: 0 4px 4px 0; transition: background .15s; }
 .k-rank .lead .solid { background: var(--data); }
 .k-rank .track .ghost { background: var(--hot); box-shadow: inset 0 0 0 1px var(--hot-edge); }
+.k-rank .track.dots { position: relative; } .k-rank .track.dots::before { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--border); }
+.k-rank .track.dots .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 2px var(--tile); }
+.k-rank .lead .track.dots .dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--data); }
+.k-rank .track.dots .ghost { position: absolute; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; }
 .k-rank button:hover .name { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .k-rank-zone { position: absolute; inset: 0 72px 0 140px; pointer-events: none; }
 .k-rank-zone div { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--brick) 6%, transparent); border: 0 solid color-mix(in srgb, var(--brick) 55%, transparent); }
@@ -189,7 +212,7 @@ button.k-flow-row { border-top: 1px solid var(--line); }
 .k-line { fill: none; stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .k-line.past { stroke: var(--brick); }
 .k-zone { fill: color-mix(in srgb, var(--brick) 7%, transparent); }
-.k-edge { stroke: color-mix(in srgb, var(--brick) 60%, transparent); stroke-width: 1; }
+.k-zone.most { opacity: .55; } .k-edge { stroke: color-mix(in srgb, var(--brick) 60%, transparent); stroke-width: 1; }
 .kit .k-edge-name { fill: var(--brick); }
 .k-ahead { stroke: var(--ahead); stroke-width: 2; stroke-dasharray: 0 6; stroke-linecap: round; }
 .k-hit { fill: var(--tile); stroke: var(--ahead); stroke-width: 2; }
@@ -261,24 +284,25 @@ button.k-flow-row { border-top: 1px solid var(--line); }
 .k-slack > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 12px 20px 16px; padding: 10px 12px; border: 1px solid var(--s-border) !important; border-radius: 8px; color: var(--s-muted); font-size: 14px; } .k-slack .none { padding: 16px 20px !important; color: var(--s-muted); }
 
 /* ---------- about ---------- */
-.k-sources { margin-bottom: 20px; } .k-sources section { border-top: 1px solid var(--line); } .k-sources section > button { display: grid; grid-template-columns: 1fr auto 16px; gap: 10px; align-items: center; width: 100%; min-height: 46px; font-weight: 600; } .k-sources section > button svg { transition: transform .33s var(--ease); } .k-sources [aria-expanded=true] svg { transform: rotate(90deg); }
+.k-sources { margin-bottom: 20px; } .k-sources section { border-top: 1px solid var(--line); padding: 18px 0 2px; } .k-sources h3 { margin-bottom: 12px !important; font-size: 16px; }
 .k-sources article { padding: 0 0 16px; max-width: 68ch; } .kit .k-sources h4 { font-size: 14px; font-weight: 600; } .k-sources p { color: var(--soft); margin: 2px 0 4px !important; }
+.k-code { align-self: start; position: sticky; top: 80px; }
 .k-links { display: flex; gap: 18px; margin-top: 14px !important; } .k-links a { display: inline-flex; gap: 5px; align-items: center; font-weight: 500; }
 .k-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; } .k-files button { min-height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: 13px; } .k-files button[aria-pressed=true] { color: var(--text); border-color: var(--text); }
-.kit pre { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); color: var(--soft); border-radius: var(--r); padding: 14px; overflow: auto; max-height: 520px; white-space: pre; }
+.kit pre { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: slashed-zero; background: var(--card); color: var(--soft); border-radius: var(--r); padding: 14px; overflow: auto; max-height: 520px; white-space: pre; }
 .k-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted); padding-top: 28px !important; padding-bottom: 36px !important; } .k-end a + a { margin-left: 16px; }
 
 /* ---------- panels ---------- */
 .k-pop { box-shadow: 0 16px 40px rgba(0,0,0,.18); max-height: calc(100vh - 100px); overflow: auto; }
 .k-panel { display: grid; gap: 18px; } .k-panel header { display: flex; justify-content: space-between; align-items: center; min-height: 36px; } .k-panel .row { display: flex; justify-content: space-between; gap: 8px; } .k-panel .bad { color: var(--brick); } .k-panel p { color: var(--soft); }
 .k-drawer { overflow-y: auto; } .k-drawer h2 { font-size: 23px; line-height: 1.2; padding-right: 24px !important; } .k-drawer [data-slot=sheet-description] { margin-top: -10px !important; color: var(--muted); } .k-drawer > * { flex: none; } .kit .k-drawer .k-foot { margin: 0 !important; }
-.k-todo { display: grid; grid-template-columns: 16px 1fr; gap: 12px; padding: 14px 16px; border: 1px solid var(--border) !important; border-radius: var(--r); } .k-todo svg { margin-top: 3px; } .k-todo div { display: grid; } .k-todo b { font-weight: 600; }
+.k-prose + .k-todo { margin-top: 14px; } .k-todo { display: grid; grid-template-columns: 16px 1fr; gap: 12px; padding: 14px 16px; border: 1px solid var(--border) !important; border-radius: var(--r); } .k-todo svg { margin-top: 3px; } .k-todo div { display: grid; } .k-todo b { font-weight: 600; }
 .k-search [cmdk-input] { font-size: 16px; border: 0; outline: none; background: none; color: inherit; width: 100%; } .k-search [cmdk-list] { max-height: 380px; overflow: auto; padding-bottom: 8px; } .k-search [cmdk-item] { display: flex; gap: 10px; align-items: center; min-height: 38px; border-radius: 8px; cursor: pointer; } .k-search [cmdk-item][data-selected=true] { background: var(--card); } .k-search [cmdk-item] svg { width: 16px !important; height: 16px !important; } .k-search [cmdk-group-heading] { font-size: 13px; padding: 10px 8px 4px; }
 
 /* ---------- smaller windows ---------- */
 @media (max-width: 1180px) { .k-controls { grid-template-columns: 1fr; } .k-controls:not(.sliders) > div:first-child { justify-content: start; } .k-tabs button > span:last-child { display: none; } .k-tabs button[aria-current] > span:last-child { display: inline; } }
 @media (max-width: 960px) {
-  .k-detail { position: static; order: -1; scroll-margin-top: 80px; }
+  .k-detail, .k-code { position: static; } .k-detail { order: -1; scroll-margin-top: 80px; }
   .k-span-4, .k-span-5, .k-span-7, .k-span-8 { grid-column: span 12; }
   .k-figures { grid-template-columns: 1fr 1fr; } .k-figures > div:nth-child(3) { border-left: 0; } .k-figures > div:nth-child(n+3) { border-top: 1px solid var(--line); } .k-figures > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .k-hero-figures { position: relative; bottom: auto; } .k-hero { height: auto; padding-top: calc(var(--h) - 48px); } .k-scene, .k-hero-text { height: var(--h); bottom: auto; } .k-filters-hold { padding-top: 16px !important; }
@@ -304,7 +328,8 @@ button.k-flow-row { border-top: 1px solid var(--line); }
 }
 /* Radix pins the body while a panel is open. Streamlit's app is absolutely placed inside it, so a pinned, empty body hides the page. */
 html body[data-scroll-locked] { position: static !important; }
-html[data-kit-theme]::view-transition-old(root), /* Radix pins the body while a panel is open. Streamlit's app is absolutely placed inside it, so a pinned, empty body hides the page. */
-html body[data-scroll-locked] { position: static !important; }
-html[data-kit-theme]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-@media (prefers-reduced-motion: reduce) { .kit *, .kit *::before, .kit *::after { transition-duration: 0s !important; animation-duration: .01ms !important; } }
+html[data-kit-theme]::view-transition-old(root), html[data-kit-theme]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* A finger needs 44px. */
+@media (pointer: coarse) { .kit :is(.k-choice, .k-time > div, .k-files) button, .kit :is(.k-tabs, .k-tools) button, .kit .k-button, .k-slack .actions button { min-height: 44px; } .k-nav { height: 56px; } .k-button.icon { width: 44px; } }
+/* Without movement, colors and opacity still change, so a click is still seen to do something. */
+@media (prefers-reduced-motion: reduce) { .kit *, .kit *::before, .kit *::after { transition-property: color, background-color, border-color, opacity !important; animation-duration: .01ms !important; } }

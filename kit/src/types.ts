@@ -70,6 +70,15 @@ export interface Block {
   span: number
   [prop: string]: any
 }
+/** One input of a what-if. */
+export interface Axis {
+  id: string
+  label: string
+  control: "choice" | "slider"
+  options: { value: any; label: string; short?: string }[]
+  default: number
+  swaps_with?: string
+}
 export interface Page {
   key: string
   title: string

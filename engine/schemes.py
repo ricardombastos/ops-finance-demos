@@ -1,6 +1,6 @@
 """Color schemes for a demo: a neutral one, and any of the ready-made themes on tweakcn.com.
 
-    python -m engine.schemes list
+    python -m engine.schemes list                 # every scheme with its main colors and font
     python -m engine.schemes show supabase        # prints a brand block to paste into apps/<slug>/config.yaml
 
 Start from the company's own colors whenever its site shows them. A scheme is the fallback, and a quick way to try a look.
@@ -17,18 +17,18 @@ import yaml
 
 SITE = "https://tweakcn.com/r"
 NAMES = ("page", "tile", "card", "text", "soft", "muted", "faint", "border", "border-strong", "line", "data", "button",
-         "on-button", "nav", "nav-text", "mark", "on-mark", "hot", "hot-edge", "tan", "brick", "ahead")
+         "on-button", "sky", "mark", "on-mark", "hot", "hot-edge", "tan", "brick", "ahead")
 NEUTRAL = {
     "light": {
         "page": "#fafafa", "tile": "#ffffff", "card": "#f5f5f5", "text": "#0a0a0a", "soft": "#262626", "muted": "#525252",
         "faint": "#666666", "border": "#e5e5e5", "border-strong": "#b8b8b8", "line": "#ededed", "data": "#262626",
-        "button": "#171717", "on-button": "#ffffff", "nav": "#0a0a0a", "nav-text": "#fafafa", "mark": "#ffffff", "on-mark": "#0a0a0a",
+        "button": "#171717", "on-button": "#ffffff", "sky": "#0a0a0a", "mark": "#0a0a0a", "on-mark": "#ffffff",
         "hot": "#ffd58a", "hot-edge": "#d9a23c", "tan": "#d4d4d4", "brick": "#b0301c", "ahead": "#8a6500",
     },
     "dark": {
         "page": "#0a0a0a", "tile": "#171717", "card": "#262626", "text": "#fafafa", "soft": "#d9d9d9", "muted": "#a1a1a1",
         "faint": "#8f8f8f", "border": "#2e2e2e", "border-strong": "#525252", "line": "#262626", "data": "#e5e5e5",
-        "button": "#fafafa", "on-button": "#0a0a0a", "nav": "#0a0a0a", "nav-text": "#fafafa", "mark": "#fafafa", "on-mark": "#0a0a0a",
+        "button": "#fafafa", "on-button": "#0a0a0a", "sky": "#0a0a0a", "mark": "#fafafa", "on-mark": "#0a0a0a",
         "hot": "#7a5a1e", "hot-edge": "#c08f34", "tan": "#737373", "brick": "#f2917f", "ahead": "#e5c76b",
     },
 }
@@ -90,6 +90,15 @@ def ink_on(ground: Color) -> Color:
     return max(((0.04, 0.04, 0.04), (1.0, 1.0, 1.0)), key=lambda ink: contrast(ink, ground))
 
 
+def glass(tile: Color, ink: Color, least: float = 0.66) -> float:
+    """How solid a floating bar has to be for its labels to be read over the lightest and the darkest thing that scrolls
+    under it. As clear as possible, but never clearer than `least`."""
+    for step in range(round(least * 100), 100):
+        if all(contrast(ink, mix(tile, behind, step / 100)) >= 4.5 for behind in ((1.0, 1.0, 1.0), (0.0, 0.0, 0.0))):
+            return step / 100
+    return 1.0
+
+
 # ---------- a scheme from a theme ----------
 
 def _mode(theme: dict[str, str], mode: str) -> dict[str, str]:
@@ -100,14 +109,14 @@ def _mode(theme: dict[str, str], mode: str) -> dict[str, str]:
     colorful = lambda color: max(color) - min(color) > 0.12
     mark = next((color for color in (get("primary"), get("chart-1"), get("accent")) if colorful(color)), get("primary"))
     button = get("primary")
-    nav = text if mode == "light" else page
+    sky = text if mode == "light" else page
     status = NEUTRAL[mode]
     muted = get("muted-foreground")
     if contrast(muted, tile) > contrast(mix(text, tile, 0.75), tile):  # some themes make small text as strong as body text
         muted = mix(text, tile, 0.75)
     muted = readable(muted, grounds, text)
-    if contrast(mark, nav) < 1.6:  # the active tab has to stand out from the bar it sits on
-        mark = ink_on(nav)
+    if not colorful(mark) and contrast(mark, tile) < 1.6:  # the active tab has to stand out from the bar it sits on
+        mark = ink_on(tile)
     # The tint behind a picked filter: as much of the brand color as still lets text be read on it.
     tints = [mix(mark, tile, share / 20) for share in range(10 if colorful(mark) else 6, 0, -1)]
     hot = next((tint for tint in tints if contrast(text, tint) >= 4.6), tile)
@@ -115,7 +124,7 @@ def _mode(theme: dict[str, str], mode: str) -> dict[str, str]:
         "page": page, "tile": tile, "card": get("muted"), "text": text, "soft": mix(text, tile, 0.88), "muted": muted,
         "faint": readable(mix(muted, tile, 0.85), grounds, text), "border": mix(text, tile, 0.13), "border-strong": mix(text, tile, 0.34),
         "line": mix(text, tile, 0.09), "data": mix(text, tile, 0.88), "button": button, "on-button": ink_on(button),
-        "nav": nav, "nav-text": ink_on(nav), "mark": mark, "on-mark": ink_on(mark),
+        "sky": sky, "mark": mark, "on-mark": ink_on(mark),
         "hot": hot, "hot-edge": mix(mark, text, 0.75), "tan": mix(muted, tile, 0.42),
         "brick": readable(parse(status["brick"]), grounds, text), "ahead": readable(parse(status["ahead"]), grounds, text),
     }
@@ -151,9 +160,16 @@ def as_yaml(brand: dict) -> str:
     return yaml.safe_dump({"brand": brand}, sort_keys=False, allow_unicode=True)
 
 
+def describe(item: dict) -> str:
+    """One line per scheme, enough to choose from: the colors a visitor would notice, and the font."""
+    brand = from_theme(item)
+    light = brand["light"]
+    return f"{item['name']:<22} page {light['page']}  picked {light['mark']}  button {light['button']}  dark page {brand['dark']['page']}  {brand['heading_font']}"
+
+
 def main(words: list[str]) -> None:
     if words == ["list"]:
-        print("\n".join(item["name"] for item in fetch("registry")["items"]))
+        print("\n".join(describe(item) for item in fetch("registry")["items"] if "cssVars" in item))
     elif len(words) == 2 and words[0] == "show":
         print(as_yaml(from_theme(fetch(f"themes/{words[1]}"))), end="")
     else:

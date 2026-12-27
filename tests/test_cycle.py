@@ -69,3 +69,19 @@ def test_live_mode_adds_to_the_cache_instead_of_replacing_it(tmp_path, monkeypat
     assert cycle.main(["--app", "corgi", "--explain", "claude-live", "--out", str(tmp_path / "out")]) == 0
     cache = json.loads((tmp_path / "explanations.json").read_text())
     assert cache["keep"] == {"text": "kept"} and len(cache) == 5
+
+
+def test_notes_lists_what_each_note_may_say_and_which_saved_ones_are_used(tmp_path, monkeypatch, capsys):
+    """Writing the notes by hand needs the exact key and the exact figures. This prints both, and runs without a key."""
+    cycle = _point_cache_at(tmp_path, monkeypatch)
+    flags = run_cycle("corgi", explain_mode="template").flags
+    good, bad = (cycle.flag_key(flag) for flag in flags[:2])
+    (tmp_path / "explanations.json").write_text(json.dumps({good: {"text": "It is rising."}, bad: {"text": "It is 123.4% now."}, "old:x:now:1": {"text": "gone"}}))
+    rows = {row["key"]: row for row in cycle.notes("corgi")}
+    assert len(rows) == len(flags) and rows[good]["status"] == "used"
+    assert rows[bad]["status"] == "not used: 123.4% is not in the data"
+    assert {row["status"] for key, row in rows.items() if key not in (good, bad)} == {"not written yet"}
+    assert all(row["figures"] and row["template"] for row in rows.values())
+    assert cycle.main(["--app", "corgi", "--notes"]) == 0
+    printed = capsys.readouterr().out
+    assert good in printed and "1 saved note no longer matches a flag: old:x:now:1" in printed

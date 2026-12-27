@@ -38,6 +38,7 @@ engine/              shared by every demo, knows nothing about any company
   bi.py              turns a demo's board into one model for the BI kit, and checks it
   bi_dist/           the built kit, committed, so running a demo needs no Node
   schemes.py         ready-made color schemes, and any tweakcn theme as a brand block
+  scene.py           draws the picture behind the headline, and checks that words can be read on it
   abtest.py          is an A/B result strong enough to act on
   shell.py           saved results and data sources; also the page frame of the two older demos
   pages_common.py    screens every demo gets: monitor, one page per tracked metric, Slack preview, how it works

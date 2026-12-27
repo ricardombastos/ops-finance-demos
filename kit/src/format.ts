@@ -24,7 +24,7 @@ export function fmt(value: number, unit: Unit): string {
       return `${sign}$${commas(size)}`
     }
     case "price":
-      return `$${round(value, 2)}`
+      return `${value < 0 ? "-" : ""}$${Number(round(Math.abs(value), 2)).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
     case "ratio":
       return `${round(value, 2)}x`
     case "days":
@@ -47,6 +47,19 @@ export function changeText(before: number, after: number, unit: Unit): string {
     return `${points >= 0.05 ? "+" : ""}${(Math.abs(points) < 0.05 ? 0 : points).toFixed(1)} pts`
   }
   return before ? signedPct(after / before - 1, 1) : ""
+}
+
+/** A figure of a what-if: whole dollars instead of $1.2K, and a plus sign when it is a change. */
+export function amount(value: number, unit: Unit, signed = false): string {
+  const text = unit === "usd" ? money(value) : fmt(value, unit)
+  return signed && value > 0 && /[1-9]/.test(text) ? `+${text}` : text
+}
+/** How a key figure moved since the month before. */
+export function change(before: number, after: number, unit: Unit): { text: string; up: boolean; steady: boolean } {
+  const up = after >= before
+  const steady = unit === "pct" ? Math.abs(after - before) < 0.001 : before !== 0 && Math.abs(after / before - 1) < 0.01
+  if (steady || after === before) return { text: "Steady", up, steady: true }
+  return { text: changeText(before, after, unit) || `${up ? "up" : "down"} from ${fmt(before, unit)}`, up, steady: false }
 }
 
 const NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

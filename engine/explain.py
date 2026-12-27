@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass
 
 from engine.config import app_dir
-from engine.rules import Flag, fmt, fmt_limit
+from engine.rules import Flag, fmt, fmt_limit, limit_word
 
 MODEL = "claude-haiku-5-5"
 NUMBER = re.compile(r"\$?\d[\d,]*(?:\.\d+)?[%KMBx]?")
@@ -53,24 +53,29 @@ def _template(flag: Flag) -> str:
         )
     else:
         side = "past" if flag.op == ">" else "below"
-        first = f"{flag.label} for {flag.entity} is {actual}, {side} its {fmt_limit(flag.threshold, flag.unit)} limit as of {_day(flag.as_of)}."
+        first = f"{flag.label} for {flag.entity} is {actual}, {side} its {fmt_limit(flag.threshold, flag.unit)} {limit_word(flag.op)} as of {_day(flag.as_of)}."
     values = [row["value"] for row in flag.evidence_rows if isinstance(row.get("value"), (int, float))]
     if not values:
         return first
     return f"{first}\nLast {len(values)} periods: {fmt(values[0], flag.unit)} to {fmt(values[-1], flag.unit)}."
 
 
-def allowed_numbers_only(text: str, flag: Flag) -> bool:
-    """True when every figure in the text is one the engine produced (dates and counts aside)."""
+def foreign_numbers(text: str, flag: Flag) -> list[str]:
+    """The figures in the text that the engine did not produce (dates and counts aside)."""
     allowed = set(flag.numbers()) | {part for number in flag.numbers() for part in NUMBER.findall(number)}
+    found = []
     for token in NUMBER.findall(text):
         token = token.rstrip(".,")
         if token in allowed:
             continue
         if token.isdigit() and (int(token) <= 31 or 2000 <= int(token) <= 2100):
             continue  # a day of the month, a period count or a year
-        return False
-    return True
+        found.append(token)
+    return found
+
+
+def allowed_numbers_only(text: str, flag: Flag) -> bool:
+    return not foreign_numbers(text, flag)
 
 
 def _usable(text: str, flag: Flag) -> bool:

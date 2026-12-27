@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from engine.explain import allowed_numbers_only, explain, flag_key
+from engine.explain import allowed_numbers_only, explain, flag_key, foreign_numbers
 from tests.helpers import forecast_flag, now_flag
 
 
@@ -32,6 +32,21 @@ def test_template_forecast_text():
         "At this rate, Loss ratio for cyber reaches 65.0% around Feb 14 (now 60.0%, projected 68.8%).\n"
         "Last 6 periods: 50.0% to 60.0%."
     )
+
+
+def test_the_template_calls_a_floor_a_floor():
+    flag = now_flag(op="<", threshold=0.90, actual=0.88)
+    assert explain(flag, "template").text.startswith("Loss ratio for cyber is 88.0%, below its 90.0% floor as of Dec 14.")
+
+
+def test_a_price_keeps_its_dollar_sign_and_cents():
+    flag = now_flag(unit="price", threshold=3.3, actual=3.684, evidence_rows=[])
+    assert explain(flag, "template").text == "Loss ratio for cyber is $3.68, past its $3.30 limit as of Dec 14."
+
+
+def test_the_figure_that_is_not_in_the_data_is_named():
+    assert foreign_numbers("It was 60.0%, then 99.9%.", now_flag()) == ["99.9%"]
+    assert foreign_numbers("It was 60.0%, now 70.0%.", now_flag()) == []
 
 
 def test_template_numbers_are_allowed():

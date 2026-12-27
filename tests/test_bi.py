@@ -137,6 +137,90 @@ def test_a_block_with_a_missing_option_says_which():
         bi.board_page("x", "X", "rocket")
 
 
+def _board(**changes) -> dict:
+    """The smallest board with two ways of counting. Each test breaks one thing in it."""
+    board = {
+        "facts": [{"month": "2026-11-30", "entity": name, "good": 9.0, "better": 8.0, "all": 10.0} for name in ("North", "South")],
+        "entities": ["North", "South"], "entity_label": "Depot",
+        "readings": [{"id": "raw", "label": "Raw"}, {"id": "fixed", "label": "Fixed"}],
+        "measures": [{"id": "share", "label": "Share", "unit": "pct", "num": {"raw": "good", "fixed": "better"}, "den": {"raw": "all", "fixed": "all"}}],
+        "pages": [bi.board_page("overview", "Overview", "home",
+                  bi.block("hero", measure="share", measures=["share"], headline={"raw": "a", "fixed": "b"}, board={"label": "Share"}),
+                  bi.block("rank", measure="share", title={"same": "a", "raw": "b", "fixed": "c"}))],
+    }
+    return {**board, **changes}
+
+
+def _with(index: int, **options) -> dict:
+    board = _board()
+    board["pages"][0]["blocks"][index].update(options)
+    return board
+
+
+def test_a_complete_board_passes_the_check():
+    bi.check_board(_board(), {"on_time"})
+
+
+def test_a_measure_counted_one_way_needs_one_title():
+    """Its order cannot change with the reading, so asking for the other titles would be asking for dead text."""
+    board = _with(1, title={"same": "a"})
+    board["measures"][0]["num"] = {"raw": "good", "fixed": "good"}
+    bi.check_board(board, {"on_time"})
+
+
+@pytest.mark.parametrize("board, words", [
+    (_with(1, title={"raw": "b", "fixed": "c"}), "rank.*title.*same"),
+    (_with(1, title={"same": "a"}), "rank.*title.*raw, fixed"),
+    (_with(0, headline={"raw": "a"}), "hero.*headline.*fixed"),
+    (_with(1, measure="speed"), "rank.*measure 'speed'.*share"),
+    (_with(0, measures=["share", "speed"]), "hero.*measure 'speed'"),
+    (_with(1, rule="late"), "rank.*rule 'late'.*on_time"),
+    (_with(1, draw="pie"), "rank.*draw.*bars, dots"),
+    (_board(measures=[{"id": "share", "label": "Share", "unit": "percent", "num": {"raw": "good", "fixed": "good"}}]), "unit 'percent'.*pct"),
+    (_board(measures=[{"id": "share", "label": "Share", "unit": "count", "num": {"raw": "good"}}]), "share.*num.*fixed"),
+    (_board(measures=[{"id": "share", "label": "Share", "unit": "count", "num": {"raw": "good", "fixed": "goood"}}]), "share.*'goood'.*facts"),
+])
+def test_a_mistake_in_a_board_is_named_before_the_page_is_drawn(board, words):
+    """The kit would only show an empty page. Python says what is wrong and what it could have been."""
+    with pytest.raises(ValueError, match=words):
+        bi.check_board(board, {"on_time"})
+
+
+def test_the_units_python_accepts_are_the_ones_the_kit_draws():
+    line = re.search(r"export type Unit = (.+)", (bi.KIT_SOURCE / "src" / "types.ts").read_text()).group(1)
+    assert set(re.findall(r'"(\w+)"', line)) == set(bi.UNITS)
+    guide = (bi.KIT_SOURCE / "README.md").read_text()
+    assert all(f"`{unit}`" in guide for unit in bi.UNITS), "kit/README.md has to list every unit"
+
+
+def _whatif(**changes) -> dict:
+    options = {"axes": [{"id": "crew", "label": "Crew", "control": "choice", "default": 0, "options": [{"value": 1, "label": "One"}, {"value": 2, "label": "Two"}]},
+                        {"id": "hours", "label": "Hours", "control": "slider", "default": 1, "options": [{"value": 4, "label": "4"}, {"value": 8, "label": "8"}]}],
+               "cells": [[10, 8, 12, 0], [20, 15, 25, 0], None, [30, 22, 38, 0]], "calls": [{"name": "Do it", "tone": "go", "text": "Yes.", "note": "{crew} for {hours}: {value}."}],
+               "figures": [{"label": "Saved", "unit": "usd"}], "chart": {"x": "hours", "title": "Saved, by hours"}, "method": ["A line."], "empty": "Not with {crew}."}
+    return {**options, **changes}
+
+
+def test_a_what_if_can_be_about_anything():
+    assert bi.block("whatif", **_whatif())["axes"][0]["id"] == "crew"
+
+
+@pytest.mark.parametrize("changes, words", [
+    ({"cells": [[1, 0, 2, 0]]}, "whatif.*1 cells.*4"),
+    ({"cells": [[1, 0, 2, 0], [1, 0, 2, 0], None, [1, 0, 2, 0, 5]]}, "whatif.*cell 3.*value, low, high, call"),
+    ({"cells": [[1, 0, 2, 0], [1, 0, 2, 0], None, [1, 0, 2, 7]]}, "whatif.*cell 3.*call 7"),
+    ({"chart": {"x": "days", "title": "x"}}, "whatif.*axis 'days'.*crew, hours"),
+])
+def test_a_wrong_table_of_answers_is_named(changes, words):
+    with pytest.raises(ValueError, match=words):
+        bi.block("whatif", **_whatif(**changes))
+
+
+def test_the_browser_tab_has_an_icon_in_the_demos_own_colors():
+    icon = bi.tab_icon({"light": {"mark": "#ff0000", "on-mark": "#00ff00"}})
+    assert icon.size == (64, 64) and icon.getpixel((32, 5))[:3] == (255, 0, 0)
+
+
 def test_python_knows_every_icon_the_kit_has():
     source = (bi.KIT_SOURCE / "src" / "icons.tsx").read_text().split("const ICONS = {")[1].split("}")[0]
     assert set(re.findall(r"(\w+):", source)) == bi.ICONS
