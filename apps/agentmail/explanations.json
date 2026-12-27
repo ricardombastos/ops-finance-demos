@@ -1,0 +1,14 @@
+{
+  "account_margin:Document intake 03:now:13c6c93f1d": {
+    "text": "This customer costs more than it pays: its margin is -11.7%, down from 5.5% in July.\nThe bill never changes, but the attachments it receives stay in storage and add up."
+  },
+  "account_margin:Document intake 08:now:37270e5fab": {
+    "text": "This customer costs more than it pays: its margin is -32.7%, down from -13.8% in July.\nIt receives the most large files, on a plan with unlimited storage."
+  },
+  "cheaper_on_developer:Inbox per user:now:6d5081e9d3": {
+    "text": "78.6% of these Startup customers would now pay less on Developer with add-ons. In November it was 0.0%.\nThe price of an extra inbox was cut in half in December."
+  },
+  "type_margin:Document intake:forecast:585cdfa60e": {
+    "text": "Margin on document customers is 51.9%, down from 57.2% in July.\nAt this rate it reaches the 50.0% floor around Feb 21, as stored mail keeps growing."
+  }
+}

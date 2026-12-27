@@ -75,6 +75,7 @@ The screens come from the [BI kit](kit/README.md). [docs/ADDING_A_DEMO.md](docs/
 | [Lance](apps/lance/README.md) | Chief of Staff | [Live](https://hotel-ops-monitor-demo.streamlit.app) |
 | [Pika](apps/pika/README.md) | Growth Analytics Intern | [Live](https://growth-monitor-demo.streamlit.app) |
 | [HUD](apps/hud/README.md) | Finance Operations Associate | Local |
+| [AgentMail](apps/agentmail/README.md) | Founding Strategy & Operations Associate | Local |
 
 ## Portfolio mode
 

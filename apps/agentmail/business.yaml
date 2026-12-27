@@ -1,0 +1,98 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Plan prices, limits and supplier prices are public. Every customer, usage figure and result is fictional. Nothing here
+  is AgentMail data or a view on AgentMail's actual results.
+groups:
+  - title: What a customer pays
+    items:
+      - driver: Two self-serve plans with the same add-ons
+        kind: fact
+        text: >-
+          Developer is $20 a month with 10 inboxes, 10 domains, 10,000 emails, 2 seats and 10 GB. Startup is $200 with 150
+          inboxes, 150 domains, 10 seats, unlimited storage and the SOC 2 report. On both, an extra inbox is $1, a domain $2,
+          1,000 more sends $2 and a seat $5.
+        source: AgentMail pricing page
+        url: https://www.agentmail.to/pricing
+        date: read 2026-12-27
+        used_for: Every bill in the sample.
+      - driver: An extra inbox went from $2 to $1 in December
+        kind: fact
+        text: The changelog lowers the inbox add-on to $1 a month and leaves domains, seats and sends unchanged.
+        source: AgentMail changelog, December 20, 2026
+        url: https://www.agentmail.to/docs/changelog/2026/12/20
+        date: read 2026-12-27
+        used_for: The change in the December bills, and the two prices on Compare plans.
+      - driver: At $1, Startup no longer wins on inboxes alone
+        kind: inference
+        text: >-
+          At $2, Developer with 101 inboxes cost more than Startup. At $1, Developer with 150 inboxes costs $160, and past
+          150 both plans add $1 an inbox, so Startup never catches up unless sends, seats, storage or SOC 2 matter too.
+        source: My arithmetic on the public prices
+        used_for: Compare plans, and the flag on Startup customers who would pay less on Developer.
+      - driver: Each plan has a ceiling on extra inboxes
+        kind: fact
+        text: The post says that past the ceiling the next plan is the cheaper option. It does not give the number.
+        source: AgentMail blog, pay as you go
+        url: https://www.agentmail.to/blog/pay-as-you-go
+        date: read 2026-12-27
+        used_for: The first choice on Change prices. A ceiling already in place would shrink the effect shown here.
+      - driver: How many sends Startup includes
+        kind: fact
+        text: The docs list 150,000 emails a month for Startup. The pricing page lists 15,000 a day and no separate monthly cap.
+        source: AgentMail docs, rate limits
+        url: https://docs.agentmail.to/knowledge-base/rate-limits
+        date: read 2026-12-27
+        used_for: The sample uses 150,000.
+  - title: What a customer costs
+    items:
+      - driver: Email priced at Amazon's public rates
+        kind: fact
+        text: >-
+          Amazon SES charges $0.10 per 1,000 emails sent plus $0.12 per GB, and $0.10 per 1,000 received plus $0.09 per
+          1,000 pieces of 256 KB.
+        source: Amazon SES pricing
+        url: https://aws.amazon.com/ses/pricing/
+        date: read 2026-12-27
+        used_for: The cost of sending and receiving.
+      - driver: Amazon's rates are a stand-in
+        kind: inference
+        text: >-
+          AgentMail lists AWS as its cloud provider, but what it runs on there and what it pays are not public. Stored mail
+          uses $0.023 per GB a month, the usual S3 Standard price. Servers and salaries are left out.
+        source: AgentMail subprocessor list and my assumption
+        url: https://www.agentmail.to/legal/subprocessors
+        date: read 2026-12-27
+        used_for: Every cost. All of them sit in one table, unit_costs, that can be replaced with real ones.
+      - driver: Card fees and support time
+        kind: inference
+        text: >-
+          Stripe lists 2.9% plus $0.30 a payment and 0.7% for subscriptions. Support is assumed at $60 an hour, so twenty
+          minutes of help uses up a whole Developer plan.
+        source: Stripe pricing and my assumption
+        url: https://stripe.com/pricing
+        date: read 2026-12-27
+        used_for: Full cost.
+      - driver: Unlimited storage is the open end
+        kind: inference
+        text: >-
+          Sends, inboxes and domains have a limit or a price. Startup storage has neither, so a customer that receives large
+          files costs more every month on the same bill.
+        source: My reasoning from the pricing page
+        used_for: The two planted customers that lose money.
+  - title: The role
+    items:
+      - driver: Pricing, billing and financial analysis with the founders
+        kind: fact
+        text: The posting asks for work on pricing, billing, market research and financial analysis, and gives researching a new pricing model as an example.
+        source: Founding Strategy & Operations Associate posting
+        url: https://jobs.ashbyhq.com/AgentMail/6dd66701-ba88-47a9-a497-b6f23585d26e
+        date: read 2026-12-27
+        used_for: Change prices and Compare plans.
+      - driver: Automate repetitive work
+        kind: fact
+        text: The posting asks for tools, workflows and automations that remove repeated work.
+        source: Founding Strategy & Operations Associate posting
+        url: https://jobs.ashbyhq.com/AgentMail/6dd66701-ba88-47a9-a497-b6f23585d26e
+        date: read 2026-12-27
+        used_for: The agent that checks margins and writes the Slack message.

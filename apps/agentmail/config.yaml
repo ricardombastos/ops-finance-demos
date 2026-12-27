@@ -1,0 +1,69 @@
+title: "Built for AgentMail: pricing and margin model"
+portfolio_title: "Pricing and margin model for an email API"
+subtitle: "A working sample of the Founding Strategy & Operations Associate role. Customers are fictional, plan prices are public."
+as_of: 2026-12-27
+channel: "#pricing-weekly"
+bot_name: "Margin monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Founding Strategy & Operations Associate role. Built with Claude. The math is covered by tests."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardombastos.com"
+# Colors, font and corner radii read from the company's public site on 2026-12-27, so the sample feels at home there.
+# No logo, wordmark or artwork of theirs is used: scene.webp is an original picture made with code.
+brand:
+  heading_font: "Geist"
+  heading_font_query: "Geist:wght@400..700"
+  titles: plain
+  scene: scene.webp
+  scene_sign: [64.7, 20, 19.6, 38]
+  card_radius: "8px"
+  light:
+    page: "#f4f4f1"
+    tile: "#ffffff"
+    text: "#11100f"
+    soft: "#2b2826"
+    muted: "#57534f"
+    faint: "#66625d"
+    border: "#dcdcd6"
+    border-strong: "#b9b8b1"
+    line: "#eaeae6"
+    ahead: "#8a5200"
+    brick: "#b3261e"
+    card: "#eaeae6"
+    data: "#2b2826"
+    button: "#11100f"
+    on-button: "#ffffff"
+    sky: "#11100f"
+    mark: "#ff6600"
+    on-mark: "#11100f"
+    hot: "#ffc199"
+    hot-edge: "#e05a00"
+    tan: "#cfcec7"
+  dark:
+    page: "#11100f"
+    tile: "#1c1a19"
+    text: "#fafafa"
+    soft: "#dcdbd7"
+    muted: "#b3b0ab"
+    faint: "#938f8a"
+    border: "#35312f"
+    border-strong: "#5c5653"
+    line: "#292625"
+    ahead: "#ffb96d"
+    brick: "#f2917f"
+    card: "#262322"
+    data: "#dcdbd7"
+    button: "#eaeae6"
+    on-button: "#11100f"
+    sky: "#11100f"
+    mark: "#ff6600"
+    on-mark: "#11100f"
+    hot: "#7a3400"
+    hot-edge: "#ff6600"
+    tan: "#7c7671"
+tables:
+  accounts: [account, customer_type, needs_soc2]
+  usage: [month, account, plan, inboxes, domains, seats, sent, received, gb_sent, gb_received, gb_stored, support_minutes]
+  invoices: [month, account, amount]
+  unit_costs: [sent_1000, gb_sent, received_1000, gb_received, gb_stored, support_minute, card_share, card_fee]
+  developer_prices: [month, base, inboxes, domains, sends, seats, gb_stored, extra_inbox, extra_domain, extra_sends_1000, extra_seat]

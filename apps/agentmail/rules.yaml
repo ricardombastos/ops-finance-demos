@@ -1,0 +1,37 @@
+# Limits are fictional planning limits for this demo, not AgentMail's.
+rules:
+  - id: account_margin
+    label: "Gross margin on one customer"
+    metric: account_margin
+    unit: pct
+    op: "<"
+    threshold: 0.10
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@sales-lead"
+    action: "Offer a volume plan priced on storage before the next renewal"
+    entity_label: "Customer"
+
+  - id: cheaper_on_developer
+    label: "Startup customers who would pay less on Developer"
+    metric: cheaper_on_developer
+    unit: pct
+    op: ">"
+    threshold: 0.25
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@strategy-ops"
+    action: "Set the ceiling on Developer inboxes before these customers renew"
+    entity_label: "Customer type"
+
+  - id: type_margin
+    label: "Gross margin by customer type"
+    metric: type_margin
+    unit: pct
+    op: "<"
+    threshold: 0.50
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@strategy-ops"
+    action: "Decide how much storage Startup includes, and sell the rest as an add-on"
+    entity_label: "Customer type"
