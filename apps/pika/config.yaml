@@ -13,10 +13,8 @@ links:
 # Their typeface is not public, so Archivo stands in for it, in its wide cut for titles and figures.
 brand:
   heading_font: "Archivo"
-  heading_font_query: "Archivo:wdth,wght@100..125,400..700"
-  heading_weight: 500
-  stylesheet: look.css
   scene: scene.webp
+  scene_sign: [64.7, 22.9, 19.6, 36.4]   # the blank part of the sign in the picture: left, top, width, height in percent
   radius: "10px"
   card_radius: "16px"
   shadow: "none"
@@ -41,6 +39,14 @@ brand:
     data: "#2e2e2e"
     button: "#111111"
     on-button: "#ffffff"
+    nav: "#141312"
+    nav-text: "#fcfaf7"
+    sky: "#24435d"
+    mark: "#fff785"
+    on-mark: "#111111"
+    hot: "#fff785"
+    hot-edge: "#cfc33c"
+    tan: "#d2c8b2"
   dark:
     page: "#111111"
     tile: "#1c1b1a"
@@ -62,6 +68,14 @@ brand:
     data: "#dedbd4"
     button: "#fff785"
     on-button: "#111111"
+    nav: "#141312"
+    nav-text: "#fcfaf7"
+    sky: "#24435d"
+    mark: "#fff785"
+    on-mark: "#111111"
+    hot: "#6d6722"
+    hot-edge: "#a79e36"
+    tan: "#7d7a73"
 tables:
   ads: [month, channel, spend, views, clicks]
   visits: [month, channel, landing_page, visits, signups, paid]

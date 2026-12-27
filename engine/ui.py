@@ -405,16 +405,14 @@ def brand_css() -> str:
                    '@media (max-width: 1000px) { .block-container::after { display: none; } }')
     if _BRAND.get("body_font_query"):
         out.insert(0, f"@import url('https://fonts.googleapis.com/css2?family={_BRAND['body_font_query'].replace(' ', '+')}&display=swap');")
-    if _BRAND.get("scene"):
-        out.append(f':root {{ --fd-scene: url("{_BRAND["scene"]}"); }}')
     text = " ".join(filter(None, [*out, _BRAND.get("stylesheet")]))
     return f"<style>{text}</style>" if text else ""
 
 
 def art() -> None:
-    """The demo's own artwork: a drawing standing on whatever comes next, or a picture its stylesheet places."""
-    if _BRAND.get("art") or _BRAND.get("scene"):
-        html(f'<div class="fd-art-row">{(_BRAND.get("art") or "").strip()}</div>')
+    """The demo's own drawing, standing on whatever comes next."""
+    if _BRAND.get("art"):
+        html(f'<div class="fd-art-row">{_BRAND["art"].strip()}</div>')
 
 
 def mascot_credit() -> str:

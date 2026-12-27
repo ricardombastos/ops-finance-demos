@@ -115,6 +115,10 @@ def run_history(rules: list[Rule], source: DataSource, app: str, as_of: date,
     return history
 
 
+def _some(number: int, thing: str) -> str:
+    return f"{number} {thing}{'' if number == 1 else 's'}"
+
+
 def _ms(value: float) -> str:
     return "<1 ms" if value < 1 else f"{value:,.0f} ms"
 
@@ -124,8 +128,8 @@ def activity(result: CycleResult, tracked: list[Tracked], rules: list[Rule], cfg
     now = [item for item in tracked if item.status == "now"]
     ahead = [item for item in tracked if item.status == "forecast"]
     lines = [
-        ("Load", f"Read {len(cfg.tables)} tables from {result.source_name.lower()} ({_ms(result.timings['load'])})."),
-        ("Check", f"Ran {len(rules)} rules over {len(tracked)} series ({_ms(result.timings['flags'])})."),
+        ("Load", f"Read {_some(len(cfg.tables), 'table')} from {result.source_name.lower()} ({_ms(result.timings['load'])})."),
+        ("Check", f"Ran {_some(len(rules), 'rule')} over {len(tracked)} series ({_ms(result.timings['flags'])})."),
     ]
     for item in now:
         lines.append(("Flag", f"{item.entity}, {item.label}: past its {limit_word(item.op)}."))
@@ -136,9 +140,9 @@ def activity(result: CycleResult, tracked: list[Tracked], rules: list[Rule], cfg
         lines.append(("Flag", "Nothing is past a limit, and nothing is on pace to be."))
     sources = sorted({explanation.source_label for explanation in result.explanations.values()})
     if result.flags:
-        lines.append(("Explain", f"Wrote {len(result.flags)} notes ({', '.join(sources)}). "
+        lines.append(("Explain", f"Wrote {_some(len(result.flags), 'note')} ({', '.join(sources)}). "
                                  f"Every figure was checked against the flagged rows ({_ms(result.timings['explain'])})."))
-        lines.append(("Draft", f"Drafted {len(result.payloads)} Slack messages for {cfg.channel}, one per flag "
+        lines.append(("Draft", f"Drafted {_some(len(result.payloads), 'Slack message')} for {cfg.channel}, one per flag "
                                f"({_ms(result.timings['slack'])})."))
     lines.append(("Hold", "Nothing was sent. Messages wait for a person to approve, reassign or snooze."))
     return lines

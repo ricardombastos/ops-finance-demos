@@ -13,12 +13,8 @@ if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp and "pytest" not in sys
         del sys.modules[name]
 sys._founder_demo_stamp = _stamp
 
-from apps.pika import pages  # noqa: E402
-from engine.shell import page, run_app  # noqa: E402
+from apps.pika import board  # noqa: E402
+from engine.bi import run_board  # noqa: E402
 
-# Monitor, one page per tracked metric, Slack and How it works come from the engine.
-run_app("pika", [
-    page("next-dollar", "Next dollar", pages.next_dollar, "payments"),
-    page("diagnose", "Diagnose", pages.diagnose, "troubleshoot"),
-    page("ab-check", "A/B check", pages.ab_check, "science"),
-])
+# Python works out the numbers, the kit in kit/ draws the pages listed in board.py.
+run_board("pika", board.build)

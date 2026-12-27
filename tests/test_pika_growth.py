@@ -4,7 +4,8 @@ import math
 import numpy as np
 import pytest
 
-from apps.pika.growth import (TESTS, Channel, Test as Trial, diagnose, move_budget, move_verdict, read_test, visitors_needed)
+from apps.pika.growth import TESTS, Channel, diagnose, move_budget, move_verdict
+from engine.abtest import Test as Trial, read_test, visitors_needed
 
 WEAK = Channel("Weak", 10_000, 2_000, 60_000, 100, 2_000)
 STRONG = Channel("Strong", 10_000, 5_000, 150_000, 250, 5_000)

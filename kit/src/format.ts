@@ -1,0 +1,61 @@
+import type { Unit } from "./types"
+
+/** Python rounds an exact half to the even digit; toFixed rounds it up. They agree everywhere else. */
+const round = (value: number, digits: number) => {
+  const scaled = Math.abs(value) * 10 ** digits
+  const half = Number.isInteger(value * 2 ** (digits + 1)) && scaled % 1 === 0.5
+  if (!half) return value.toFixed(digits)
+  const low = Math.floor(scaled)
+  return ((Math.sign(value) * (low % 2 ? low + 1 : low)) / 10 ** digits).toFixed(digits)
+}
+export const commas = (value: number) => Number(round(value, 0)).toLocaleString("en-US")
+
+/** The same rules as engine/rules.py fmt(). parity.json holds worked examples both sides are tested on. */
+export function fmt(value: number, unit: Unit): string {
+  switch (unit) {
+    case "pct":
+      return `${round(value * 100, 1)}%`
+    case "usd": {
+      const sign = value < 0 ? "-" : ""
+      const size = Math.abs(value)
+      if (size >= 1e9) return `${sign}$${round(size / 1e9, 1)}B`
+      if (size >= 1e6) return `${sign}$${round(size / 1e6, 1)}M`
+      if (size >= 1e3) return `${sign}$${round(size / 1e3, 1)}K`
+      return `${sign}$${commas(size)}`
+    }
+    case "price":
+      return `$${round(value, 2)}`
+    case "ratio":
+      return `${round(value, 2)}x`
+    case "days":
+    case "weeks":
+      return `${round(value, 1).replace(/\.0$/, "")} ${unit}`
+    case "count":
+      return commas(value)
+    default:
+      return round(value, 1)
+  }
+}
+export const money = (value: number) => `${value < 0 ? "-" : ""}$${commas(Math.abs(value))}`
+export const signedMoney = (value: number) => (Math.round(value) > 0 ? `+${money(value)}` : money(value))
+export const signedPct = (value: number, digits = 0) => `${value > 0 ? "+" : ""}${(value * 100).toFixed(digits)}%`
+
+/** A rate moves in points, everything else in percent. "38% to 46%" is +8 points, not +21%. */
+export function changeText(before: number, after: number, unit: Unit): string {
+  if (unit === "pct") {
+    const points = (after - before) * 100
+    return `${points >= 0.05 ? "+" : ""}${(Math.abs(points) < 0.05 ? 0 : points).toFixed(1)} pts`
+  }
+  return before ? signedPct(after / before - 1, 1) : ""
+}
+
+const NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const parts = (day: string) => day.split("-").map(Number)
+export const monthName = (day: string) => NAMES[parts(day)[1] - 1]
+export const monthLong = (day: string) => FULL[parts(day)[1] - 1]
+export const monthYear = (day: string) => `${monthLong(day)} ${parts(day)[0]}`
+/** A no-break space keeps "Jan 24" on one line. */
+export const dayName = (day: string) => `${monthName(day)}\u00a0${parts(day)[2]}`
+export const stamp = (day: string) => Date.UTC(parts(day)[0], parts(day)[1] - 1, parts(day)[2])
+export const shortLabel = (label: string) => label.replace(/ \(.*\)$/, "")

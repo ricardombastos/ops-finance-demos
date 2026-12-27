@@ -4,3 +4,5 @@ __pycache__/
 out/
 .superpowers/
 .pytest_cache/
+kit/node_modules/
+kit/dist/

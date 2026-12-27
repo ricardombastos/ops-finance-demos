@@ -1,3 +1,4 @@
+"""The page itself, run the way Streamlit runs it."""
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -6,56 +7,25 @@ from engine.config import repo_root
 APP = str(repo_root() / "apps" / "pika" / "app.py")
 
 
-def open_page(name: str, monkeypatch) -> AppTest:
-    monkeypatch.setenv("FOUNDER_DEMO_PAGE", name)
+def run(**state) -> AppTest:
     app = AppTest.from_file(APP, default_timeout=90)
+    for key, value in state.items():
+        app.session_state[key] = value
     app.run()
-    assert not app.exception, (name, app.exception)
-    assert not app.error, (name, [item.value for item in app.error])
+    assert not app.exception, app.exception
     return app
 
 
-def text(app: AppTest) -> str:
-    return " ".join(str(element.value) for element in list(app.markdown) + list(app.html) if hasattr(element, "value"))
+def test_the_page_runs():
+    run()
 
 
-@pytest.mark.parametrize("page", ["monitor", "m-ad-return", "m-click-rate", "m-signup-rate", "m-paid-rate", "m-counted-twice",
-                                  "slack", "next-dollar", "diagnose", "ab-check", "how"])
-def test_each_page_renders(page, monkeypatch):
-    assert len(text(open_page(page, monkeypatch))) > 200
-
-
-def test_next_dollar_answers_on_the_first_screen(monkeypatch):
-    page = text(open_page("next-dollar", monkeypatch))
-    assert "Move it" in page and "Meta looks best until each payment is counted once" in page
-    assert "Illustrative data" in page
-
-
-def test_a_faster_fade_changes_the_answer(monkeypatch):
-    app = open_page("next-dollar", monkeypatch)
-    app.slider(key="nd-fade").set_value(0.4).run()
-    app.slider(key="nd-amount").set_value(10_000).run()
-    assert not app.exception and "Move it</span>" not in text(app)
-
-
-@pytest.mark.parametrize("channel, cause", [("TikTok", "The ad"), ("Creator launches", "The page"), ("Google", "Steady")])
-def test_diagnose_names_the_planted_cause(channel, cause, monkeypatch):
-    app = open_page("diagnose", monkeypatch)
-    app.segmented_control(key="dg-channel").set_value(channel).run()
-    assert not app.exception and f'fd-call">{cause}<' in text(app)
-
-
-@pytest.mark.parametrize("name, call", [("Early lead", "Keep running"), ("Uneven split", "Fix the split")])
-def test_ab_examples(name, call, monkeypatch):
-    app = open_page("ab-check", monkeypatch)
-    app.segmented_control(key="ab-test").set_value(name).run()
-    assert not app.exception and f'fd-call">{call}<' in text(app)
-
-
-def test_portfolio_mode_hides_the_company(monkeypatch):
-    monkeypatch.setenv("PORTFOLIO_MODE", "1")
-    for name in ("Pika", "pika.art"):
-        assert name not in text(open_page("monitor", monkeypatch)) + text(open_page("how", monkeypatch)), name
+@pytest.mark.parametrize("sent", [{"limits": {"ad_return": 0.35}}, {"limits": {"nothing": 1}, "source": "csv", "files": {"ads": "a,b"}}, {"limits": "x", "files": 3}])
+def test_it_survives_whatever_the_browser_sends(sent, monkeypatch):
+    from engine import bi
+    from apps.pika import board
+    ctx = bi.context("pika", sent)
+    assert bi.view_model(ctx, board.build(ctx))["runs"]
 
 
 def test_a_number_far_past_its_limit_reads_as_a_multiple():

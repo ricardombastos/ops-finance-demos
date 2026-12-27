@@ -1,0 +1,356 @@
+{
+ "fmt": [
+  [
+   0.4612,
+   "pct",
+   "46.1%"
+  ],
+  [
+   0.0,
+   "pct",
+   "0.0%"
+  ],
+  [
+   0.42401,
+   "ratio",
+   "0.42x"
+  ],
+  [
+   81092,
+   "usd",
+   "$81.1K"
+  ],
+  [
+   26555,
+   "usd",
+   "$26.6K"
+  ],
+  [
+   950,
+   "usd",
+   "$950"
+  ],
+  [
+   -1250,
+   "usd",
+   "-$1.2K"
+  ],
+  [
+   2400000,
+   "usd",
+   "$2.4M"
+  ],
+  [
+   10.698,
+   "rate",
+   "10.7"
+  ],
+  [
+   9.0,
+   "rate",
+   "9.0"
+  ],
+  [
+   1359,
+   "count",
+   "1,359"
+  ],
+  [
+   21,
+   "days",
+   "21 days"
+  ],
+  [
+   1.5,
+   "weeks",
+   "1.5 weeks"
+  ]
+ ],
+ "abtest": [
+  {
+   "test": {
+    "name": "Looks finished",
+    "visitors_a": 14200,
+    "visitors_b": 14310,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.05,
+   "reading": {
+    "split_chance": 0.514743471,
+    "lift": 0.126993202,
+    "low": 0.006510173,
+    "high": 0.021428332,
+    "chance": 0.00024351,
+    "needed": 51909,
+    "verdict": "Keep running"
+   }
+  },
+  {
+   "test": {
+    "name": "Looks finished",
+    "visitors_a": 14200,
+    "visitors_b": 14310,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.1,
+   "reading": {
+    "split_chance": 0.514743471,
+    "lift": 0.126993202,
+    "low": 0.006510173,
+    "high": 0.021428332,
+    "chance": 0.00024351,
+    "needed": 13250,
+    "verdict": "Ship B"
+   }
+  },
+  {
+   "test": {
+    "name": "Looks finished",
+    "visitors_a": 14200,
+    "visitors_b": 14310,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.25,
+   "reading": {
+    "split_chance": 0.514743471,
+    "lift": 0.126993202,
+    "low": 0.006510173,
+    "high": 0.021428332,
+    "chance": 0.00024351,
+    "needed": 2247,
+    "verdict": "Ship B"
+   }
+  },
+  {
+   "test": {
+    "name": "Early lead",
+    "visitors_a": 3100,
+    "visitors_b": 3080,
+    "rate_a": 0.11,
+    "rate_b": 0.132
+   },
+   "lift": 0.05,
+   "reading": {
+    "split_chance": 0.799178111,
+    "lift": 0.201298701,
+    "low": 0.00588404,
+    "high": 0.038401674,
+    "chance": 0.007620999,
+    "needed": 51909,
+    "verdict": "Keep running"
+   }
+  },
+  {
+   "test": {
+    "name": "Early lead",
+    "visitors_a": 3100,
+    "visitors_b": 3080,
+    "rate_a": 0.11,
+    "rate_b": 0.132
+   },
+   "lift": 0.1,
+   "reading": {
+    "split_chance": 0.799178111,
+    "lift": 0.201298701,
+    "low": 0.00588404,
+    "high": 0.038401674,
+    "chance": 0.007620999,
+    "needed": 13250,
+    "verdict": "Keep running"
+   }
+  },
+  {
+   "test": {
+    "name": "Early lead",
+    "visitors_a": 3100,
+    "visitors_b": 3080,
+    "rate_a": 0.11,
+    "rate_b": 0.132
+   },
+   "lift": 0.25,
+   "reading": {
+    "split_chance": 0.799178111,
+    "lift": 0.201298701,
+    "low": 0.00588404,
+    "high": 0.038401674,
+    "chance": 0.007620999,
+    "needed": 2247,
+    "verdict": "Ship B"
+   }
+  },
+  {
+   "test": {
+    "name": "Uneven split",
+    "visitors_a": 14800,
+    "visitors_b": 13900,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.05,
+   "reading": {
+    "split_chance": 1.08e-07,
+    "lift": 0.127534336,
+    "low": 0.00658321,
+    "high": 0.021474344,
+    "chance": 0.000217245,
+    "needed": 51909,
+    "verdict": "Fix the split"
+   }
+  },
+  {
+   "test": {
+    "name": "Uneven split",
+    "visitors_a": 14800,
+    "visitors_b": 13900,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.1,
+   "reading": {
+    "split_chance": 1.08e-07,
+    "lift": 0.127534336,
+    "low": 0.00658321,
+    "high": 0.021474344,
+    "chance": 0.000217245,
+    "needed": 13250,
+    "verdict": "Fix the split"
+   }
+  },
+  {
+   "test": {
+    "name": "Uneven split",
+    "visitors_a": 14800,
+    "visitors_b": 13900,
+    "rate_a": 0.11,
+    "rate_b": 0.124
+   },
+   "lift": 0.25,
+   "reading": {
+    "split_chance": 1.08e-07,
+    "lift": 0.127534336,
+    "low": 0.00658321,
+    "high": 0.021474344,
+    "chance": 0.000217245,
+    "needed": 2247,
+    "verdict": "Fix the split"
+   }
+  },
+  {
+   "test": {
+    "name": "Level",
+    "visitors_a": 40000,
+    "visitors_b": 40000,
+    "rate_a": 0.1,
+    "rate_b": 0.1
+   },
+   "lift": 0.05,
+   "reading": {
+    "split_chance": 1.0,
+    "lift": 0.0,
+    "low": -0.004157712,
+    "high": 0.004157712,
+    "chance": 1.0,
+    "needed": 57760,
+    "verdict": "Keep running"
+   }
+  },
+  {
+   "test": {
+    "name": "Level",
+    "visitors_a": 40000,
+    "visitors_b": 40000,
+    "rate_a": 0.1,
+    "rate_b": 0.1
+   },
+   "lift": 0.1,
+   "reading": {
+    "split_chance": 1.0,
+    "lift": 0.0,
+    "low": -0.004157712,
+    "high": 0.004157712,
+    "chance": 1.0,
+    "needed": 14749,
+    "verdict": "No winner"
+   }
+  },
+  {
+   "test": {
+    "name": "Level",
+    "visitors_a": 40000,
+    "visitors_b": 40000,
+    "rate_a": 0.1,
+    "rate_b": 0.1
+   },
+   "lift": 0.25,
+   "reading": {
+    "split_chance": 1.0,
+    "lift": 0.0,
+    "low": -0.004157712,
+    "high": 0.004157712,
+    "chance": 1.0,
+    "needed": 2504,
+    "verdict": "No winner"
+   }
+  },
+  {
+   "test": {
+    "name": "Worse",
+    "visitors_a": 30000,
+    "visitors_b": 30100,
+    "rate_a": 0.12,
+    "rate_b": 0.1
+   },
+   "lift": 0.05,
+   "reading": {
+    "split_chance": 0.683340846,
+    "lift": -0.166666667,
+    "low": -0.025000802,
+    "high": -0.014999198,
+    "chance": 0.0,
+    "needed": 47034,
+    "verdict": "Keep running"
+   }
+  },
+  {
+   "test": {
+    "name": "Worse",
+    "visitors_a": 30000,
+    "visitors_b": 30100,
+    "rate_a": 0.12,
+    "rate_b": 0.1
+   },
+   "lift": 0.1,
+   "reading": {
+    "split_chance": 0.683340846,
+    "lift": -0.166666667,
+    "low": -0.025000802,
+    "high": -0.014999198,
+    "chance": 0.0,
+    "needed": 12001,
+    "verdict": "Keep A"
+   }
+  },
+  {
+   "test": {
+    "name": "Worse",
+    "visitors_a": 30000,
+    "visitors_b": 30100,
+    "rate_a": 0.12,
+    "rate_b": 0.1
+   },
+   "lift": 0.25,
+   "reading": {
+    "split_chance": 0.683340846,
+    "lift": -0.166666667,
+    "low": -0.025000802,
+    "high": -0.014999198,
+    "chance": 0.0,
+    "needed": 2033,
+    "verdict": "Keep A"
+   }
+  }
+ ]
+}

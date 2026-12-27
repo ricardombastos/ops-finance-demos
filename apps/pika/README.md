@@ -12,15 +12,16 @@ Pika's data or a view on Pika's results.
 
 ## Screens
 
-- **Monitor**: every series the agent watches, with runs and an activity log.
-- **Tracked metrics**: one page per rule, with its trend, limit and pace.
-- **Slack**: the message the team would get. A preview only.
-- **Next dollar**: return per channel with each payment counted once, a budget move with its 95% range, and a note.
-- **Diagnose**: splits the change in cost per paying user into ad price, ad, page and product.
-- **A/B check**: is the split fair, is the test big enough, is it more than luck.
+- **Overview**: the best channel, the key figures, what needs attention, and which step made a paying user cost more.
+  Filter by channel, by month, or by how payments are counted, and everything on the page follows.
+- **Explore**: every series the agent watches, as a chart, a table or a CSV.
+- **Budget**: what happens if money moves between two channels, with a 95% range and a note to copy.
+- **A/B test**: is the split fair, is the test big enough, is it more than luck.
+- **Agent**: past runs, a button that runs the rules again, and the Slack messages the team would get. A preview only.
 - **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
 
-The math for the last three is in `growth.py`, with no page code, and `tests/test_pika_growth.py` checks it.
+The screens are blocks from the [BI kit](../../kit/README.md), listed in `board.py`. The budget and cost math is in
+`growth.py`, the A/B math in `engine/abtest.py`, and tests check both.
 
 ## Planted problems in the sample data
 

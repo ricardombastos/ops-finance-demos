@@ -44,6 +44,7 @@ class Ctx:
     overrides: dict[str, float]
     result: CycleResult
     tracked: list = field(default_factory=list)
+    problem: str = ""  # why an upload was not used
 
 
 @dataclass(frozen=True)

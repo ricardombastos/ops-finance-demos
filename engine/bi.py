@@ -1,0 +1,303 @@
+"""The bridge between a demo and the BI kit in kit/.
+
+Python works out every number and hands over one plain model. The kit (React, built into engine/bi_dist)
+only draws it: pages are lists of typed blocks, and any block can be reused by any demo.
+
+    from engine.bi import run_board
+    run_board("pika", board.build)      # build(ctx) returns the facts, the measures and the pages
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+import yaml
+
+from engine import monitor, shell
+from engine.config import app_dir, repo_root
+from engine.cycle import CycleResult
+from engine.explain import explain
+from engine.rules import Flag, Rule, evaluate, limit_word
+from engine.schemes import complete
+from engine.shell import Ctx, SavedSample
+from engine.slack import build_payload
+from engine.sources import CsvUpload, SchemaError, list_sql
+
+KIT_SOURCE = repo_root() / "kit"
+KIT_JS = repo_root() / "engine" / "bi_dist" / "kit.js"
+KIT_CSS = repo_root() / "engine" / "bi_dist" / "kit.css"
+KIT_STAMP = repo_root() / "engine" / "bi_dist" / "stamp.txt"
+
+# kind -> what it draws. The kit has one component per name (kit/src/blocks/index.ts); a test keeps the two in step.
+BLOCKS = {
+    "hero": "the answer in one line over the company's scene, with the key figures",
+    "rank": "one measure by entity, sorted, with a switch between two ways of counting",
+    "attention": "what is past a limit or heading there",
+    "flow": "the steps behind one cost, drawn as a pipe that narrows where it got worse",
+    "explore": "every tracked series in a list, and the picked one drawn large",
+    "whatif": "inputs that look up an answer worked out ahead of time",
+    "abtest": "whether an A/B result is strong enough to act on",
+    "runs": "past runs, and a button that runs the rules again",
+    "thread": "the Slack channel as the team would see it",
+    "sources": "what the demo is based on, with links",
+    "code": "the SQL behind each number",
+}
+# What a block cannot be drawn without. kit/README.md explains each option.
+NEEDS = {
+    "hero": ("measure", "measures", "headline", "board"),
+    "rank": ("measure", "title"),
+    "flow": ("steps", "splits", "advice", "result"),
+    "whatif": ("axes", "cells", "calls", "chart", "figures", "method", "month", "why"),
+    "abtest": ("presets", "version_label"),
+}
+ICONS = set("alert arrow budget book agent check next clock copy data download test hash home info chart moon click pause page "
+            "play search limits sun table tag upload product close".split())  # the names in kit/src/icons.tsx
+MAX_UPLOAD = 6_000_000  # characters, all files together
+REPLAY = 8
+
+
+def block(kind: str, span: int = 12, **props) -> dict:
+    if kind not in BLOCKS:
+        raise ValueError(f"Unknown block '{kind}'. The kit has: {', '.join(BLOCKS)}")
+    missing = [name for name in NEEDS.get(kind, ()) if name not in props]
+    if missing:
+        raise ValueError(f"The '{kind}' block needs: {', '.join(missing)}. See kit/README.md")
+    return {"kind": kind, "span": span, **props}
+
+
+def board_page(key: str, title: str, icon: str, *blocks: dict | None) -> dict:
+    """icon: one of ICONS."""
+    if icon not in ICONS:
+        raise ValueError(f"Unknown icon '{icon}'. The kit has: {', '.join(sorted(ICONS))}")
+    return {"key": key, "title": title, "icon": icon, "blocks": [item for item in blocks if item]}
+
+
+def shared_pages() -> list[dict]:
+    """The pages every demo needs and none has to write: the tracked series, the agent and the sources."""
+    return [
+        board_page("explore", "Explore", "chart", block("explore")),
+        board_page("agent", "Agent", "agent", block("runs", 5), block("thread", 7)),
+        board_page("about", "How it works", "info", block("sources", 7), block("code", 5)),
+    ]
+
+
+# ---------- what the browser sends back ----------
+
+def clean_limits(sent, rules: list[Rule]) -> dict[str, float]:
+    """Only known rules, only finite numbers, only limits that were really moved."""
+    if not isinstance(sent, dict):
+        return {}
+    known = {rule.id: rule.threshold for rule in rules}
+    return {key: float(value) for key, value in sent.items()
+            if key in known and isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value >= 0 and abs(value - known[key]) > 1e-9}
+
+
+def _source(app: str, state: dict):
+    """The tables to read, and one sentence if the upload could not be used."""
+    files = state.get("files") if state.get("source") == "csv" else None
+    if not isinstance(files, dict) or not files:
+        return SavedSample(app), ""
+    texts = {str(name): text for name, text in files.items() if isinstance(text, str)}
+    if sum(len(text) for text in texts.values()) > MAX_UPLOAD:
+        return SavedSample(app), "The files are too large for this demo. Showing the sample data."
+    try:
+        schema = shell._setup(app, shell._version(app))[0].tables
+        return CsvUpload({name: text.encode() for name, text in texts.items()}, schema, reference=SavedSample(app).tables), ""
+    except SchemaError as error:
+        return SavedSample(app), f"{error}. Showing the sample data."
+
+
+def context(app: str, state: dict | None = None) -> Ctx:
+    state = state or {}
+    cfg, rules = shell._setup(app, shell._version(app))
+    overrides = clean_limits(state.get("limits"), rules)
+    source, problem = _source(app, state)
+    try:
+        result, tracked = shell._results(app, source, overrides)
+    except Exception as error:  # passes the column check but breaks a query
+        source, problem = SavedSample(app), f"The metrics could not be computed from these files ({type(error).__name__}). Showing the sample data."
+        result, tracked = shell._results(app, source, overrides)
+    ctx = Ctx(app, cfg, source, rules, overrides, result, tracked)
+    ctx.problem = problem
+    return ctx
+
+
+def clear_saved() -> None:
+    for saved in (shell._setup, shell._cycle, shell._history):
+        saved.clear()
+
+
+# ---------- the model ----------
+
+def _iso(value) -> str | None:
+    return None if value is None else pd.Timestamp(value).date().isoformat()
+
+
+def _flag(flag: Flag, note, payload: dict) -> dict:
+    return {
+        "id": flag.id, "series": f"{flag.rule_id}:{flag.entity}", "rule": flag.rule_id, "entity": flag.entity,
+        "label": flag.label, "kind": flag.kind, "severity": flag.severity, "unit": flag.unit, "op": flag.op,
+        "actual": round(flag.actual, 6), "limit": round(flag.threshold, 6),
+        "expected": _iso(flag.date_expected), "text": note.text, "action": note.action, "owner": note.owner,
+        "written_by": note.source_label, "slack": payload,
+    }
+
+
+def _replay(ctx: Ctx, months: list[str]) -> list[dict]:
+    """The rules as they would have run each month. The last entry is today's run."""
+    runs = []
+    for run in shell.history(ctx):
+        if run.as_of == ctx.cfg.as_of:
+            flags = [_flag(flag, ctx.result.explanations[flag.id], payload)
+                     for flag, payload in zip(ctx.result.flags, ctx.result.payloads)]
+        else:
+            flags = []
+            for flag in evaluate(ctx.rules, ctx.source, ctx.app, run.as_of, ctx.overrides):
+                note = explain(flag, "template")
+                flags.append(_flag(flag, note, build_payload(flag, note, ctx.cfg.channel)))
+        seen = [month for month in months if month <= run.as_of.isoformat()]
+        if seen:
+            runs.append({"date": run.as_of.isoformat(), "month": seen[-1], "checked": run.checked, "flags": flags,
+                         "new": run.new, "cleared": run.cleared, "crossed": run.crossed})
+    return runs[-REPLAY:]
+
+
+def _research(ctx: Ctx) -> dict:
+    path = app_dir(ctx.app) / "business.yaml"
+    if not ctx.cfg.names_company or not path.exists():  # the research is all about one company
+        return {"intro": "", "closing": "Every number in this app is fictional.", "groups": []}
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    groups = [{"title": group["title"], "items": [{key: str(item.get(key, "")) for key in
+              ("driver", "kind", "text", "source", "url", "date", "used_for")} for item in group["items"]]}
+              for group in data.get("groups") or []]
+    return {"intro": data.get("intro", ""), "closing": data.get("closing", ""), "groups": groups}
+
+
+def _tables(ctx: Ctx) -> list[dict]:
+    tables = ctx.source.tables
+    return [{"name": name, "columns": columns, "rows": len(tables[name]),
+             "sample": tables[name].head(5).to_csv(index=False)} for name, columns in ctx.cfg.tables.items()]
+
+
+def _theme(brand: dict) -> dict:
+    """scene: a picture with a blank sign in it. scene_sign: where the sign is, as left, top, width and height in percent."""
+    font = brand.get("heading_font", "Archivo")
+    query = brand.get("heading_font_query", "").replace(" ", "+")
+    return {**complete(brand), "scene": brand.get("scene", ""), "sign": brand.get("scene_sign", [60, 24, 24, 40]),
+            "shape": brand.get("scene_shape", 25 / 7), "font": font, "titles": brand.get("titles", "wide" if font == "Archivo" else "plain"),
+            "font_url": "" if font == "Archivo" or not query else f"https://fonts.googleapis.com/css2?family={query}&display=swap",
+            "radius": brand.get("card_radius", "10px")}
+
+
+def view_model(ctx: Ctx, board: dict) -> dict:
+    """board: {"facts", "measures", "entities", "entity_label", "readings", "pages"} from the demo's own board.py."""
+    cfg, brand = ctx.cfg, ctx.cfg.brand
+    months = sorted({row["month"] for row in board["facts"]})
+    company, name = cfg.title.split(":")[0], cfg.display_title.split(":")[-1].strip()
+    named = cfg.names_company
+    return {
+        "app": {
+            "name": name[:1].upper() + name[1:], "badge": company if named else "", "fictional": "Fictional data",
+            "subtitle": cfg.subtitle if named else "All data is fictional.", "about": cfg.about if named else "",
+            "links": cfg.links, "as_of": _iso(cfg.as_of), "channel": cfg.channel, "bot": cfg.bot_name,
+            "source": ctx.source.name, "problem": ctx.problem,
+        },
+        "theme": _theme(brand),
+        "months": months,
+        "facts": board["facts"],
+        "measures": board["measures"],
+        "entities": board["entities"],
+        "entity_label": board["entity_label"],
+        "readings": board["readings"],
+        "rules": [{"id": rule.id, "label": rule.label, "unit": rule.unit, "op": rule.op, "word": limit_word(rule.op),
+                   "limit": ctx.overrides.get(rule.id, rule.threshold), "start": rule.threshold, "owner": rule.owner,
+                   "action": rule.action, "entity_label": rule.entity_label} for rule in ctx.rules],
+        "series": [{"id": item.id, "rule": item.rule_id, "label": item.label, "entity": item.entity, "unit": item.unit,
+                    "op": item.op, "limit": round(item.limit, 6), "status": item.status, "headroom": round(item.headroom, 4),
+                    "expected": _iso(item.date_expected), "owner": item.owner,
+                    "points": [[_iso(day), round(value, 6)] for day, value in item.history]} for item in ctx.tracked],
+        "runs": _replay(ctx, months),
+        "log": [list(line) for line in monitor.activity(ctx.result, ctx.tracked, ctx.rules, cfg)],
+        "tables": _tables(ctx),
+        "sql": list_sql(ctx.app),
+        "research": _research(ctx),
+        "pages": board["pages"],
+    }
+
+
+# ---------- the built kit ----------
+
+def source_stamp() -> str:
+    """A fingerprint of the kit's source, so a stale build is caught by a test."""
+    digest = hashlib.sha256()
+    for path in sorted([*(KIT_SOURCE / "src").rglob("*"), KIT_SOURCE / "package.json", KIT_SOURCE / "vite.config.ts"]):
+        if path.is_file() and ".test." not in path.name:
+            digest.update(path.relative_to(KIT_SOURCE).as_posix().encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
+
+
+def built_from() -> str:
+    return KIT_STAMP.read_text().strip() if KIT_STAMP.exists() else ""
+
+
+# The kit is one large file that never changes while the app runs, and the model is small and changes often. They travel
+# apart, so moving a limit does not send the kit again.
+_LOADER = """
+export default function () {
+  const ready = globalThis.__biKitReady
+  if (ready) ready.resolve(BiKit)
+  else globalThis.__biKitReady = { promise: Promise.resolve(BiKit), resolve() {} }
+}
+"""
+_BOARD = """
+export default function (component) {
+  let ready = globalThis.__biKitReady
+  if (!ready) {
+    let resolve
+    const promise = new Promise((done) => { resolve = done })
+    ready = globalThis.__biKitReady = { promise, resolve }
+  }
+  let stop, gone = false
+  ready.promise.then((kit) => { if (!gone) stop = kit.render(component) })
+  return () => { gone = true; if (stop) stop() }
+}
+"""
+# Streamlit's own frame is not used: the kit draws the whole page.
+HOST_CSS = """<style>
+  [data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stToolbar"],
+  [data-testid="stDecoration"], [data-testid="stStatusWidget"], [data-testid="stSkeleton"] { display: none !important; }
+  [data-testid="stMainBlockContainer"] { padding: 0 !important; max-width: none !important; }
+  [data-testid="stMain"] [data-testid="stVerticalBlock"] { gap: 0 !important; }
+  [data-testid="stApp"], [data-testid="stMain"] { background: %s; }
+</style>"""
+
+
+def _kit_file(path: Path) -> str:
+    if not path.exists():
+        raise FileNotFoundError(f"{path.name} is missing. Run `npm install && npm run build` in kit/.")
+    return path.read_text(encoding="utf-8")
+
+
+def _nothing() -> None:
+    """The kit's values are read from session state at the top of the next run."""
+
+
+def run_board(app: str, build) -> None:
+    cfg = shell._setup(app, shell._version(app))[0]
+    st.set_page_config(page_title=cfg.display_title, layout="wide", initial_sidebar_state="collapsed")
+    st.html(HOST_CSS % cfg.brand.get("light", {}).get("page", "#ffffff"))
+    state = dict(st.session_state.get("board") or {})
+    ctx = context(app, state)
+    if state.get("run"):  # the button asks for a real run, so its timings are true
+        ctx.result = shell.run_again(ctx)
+    model = view_model(ctx, build(ctx))
+    loader = st.components.v2.component("bi_kit", js=_kit_file(KIT_JS) + _LOADER, css=_kit_file(KIT_CSS), isolate_styles=False)
+    board = st.components.v2.component("bi_board", js=_BOARD, html='<div class="kit-root"></div>', isolate_styles=False)
+    loader(key="kit")
+    board(key="board", data=model, on_limits_change=_nothing, on_source_change=_nothing, on_files_change=_nothing,
+          on_run_change=_nothing)

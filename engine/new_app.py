@@ -1,10 +1,9 @@
 """Start a new demo from the working template.
 
-    python -m engine.new_app acme --company "Acme Robotics" --role "Business Operations Associate"
+    python -m engine.new_app acme --company "Acme Robotics" --role "Business Operations Associate" [--scheme supabase]
 
-Creates apps/<slug>/ and sql/<slug>/ with one table, one metric, one rule and one planted
-problem, so the new demo runs on the first try. Then replace the pieces with the real story:
-see docs/ADDING_A_DEMO.md.
+Creates apps/<slug>/ and sql/<slug>/ with one table, one metric, one rule and one planted problem, drawn by the BI kit
+in kit/, so the new demo runs on the first try. Then replace the pieces with the real story: see docs/ADDING_A_DEMO.md.
 """
 from __future__ import annotations
 
@@ -12,6 +11,7 @@ import argparse
 import re
 from pathlib import Path
 
+from engine import schemes
 from engine.config import repo_root
 
 SLUG = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -28,9 +28,9 @@ links:
   Portfolio: "https://ricardombastos.com"
 tables:
   spend: [month, team, spend, budget]
-# The company's look, read from its public site. Copy the block in apps/lance/config.yaml or apps/corgi/config.yaml,
-# with both light and dark colors. A test checks that text stays readable in both.
-# brand:
+# The company's look, read from its public site: colors for both modes, heading font, card radius, and a scene.
+# apps/pika/config.yaml is the model. Whatever is left out comes from the neutral scheme in engine/schemes.py.
+# `python -m engine.schemes show <name>` prints a ready-made block. A test checks that text stays readable.
 '''
 
 RULES = '''# Limits are fictional planning limits for this demo.
@@ -88,34 +88,51 @@ def build_tables(seed: int = 7, stories: bool = True) -> dict[str, pd.DataFrame]
     return {{"spend": pd.DataFrame(rows, columns=["month", "team", "spend", "budget"])}}
 '''
 
-PAGES = '''"""Screens that only make sense for this business. Generic ones come from engine/pages_common.py."""
+BOARD = '''"""The board: what is measured, and which blocks go on which page. The kit in kit/ draws it.
+
+Everything a visitor can filter is added up from `facts` in the browser, so facts are plain counts and money, never rates.
+"""
 from __future__ import annotations
 
 import pandas as pd
 
-from engine import charts, ui
-from engine.rules import fmt
+from engine.bi import block, board_page, shared_pages
 from engine.shell import Ctx
 from engine.sources import load_sql
 
 APP = "{slug}"
+COUNTS = ["spend", "budget"]
+# One entry per way of counting. With two, the page gets a switch between them (see apps/pika/board.py).
+READINGS = [{{"id": "actual", "label": "Actual"}}]
+MEASURES = [
+    {{"id": "spend", "label": "Spend", "unit": "usd", "num": {{"actual": "spend"}}}},
+    {{"id": "budget", "label": "Budget", "unit": "usd", "num": {{"actual": "budget"}}}},
+    {{"id": "used", "label": "Spend against budget", "unit": "pct", "num": {{"actual": "spend"}}, "den": {{"actual": "budget"}}}},
+]
 
 
-def overview(ctx: Ctx) -> None:
-    ui.page_header("Spend")
+def build(ctx: Ctx) -> dict:
     frame = ctx.source.query(load_sql(APP, "spend_vs_budget"))
-    frame["period"] = pd.to_datetime(frame["period"])
-    latest = frame[frame["period"] == frame["period"].max()]
-
-    ui.section("Spend")
-    ui.figures([
-        ("Spend against budget, latest month", fmt(latest["spend"].sum() / latest["budget"].sum(), "pct"), ""),
-        ("Spend", fmt(latest["spend"].sum(), "usd"), "Latest month"),
-        ("Budget", fmt(latest["budget"].sum(), "usd"), "Latest month"),
-    ])
-    ui.chart(charts.mini_grid([
-        charts.mini_card(team, list(series[["period", "value"]].itertuples(index=False, name=None)), "pct")
-        for team, series in frame.groupby("entity")]))
+    frame["month"] = pd.to_datetime(frame["period"]).dt.strftime("%Y-%m-%d")
+    return {{
+        "facts": [{{"month": row["month"], "entity": row["entity"], **{{name: float(row[name]) for name in COUNTS}}}}
+                  for row in frame.to_dict("records")],
+        "entities": sorted(frame["entity"].unique().tolist()),
+        "entity_label": "Team",
+        "readings": READINGS,
+        "measures": MEASURES,
+        "pages": [
+            board_page(
+                "overview", "Overview", "home",
+                block("hero", measure="used", measures=["spend", "budget", "used"],
+                      headline={{"actual": "{{leader}} is closest to its limit"}}, board={{"label": "Of budget"}}),
+                block("rank", 7, measure="used", rule="spend_vs_budget",
+                      title={{"same": "{{leader}} uses the most of its budget"}}),
+                block("attention", 5),
+            ),
+            *shared_pages(),
+        ],
+    }}
 '''
 
 APP = '''"""{company} demo. Run: streamlit run apps/{slug}/app.py"""
@@ -133,13 +150,11 @@ if getattr(sys, "_founder_demo_stamp", _stamp) != _stamp and "pytest" not in sys
         del sys.modules[name]
 sys._founder_demo_stamp = _stamp
 
-from apps.{slug} import pages  # noqa: E402
-from engine.shell import page, run_app  # noqa: E402
+from apps.{slug} import board  # noqa: E402
+from engine.bi import run_board  # noqa: E402
 
-# Monitor, one page per tracked metric, Slack and How it works come from the engine.
-run_app("{slug}", [
-    page("overview", "Spend", pages.overview, "payments"),
-])
+# Python works out the numbers, the kit in kit/ draws the pages listed in board.py.
+run_board("{slug}", board.build)
 '''
 
 BUSINESS = '''intro: >-
@@ -158,7 +173,7 @@ groups:
 '''
 
 
-def scaffold(slug: str, company: str, role: str, root: Path | None = None) -> list[Path]:
+def scaffold(slug: str, company: str, role: str, root: Path | None = None, brand: dict | None = None) -> list[Path]:
     if not SLUG.match(slug or ""):
         raise ValueError("Slug must be lowercase letters, digits or underscores, starting with a letter.")
     root = root or repo_root()
@@ -168,10 +183,10 @@ def scaffold(slug: str, company: str, role: str, root: Path | None = None) -> li
     values = {"slug": slug, "company": company, "role": role}
     files = {
         app_folder / "__init__.py": "",
-        app_folder / "config.yaml": CONFIG.format(**values),
+        app_folder / "config.yaml": CONFIG.format(**values) + (schemes.as_yaml(brand) if brand else ""),
         app_folder / "rules.yaml": RULES,
         app_folder / "seed.py": SEED.format(**values),
-        app_folder / "pages.py": PAGES.format(**values),
+        app_folder / "board.py": BOARD.format(**values),
         app_folder / "app.py": APP.format(**values),
         app_folder / "business.yaml": BUSINESS.format(**values),
         app_folder / "explanations.json": "{}\n",
@@ -188,10 +203,12 @@ def main() -> None:
     parser.add_argument("slug", help="short folder name, for example acme")
     parser.add_argument("--company", required=True, help="company name as it should read in the title")
     parser.add_argument("--role", required=True, help="role title the demo is a sample of")
+    parser.add_argument("--scheme", help="a ready-made color scheme to start from (python -m engine.schemes list)")
     args = parser.parse_args()
     try:
-        created = scaffold(args.slug, args.company, args.role)
-    except (ValueError, FileExistsError) as error:
+        brand = schemes.from_theme(schemes.fetch(f"themes/{args.scheme}")) if args.scheme else None
+        created = scaffold(args.slug, args.company, args.role, brand=brand)
+    except (ValueError, FileExistsError, OSError) as error:
         raise SystemExit(str(error))
     for path in created:
         print(f"created {path.relative_to(repo_root())}")

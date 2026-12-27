@@ -1,6 +1,6 @@
 # Adding a demo
 
-The Corgi demo is the model. A new demo reuses everything in `engine/` and adds one folder.
+The Pika demo is the model. A new demo reuses everything in `engine/` and `kit/` and adds one folder.
 Expect about a day: most of it is research and deciding what the story is, not code.
 
 ## 1. Research the business first
@@ -36,36 +36,35 @@ It runs right away with a placeholder table and one planted problem.
    so the same file runs on Snowflake and DuckDB.
 4. **`rules.yaml`**: one rule per limit. `op` is `>` or `<`. `thresholds` sets a limit per entity.
    `forecast_horizon_days` turns on the "at this rate" check. Give each an owner and an action.
-5. **`pages.py`**: only the screens this business needs, built from the pieces in `engine/ui.py`
-   (`section`, `tiles`, `figures`, `flag_rows`, `table`) and `engine/charts.py` (`trend_card`, `mini_card`, `meter_card`). Monitor, one page per rule, the
-   Slack preview and "How it works" come from the engine with no code. Keep extra screens to one or two, three at most.
-   Add a `brand:` block in `config.yaml`: the company's colors per mode (`light`, `dark`), heading font
-   and corner radius, read from its public site. No logo. `heading_font_query` loads a Google font in the right sizes.
-   `body_font_query` does the same for body text. Colors and a font alone still read as this template, so carry over
-   the company's signature shapes too: `stylesheet: look.css` (loaded last, only for this app) and `art: art.svg`
-   (an original line drawing beside the Monitor title). Both files live in the app folder. Never copy the company's own
-   artwork. See `apps/lance/look.css`.
-   `tests/test_ui.py` checks every app's colors for contrast.
+5. **`board.py`**: the facts, the measures and the pages, as a list of blocks. [kit/README.md](../kit/README.md) lists
+   every block and its options, and `apps/pika/board.py` uses all of them. `*shared_pages()` adds Explore, Agent and
+   How it works. Keep the screens only this business needs to one or two, three at most. Anything a visitor can filter is
+   added up from `facts`, so facts are counts and money, never rates. Slider answers are worked out ahead in Python.
+   Then the look, in the `brand:` block of `config.yaml`: the company's colors per mode, heading font and card radius,
+   read from its public site. No logo. Colors and a font alone still read as this template, so give it a `scene`: an
+   original picture in their manner with a blank sign in it, where the live number is written. Never copy their artwork.
+   Tests check every app's colors for contrast.
 6. **`business.yaml`**: the research from step 1. `kind: fact` needs `source`, `url` and `date`.
    `used_for` says which screen or rule the point shaped.
 7. **`explanations.json`**: optional. Run `python -m engine.cycle --app <slug> --explain claude-live`
    locally with an API key to write it, or leave it as `{}` and the template text is used.
-8. **`app.py`**: list the pages.
+8. **`app.py`**: nothing to change.
 
 ## 4. Tests to copy
 
-Copy `tests/test_corgi_stories.py` and `tests/test_corgi_app.py`, rename, and change:
+Copy `tests/test_pika_stories.py`, `tests/test_pika_board.py` and `tests/test_pika_app.py`, rename, and change:
 
 - the exact flag ids you expect with `stories=True`
 - that `stories=False` gives no flags
-- that every page renders
+- that every answer in a slider table equals the real calculation
+- that the page runs
 
 `tests/test_copy_rules.py` already checks every app for banned wording, and the SQL tests check
 every file in `sql/` against the Snowflake dialect.
 
 ## 5. Check it by eye
 
-Open every screen and every open panel, light and dark, at phone, about 1000px, laptop and wide widths. Look for: legends over titles, clipped
+Open every screen, the flag panel, search, limits and data, light and dark, at phone, about 1000px, laptop and wide widths. Look for: legends over titles, clipped
 labels, numbers that would not make sense to someone in that industry.
 
 ## 6. Add it to the README table

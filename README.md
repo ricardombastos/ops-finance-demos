@@ -35,17 +35,22 @@ engine/              shared by every demo, knows nothing about any company
   explain.py         two-line explanation per flag; rejects any number the engine did not produce
   slack.py           Slack Block Kit payloads and the on-page preview
   cycle.py           load, flag, explain, write messages; also the command-line entry point
-  shell.py           page frame, sidebar of tracked metrics, data source switch, limit sliders
+  bi.py              turns a demo's board into one model for the BI kit, and checks it
+  bi_dist/           the built kit, committed, so running a demo needs no Node
+  schemes.py         ready-made color schemes, and any tweakcn theme as a brand block
+  abtest.py          is an A/B result strong enough to act on
+  shell.py           saved results and data sources; also the page frame of the two older demos
   pages_common.py    screens every demo gets: monitor, one page per tracked metric, Slack preview, how it works
   monitor.py         every tracked series, run history, and the log of one run
   ui.py              the look: colors, tiles, controls
   charts.py          the charts, drawn as plain HTML and SVG
   new_app.py         starts a new demo from the template
+kit/                 the BI kit: dashboard blocks in React (see kit/README.md)
 apps/<slug>/         one folder per demo
   config.yaml        title, as-of date, Slack channel, table schema
   rules.yaml         the limits
   seed.py            fictional sample data, with and without planted problems
-  pages.py           screens only this business needs
+  board.py           what is measured, and which blocks go on which page (pages.py in the two older demos)
   business.yaml      what was read about the business, fact or inference, with sources
   app.py             the list of pages (about 25 lines)
 sql/<slug>/*.sql     one file per metric, written for Snowflake, tested on DuckDB
@@ -59,7 +64,7 @@ sql/<slug>/*.sql     one file per metric, written for Snowflake, tested on DuckD
 ```
 
 That gives a running demo with one table, one metric, one rule and one planted problem.
-[docs/ADDING_A_DEMO.md](docs/ADDING_A_DEMO.md) walks through turning it into the real thing.
+The screens come from the [BI kit](kit/README.md). [docs/ADDING_A_DEMO.md](docs/ADDING_A_DEMO.md) walks through turning it into the real thing.
 
 ## Demos
 

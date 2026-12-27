@@ -4,6 +4,7 @@ import shutil
 import sys
 
 import pytest
+import yaml
 from streamlit.testing.v1 import AppTest
 
 from engine.config import load_app, repo_root
@@ -29,7 +30,7 @@ def new_app():
 
 def test_scaffold_creates_every_file(new_app):
     names = {path.name for path in new_app}
-    assert {"config.yaml", "rules.yaml", "seed.py", "pages.py", "app.py", "business.yaml",
+    assert {"config.yaml", "rules.yaml", "seed.py", "board.py", "app.py", "business.yaml",
             "explanations.json", "__init__.py", "spend_vs_budget.sql"} <= names
     cfg = load_app(SLUG)
     assert "Acme Robotics" in cfg.title and "Acme" not in cfg.portfolio_title
@@ -54,12 +55,30 @@ def test_scaffolded_sql_is_valid_for_snowflake(new_app):
         check_snowflake_dialect(sql)
 
 
-@pytest.mark.parametrize("page", ["monitor", "m-spend-vs-budget", "overview", "slack", "how"])
-def test_scaffolded_pages_render(new_app, page, monkeypatch):
-    monkeypatch.setenv("FOUNDER_DEMO_PAGE", page)
+def test_the_scaffolded_page_runs(new_app):
     app = AppTest.from_file(str(repo_root() / "apps" / SLUG / "app.py"), default_timeout=90)
     app.run()
-    assert not app.exception, (page, app.exception)
+    assert not app.exception, app.exception
+
+
+def test_the_scaffolded_board_has_an_answer_and_the_shared_pages(new_app):
+    from engine import bi
+    board = importlib.import_module(f"apps.{SLUG}.board")
+    ctx = bi.context(SLUG)
+    model = bi.view_model(ctx, board.build(ctx))
+    assert [page["key"] for page in model["pages"]] == ["overview", "explore", "agent", "about"]
+    assert [flag["entity"] for flag in model["runs"][-1]["flags"]] == ["Support"]
+    assert model["theme"]["light"]["page"] and model["theme"]["scene"] == ""
+    log = " ".join(text for _, text in model["log"])
+    assert "Read 1 table from" in log and "Ran 1 rule over 3 series" in log and "Wrote 1 note (" in log and "Drafted 1 Slack message for" in log
+    assert "{" not in model["pages"][0]["blocks"][0]["headline"]["actual"].replace("{leader}", "")
+
+
+def test_a_scheme_can_be_written_into_the_new_demo(tmp_path):
+    from engine.schemes import NEUTRAL
+    scaffold("acme", "Acme", "Anything", root=tmp_path, brand={"heading_font": "Outfit", **NEUTRAL})
+    config = yaml.safe_load((tmp_path / "apps" / "acme" / "config.yaml").read_text())
+    assert config["brand"]["light"] == NEUTRAL["light"] and config["tables"]
 
 
 def test_scaffold_refuses_to_overwrite(new_app):

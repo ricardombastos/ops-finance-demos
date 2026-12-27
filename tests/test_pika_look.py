@@ -2,36 +2,21 @@
 import datetime as dt
 import re
 
-from engine import charts, ui
+from engine import bi, charts, ui
 from engine.config import app_dir, load_app
-from engine.shell import page_brand
 
 
-def _css(app: str) -> str:
-    ui.set_brand(page_brand(load_app(app)))
-    return ui.brand_css()
-
-
-def test_the_top_panel_holds_our_own_picture():
-    css = _css("pika")
-    assert "--fd-scene: url(" in css and "data:image/webp;base64," in css
-    assert "pika.art" not in css                              # nothing is loaded from their site
+def test_the_scene_is_our_own_picture_with_a_place_for_the_number():
+    theme = bi._theme(load_app("pika").brand)
+    assert theme["scene"].startswith("data:image/webp;base64,") and "pika.art" not in str(theme)
     assert (app_dir("pika") / "scene.webp").stat().st_size < 60_000
+    left, top, width, height = theme["sign"]
+    assert left + width < 100 and top + height < 100
 
 
-def test_other_demos_do_not_get_it():
-    assert "--fd-scene" not in _css("corgi") and "--fd-scene" not in _css("lance")
-
-
-def test_titles_are_wide_capitals_in_one_family():
-    css = _css("pika")
-    assert "Archivo" in css and "font-stretch: 125%" in css and "text-transform: uppercase" in css
-    assert load_app("pika").brand["heading_font"] == "Archivo"
-
-
-def test_no_pills_and_no_side_stripes():
-    css = load_app("pika").brand["stylesheet"]
-    assert not re.search(r"border-radius: (99+px|50%)", css) and "border-left: 3px" not in css
+def test_titles_are_wide_capitals_in_the_font_the_kit_carries():
+    theme = bi._theme(load_app("pika").brand)
+    assert theme["font"] == "Archivo" and theme["titles"] == "wide" and theme["font_url"] == ""
 
 
 def test_a_flat_series_is_drawn_flat():
