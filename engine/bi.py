@@ -55,6 +55,14 @@ NEEDS = {
     "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
     "abtest": ("presets", "version_label"),
 }
+# What it can do without. An option in neither list is refused: the kit would ignore it and say nothing.
+MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why")}
+SPANS = (4, 5, 7, 8, 12)  # of 12
+# What the entries inside an option have to carry.
+AXIS, FIGURE, CALL = ("id", "label", "control", "options", "default"), ("label", "unit"), ("name", "tone", "text")
+STEP, SPLIT = ("id", "label", "detail", "icon", "unit"), ("since", "before", "after", "cause", "steps")
+PRESET = ("name", "a", "b", "rate_a", "rate_b")
+CONTROLS, TONES = ("choice", "slider"), ("go", "wait", "stop")
 ICONS = set("alert arrow budget book agent check next clock copy data download test hash home info chart moon click pause page "
             "play search limits sun table tag upload product close".split())  # the names in kit/src/icons.tsx
 UNITS = ("pct", "ratio", "usd", "price", "count", "rate", "days", "weeks")  # kit/README.md shows one of each
@@ -63,37 +71,92 @@ MAX_UPLOAD = 6_000_000  # characters, all files together
 REPLAY = 8
 
 
+def takes(kind: str) -> set[str]:
+    return {*NEEDS.get(kind, ()), *MAY.get(kind, ())}
+
+
 def block(kind: str, span: int = 12, **props) -> dict:
     if kind not in BLOCKS:
         raise ValueError(f"Unknown block '{kind}'. The kit has: {', '.join(BLOCKS)}")
-    missing = [name for name in NEEDS.get(kind, ()) if name not in props]
-    if missing:
-        raise ValueError(f"The '{kind}' block needs: {', '.join(missing)}. See kit/README.md")
+    where = f"The '{kind}' block"
+    if span not in SPANS:
+        raise ValueError(f"{where} cannot be {span} wide. It can be: {', '.join(map(str, SPANS))}")
+    if missing := [name for name in NEEDS.get(kind, ()) if name not in props]:
+        raise ValueError(f"{where} needs: {', '.join(missing)}. See kit/README.md")
+    if extra := sorted(set(props) - takes(kind)):
+        raise ValueError(f"{where} has no option '{extra[0]}'. It takes {', '.join(sorted(takes(kind))) or 'none'}")
+    if kind == "hero":
+        _entries(f"{where}: `board`", [props["board"]], ("label",))
+    if kind == "abtest":
+        _entries(f"{where}: `presets`", props["presets"], PRESET)
+    if kind == "flow":
+        _check_flow(where, props)
     if kind == "whatif":
-        _check_answers(props)
+        _check_answers(where, props)
     return {"kind": kind, "span": span, **props}
 
 
-def _check_answers(props: dict) -> None:
+def _entries(what: str, items: list[dict], names: tuple[str, ...]) -> None:
+    if not items:
+        raise ValueError(f"{what} is empty")
+    for index, item in enumerate(items):
+        if missing := [name for name in names if name not in item]:
+            raise ValueError(f"{what}, entry {index}, needs: {', '.join(missing)}")
+
+
+def _one_of(what: str, name: str, value: str, known) -> None:
+    if value not in known:
+        raise ValueError(f"{what} has the {name} '{value}'. The kit has: {', '.join(known)}")
+
+
+def _check_flow(where: str, props: dict) -> None:
+    """Every step needs its advice, and every split a then and a now for every step."""
+    _entries(f"{where}: `steps`", props["steps"], STEP)
+    names = [step["id"] for step in props["steps"]]
+    for step in props["steps"]:
+        _one_of(f"{where}: step '{step['id']}'", "unit", step["unit"], UNITS)
+        _one_of(f"{where}: step '{step['id']}'", "icon", step["icon"], sorted(ICONS))
+    if missing := [name for name in names if name not in props["advice"]]:
+        raise ValueError(f"{where}: `advice` needs an entry for: {', '.join(missing)}")
+    for entity, months in props["splits"].items():
+        for month, split in months.items():
+            if missing := [name for name in SPLIT if name not in split] or [name for name in names if name not in split["steps"]]:
+                raise ValueError(f"{where}: `splits`, {entity} in {month}, needs: {', '.join(missing)}")
+
+
+def _check_answers(where: str, props: dict) -> None:
     """The table of a what-if: one cell per combination of its axes, in order, the last axis moving fastest."""
-    axes, cells, wide = props["axes"], props["cells"], 3 + len(props["figures"])
+    axes, cells, calls = props["axes"], props["cells"], props["calls"]
+    _entries(f"{where}: `axes`", axes, AXIS)
+    _entries(f"{where}: `figures`", props["figures"], FIGURE)
+    _entries(f"{where}: `calls`", calls, CALL)
+    for axis in axes:
+        _one_of(f"{where}: axis '{axis['id']}'", "control", axis["control"], CONTROLS)
+        if axis["default"] not in range(len(axis["options"])):
+            raise ValueError(f"{where}: axis '{axis['id']}' has {len(axis['options'])} options, so its default cannot be {axis['default']}. It is a place in the list, from 0")
+    for figure in props["figures"]:
+        _one_of(f"{where}: figure '{figure['label']}'", "unit", figure["unit"], UNITS)
+    for call in calls:
+        _one_of(f"{where}: call '{call['name']}'", "tone", call["tone"], TONES)
+    if not isinstance(props["method"], list):
+        raise ValueError(f"{where}: `method` is a list of lines")
     known = [axis["id"] for axis in axes]
     if props["chart"]["x"] not in known:
-        raise ValueError(f"The 'whatif' block draws axis '{props['chart']['x']}', but its axes are: {', '.join(known)}")
-    need = math.prod(len(axis["options"]) for axis in axes)
+        raise ValueError(f"{where} draws axis '{props['chart']['x']}', but its axes are: {', '.join(known)}")
+    need, wide = math.prod(len(axis["options"]) for axis in axes), 3 + len(props["figures"])
     if len(cells) != need:
-        raise ValueError(f"The 'whatif' block has {len(cells)} cells, and its axes make {need} combinations")
+        raise ValueError(f"{where} has {len(cells)} cells, and its axes make {need} combinations")
     for index, cell in enumerate(cells):
         if cell is None:
             continue
         if len(cell) != wide:
-            raise ValueError(f"The 'whatif' block: cell {index} has {len(cell)} values. It needs value, low, high, call and one more for each figure after the first")
-        if cell[3] not in range(len(props["calls"])):
-            raise ValueError(f"The 'whatif' block: cell {index} asks for call {cell[3]}, and there are {len(props['calls'])}")
+            raise ValueError(f"{where}: cell {index} has {len(cell)} values. It needs value, low, high, call and one more for each figure after the first")
+        if cell[3] not in range(len(calls)):
+            raise ValueError(f"{where}: cell {index} asks for call {cell[3]}, and there are {len(calls)}")
 
 
-def check_board(board: dict, rules: set[str]) -> None:
-    """Name a mistake here. In the browser it would only be an empty page."""
+def check_board(board: dict, rules: set[str], per_entity: set[str] = frozenset()) -> None:
+    """Name a mistake here. In the browser it would only be an empty page. per_entity: the rules that use `thresholds`."""
     readings = [reading["id"] for reading in board["readings"]]
     measures = {item["id"]: item for item in board["measures"]}
     fields = set(board["facts"][0]) if board["facts"] else None
@@ -125,6 +188,8 @@ def check_board(board: dict, rules: set[str]) -> None:
             if item["kind"] == "rank":
                 if item.get("draw", "bars") not in DRAWS:
                     raise ValueError(f"{where}: `draw` is one of: {', '.join(DRAWS)}")
+                if item.get("rule") in per_entity:
+                    raise ValueError(f"{where} shades one limit, and '{item['rule']}' has a limit per entity. Here, leave out `rule`")
                 drawn = measures[item["measure"]]
                 one_way = all(len({drawn[part][name] for name in readings}) == 1 for part in ("num", "den") if part in drawn)
                 every_reading(f"{where}: `title`", item["title"], ("same",), readings=[] if one_way else readings)
@@ -258,7 +323,7 @@ def _theme(brand: dict) -> dict:
 
 def view_model(ctx: Ctx, board: dict) -> dict:
     """board: {"facts", "measures", "entities", "entity_label", "readings", "pages"} from the demo's own board.py."""
-    check_board(board, {rule.id for rule in ctx.rules})
+    check_board(board, {rule.id for rule in ctx.rules}, {rule.id for rule in ctx.rules if rule.thresholds})
     cfg, brand = ctx.cfg, ctx.cfg.brand
     months = sorted({row["month"] for row in board["facts"]})
     company, name = cfg.title.split(":")[0], cfg.display_title.split(":")[-1].strip()

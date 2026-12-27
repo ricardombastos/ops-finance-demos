@@ -18,32 +18,39 @@ engine/bi_dist/        the built kit, committed, so running a demo needs no Node
 .venv/bin/streamlit run apps/acme/app.py
 ```
 
+`python` below means the one in `.venv`. A second git worktree has none: stay in the worktree and call the main
+checkout's `.venv/bin/python` by its full path, or the old engine runs. `--scheme` and `engine.schemes` read
+tweakcn.com, so they need the network.
+
 ## The model
 
-- `facts`: one row per month and entity, with plain counts and money. Never a rate. The browser adds them up, so a
-  filter can never average an average.
-- `measures`: `{"id", "label", "unit", "num": {reading: field}, "den": {reading: field}, "good": "up" | "down"}`.
-  Leave out `den` for a plain total. `good` sets the sort and which changes are red.
+- `facts`: `{"month": "2026-11-30", "entity": "Meta", "spend": 25900.0, ...}`, one row per month and entity, with plain
+  counts and money. Never a rate. The browser adds them up, so a filter can never average an average.
+- `measures`: `{"id", "label", "unit", "num": {reading: field}, "den": {reading: field}, "good": "up" | "down"}`. Leave
+  out `den` for a plain total. `good` sets the sort and which changes are red.
 - `unit`, the same words here and in `rules.yaml`: `pct` 0.915 reads 91.5%, `ratio` 0.42x, `usd` $81.1K, `price` $3.68,
   `count` 1,359, `rate` 10.7, `days` 12 days, `weeks` 3 weeks. A change in `pct` is shown in points.
-- `readings`: the ways of counting. One entry means no switch. With two, put the raw one first and the corrected one last.
+- `readings`: `{"id", "label"}`, the ways of counting. One entry means no switch. With two, put the raw one first and
+  the corrected one last.
 - `entities`, `entity_label`: who is compared, and the word for it ("Channel", "Team").
 - `pages`: `board_page(key, title, icon, *blocks)`. `*shared_pages()` adds Explore, Agent and How it works.
 
 ## Blocks
 
-`block(kind, span, **options)`. A row is 12 wide: one full block, or 7 and 5. A wrong or missing option stops the app
-with a message that names it, and says what it could have been.
+`block(kind, span, **options)`. A row is 12 wide, and 12 is the default: use 7 and 5 (or 8 and 4) for two blocks side by
+side. `hero`, `whatif` and `abtest` lay out their own tiles and always fill the row. A missing, misspelled or unknown
+option stops the app with a message that names it and says what it could have been. It cannot tell whether a number or a
+sentence is right.
 
 | Block | Shows | Options |
 | --- | --- | --- |
-| `hero` | The answer in one line on the scene, and the key figures | `measure`, `measures` (3 or 4 ids), `headline` per reading with `{leader}`, `board` (`{"label"}`) |
-| `rank` | One measure by entity, best first. Click a row to filter the page | `measure`, `title`, `rule` for the shaded limit, `ghost` names what is counted twice, `draw` (`bars` or `dots`) |
+| `hero` | The answer in one line on the scene, and the key figures | `measure`, `measures` (3 or 4 ids), `headline` (`{reading id: text}`, may use `{leader}`), `board` (`{"label"}`, the words under the number on the sign) |
+| `rank` | One measure by entity, best first. Click a row to filter the page | `measure`, `title`. Optional: `rule` for the shaded limit, `ghost` names what is counted twice, `draw` (`bars` or `dots`) |
 | `attention` | What is past a limit or heading there. Opens the flag panel | none |
-| `flow` | The steps behind one cost, as a pipe that narrows where it got worse | `steps`, `splits`, `advice`, `result`, `note` |
+| `flow` | The steps behind one cost, as a pipe that narrows where it got worse | see below |
 | `explore` | Every tracked series, one drawn large, as chart, table or CSV | none |
 | `whatif` | Choices and sliders that look up an answer worked out ahead | see below |
-| `abtest` | Whether an A/B result is strong enough to act on | `presets`, `version_label` |
+| `abtest` | Whether an A/B result is strong enough to act on | see below |
 | `runs` | Past runs, the log, and a button that really runs the rules again | none |
 | `thread` | The Slack channel as the team would see it. Preview only | none |
 | `sources` | What the demo is based on, from `business.yaml` | none |
@@ -52,22 +59,51 @@ with a message that names it, and says what it could have been.
 Every page also has the filter bar, search (Cmd K), limits, data source, light and dark, with nothing to write.
 `apps/pika/board.py` uses all of them.
 
-**`rank` titles.** `same` is used when the leader is the same in every reading. When a measure is counted differently per
-reading, add one title for each reading too. `{leader}` is the best row and `{last}` the worst. A title with `{last}` and
-no `{leader}` puts the emphasis on the last row.
+Icons, for pages and steps: `agent alert arrow book budget chart check click clock close copy data download hash home
+info limits moon next page pause play product search sun table tag test upload`. A new one goes in `kit/src/icons.tsx`
+and in `ICONS`.
 
-**`rank` bars or dots.** Bars start at zero, which is right for money and counts. When the values sit close together
-far from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the values.
+**`rank` titles.** `title={"same": "{leader} delivers the most on time"}` is enough with one way of counting. When the
+measure is counted differently per reading, add one title for each reading id too: `same` is then used when the order's
+top row does not depend on the reading. `{leader}` is the best row and `{last}` the worst. A title with `{last}` and no
+`{leader}` puts the emphasis on the last row. `rule` shades one limit for every row, so leave it out when that rule has
+`thresholds` per entity.
+
+**`rank` bars or dots.** Bars start at zero, which is right for money and counts. When the values sit close together far
+from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the values.
 
 **`whatif`.** Every answer is worked out in Python first. The browser only looks one up.
 
 - `axes`: `{"id", "label", "control": "choice" | "slider", "options": [{"value", "label", "short"}], "default": index}`.
-  `short` is the label under the chart. Two axes that must differ, such as from and to, name each other in `swaps_with`.
-- `cells`: one per combination, the last axis moving fastest: `[value, low, high, call, *more]`, or `None` when there is no
-  answer. `call` is a place in `calls`. `more` has one number for each figure after the first.
-- `calls`: `{"title", "why", "icon", "note"}`. The note is ready to copy and may use any axis id, `{value}`, `{low}` and `{high}`.
-- `figures`: `{"label", "unit", "signed"}`. `chart`: `{"x": axis id, "title"}`. `method`: a few lines on how it is worked out.
-- Optional: `range_label`, `empty` (what to say for a `None`, axis ids allowed), `month`, `why`.
+  `short` is the label under the chart, and `default` is a place in the list, from 0. Two axes that must differ, such as
+  from and to, name each other in `swaps_with`.
+- `cells`: one per combination, the last axis moving fastest: `[value, low, high, call, *more]`, or `None` when there is
+  no answer. `call` is a place in `calls`, from 0. `more` is one number for each figure after the first, in the same
+  flat list.
+- `calls`: the possible verdicts, `{"name", "tone", "text", "note"}`. `name` is the verdict in two or three words,
+  `tone` is `go`, `wait` or `stop` and picks the mark, `text` is one line on why. `note` can be left out. It is ready to
+  copy and may use `{axis id}`, filled with the label of the picked option, and `{value}`, `{low}` and `{high}`, already
+  formatted.
+- `figures`: `{"label", "unit", "signed"}`. `signed` puts a plus or minus in front. The first one names and formats
+  `value`, `low`, `high` and the chart. Each further one takes one number from `more`.
+- `chart`: `{"x": axis id, "title"}`. `method`: a list of lines on how it is worked out.
+- Optional: `range_label`, `empty` (what to say for a `None`, `{axis id}` allowed), `why` (a sentence that opens the
+  note) and `month` (the month the answer is based on, in small print under it).
+
+**`flow`.** For a cost that is a chain of steps multiplied together, compared with an earlier month.
+
+- `steps`: `{"id", "label", "detail", "icon", "unit", "invert"}`, in order. Set `invert` to `True` where higher is
+  worse, such as a price. The steps multiply to the cost: divide by a step without `invert`, multiply by one with it.
+- `splits`: `{entity: {month: {"since", "before", "after", "cause", "steps"}}}`. The key is the later month, `since` the
+  earlier one, both as in `facts`. `before` and `after` are the cost, `cause` the id of the step that did the most harm,
+  or `None`, and `steps` is `{step id: [then, now]}`.
+- `advice`: one sentence per step id, used after the entity's name when that step is the cause ("Meta: Fewer people
+  click."). `result`: the name of the cost.
+- Optional: `note`, a few words after the two months in the small line.
+
+**`abtest`.** For two versions of a page. `presets`: `{"name", "a", "b", "rate_a", "rate_b"}`, where `a` and `b` are
+visitors and the rates are shares (0.05 is 5%). `version_label` is what the rate counts, such as "Sign up". The words on
+the page say "visitors", so a trial of routes or shifts needs that word made an option first.
 
 ## Look
 
@@ -75,16 +111,20 @@ Everything comes from `brand:` in the demo's `config.yaml`. What is left out com
 
 - Colors: the names in `NAMES` in `engine/schemes.py`, for `light` and `dark`. `mark` is the active tab and filter,
   `hot` is the tint of a picked filter and the highlight in charts, `sky` is the area behind the white headline.
-- `python -m engine.schemes list` shows every tweakcn.com theme with its colors and font, and `show <name>` prints one as
-  a ready block. Text colors are nudged until they pass 4.5 to 1.
+- `python -m engine.schemes list` shows every tweakcn.com theme with its colors and font, and `show <name>` prints one
+  as a ready block. It holds colors and type only, so keep your own `scene` and `scene_sign` lines. Text colors are
+  nudged until they pass 4.5 to 1.
 - The top bar, menus, search and the flag panel are glass in the color of `tile`. How clear it may be is worked out from
   `tile` and `text`, so labels can be read over anything. Everything on the page itself is solid.
 - `heading_font` with `heading_font_query` (Google Fonts). `titles: wide` or `plain`. `card_radius`.
-- `scene`: an original picture with a blank sign in it. The live number is written on the sign. A new demo starts with hills
-  in its own `sky` color. Draw something from the company's world with `engine/scene.py`, and keep the script in the demo.
-  - 25 to 7 (or set `scene_shape`), under 60 KB as webp. `scene_sign` is the blank part: left, top, width, height in percent.
+- `scene`: an original picture with a blank sign in it. The live number is written on the sign. A new demo starts with
+  hills in its own `sky` color. Draw something from the company's world with `engine/scene.py`, and keep the script in
+  the demo.
+  - 25 to 7 (or set `scene_shape`), under 60 KB as webp. `scene_sign` is the blank part: left, top, width, height in
+    percent.
   - Keep the left 56 percent dark, for the white headline, and the sign light, for the dark number.
-  - The bottom quarter sits under the key figures, and a phone shows only the part around the sign.
+  - The key figures cover the bottom strip, so the sign has to end above 72 percent. A phone shows only the part around
+    the sign.
   - `python -m apps.<slug>.draw_scene` draws it and says what is hard to read. A test checks every demo's scene.
 
 ## Add a block

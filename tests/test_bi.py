@@ -137,6 +137,52 @@ def test_a_block_with_a_missing_option_says_which():
         bi.board_page("x", "X", "rocket")
 
 
+@pytest.mark.parametrize("kind, options, words", [
+    ("rank", {"measure": "a", "title": {}, "rul": "late"}, "rank.*no option 'rul'.*draw, ghost, measure, rule, title"),
+    ("explore", {"measure": "a"}, "explore.*no option 'measure'.*takes none"),
+    ("attention", {"span": 6}, "attention.*6 wide.*4, 5, 7, 8, 12"),
+    ("hero", {"measure": "a", "measures": ["a"], "headline": {}, "board": {"title": "x"}}, "hero.*board.*label"),
+    ("abtest", {"version_label": "Sign up", "presets": [{"name": "x", "a": 1, "b": 2, "rate_a": 0.1}]}, "abtest.*presets.*0.*rate_b"),
+    ("abtest", {"version_label": "Sign up", "presets": []}, "abtest.*presets.*empty"),
+])
+def test_an_option_the_kit_would_ignore_is_named(kind, options, words):
+    """A misspelled option used to pass, and the page was drawn without it."""
+    with pytest.raises(ValueError, match=words):
+        bi.block(kind, **options)
+
+
+def test_every_option_the_kit_reads_is_one_python_accepts():
+    """And the other way round, so the list cannot fall behind the kit."""
+    names = dict(re.findall(r"(\w+): (\w+)", (bi.KIT_SOURCE / "src" / "blocks" / "index.ts").read_text().split("{")[-1]))
+    for kind, component in names.items():
+        files = [path for path in (bi.KIT_SOURCE / "src" / "blocks").glob("*.tsx") if f"function {component}(" in path.read_text()]
+        body = files[0].read_text().split(f"function {component}(")[1].split("\nexport function ")[0]
+        assert set(re.findall(r"block\.(\w+)", body)) - {"span"} == set(bi.takes(kind)), kind
+
+
+def _flow(**changes) -> dict:
+    options = {"steps": [{"id": "price", "label": "Price", "detail": "Cost of a visit", "icon": "tag", "unit": "price", "invert": True}],
+               "splits": {"North": {"2026-11-30": {"since": "2026-05-31", "before": 2.0, "after": 3.0, "cause": "price", "steps": {"price": [2.0, 3.0]}}}},
+               "advice": {"price": "Ask for a new quote."}, "result": "Cost of an order"}
+    return {**options, **changes}
+
+
+def test_a_complete_flow_passes():
+    assert bi.block("flow", **_flow())["result"] == "Cost of an order"
+
+
+@pytest.mark.parametrize("changes, words", [
+    ({"advice": {}}, "flow.*advice.*price"),
+    ({"steps": [{"id": "price", "label": "Price", "icon": "tag", "unit": "price"}]}, "flow.*steps.*0.*detail"),
+    ({"steps": [{**_flow()["steps"][0], "unit": "percent"}]}, "flow.*unit 'percent'"),
+    ({"splits": {"North": {"2026-11-30": {"since": "2026-05-31", "before": 2.0, "after": 3.0, "steps": {}}}}}, "flow.*North.*2026-11-30.*cause"),
+    ({"splits": {"North": {"2026-11-30": {"since": "2026-05-31", "before": 2.0, "after": 3.0, "cause": None, "steps": {}}}}}, "flow.*North.*2026-11-30.*price"),
+])
+def test_a_flow_with_a_hole_in_it_is_named(changes, words):
+    with pytest.raises(ValueError, match=words):
+        bi.block("flow", **_flow(**changes))
+
+
 def _board(**changes) -> dict:
     """The smallest board with two ways of counting. Each test breaks one thing in it."""
     board = {
@@ -186,6 +232,25 @@ def test_a_mistake_in_a_board_is_named_before_the_page_is_drawn(board, words):
         bi.check_board(board, {"on_time"})
 
 
+def test_one_shaded_limit_cannot_stand_for_a_limit_per_entity():
+    """The rank block draws a single zone. With `thresholds` that zone would be wrong for some of the rows."""
+    board = _with(1, rule="on_time")
+    bi.check_board(board, {"on_time"})
+    with pytest.raises(ValueError, match="rank.*'on_time'.*limit per entity.*leave out `rule`"):
+        bi.check_board(board, {"on_time"}, per_entity={"on_time"})
+
+
+def test_the_guide_lists_every_option():
+    guide = (bi.KIT_SOURCE / "README.md").read_text()
+    for kind in bi.BLOCKS:
+        for name in bi.takes(kind):
+            assert f"`{name}`" in guide, f"kit/README.md does not explain `{name}` of `{kind}`"
+    listed = re.search(r"Icons, for pages and steps: `([^`]+)`", guide).group(1).split()
+    assert set(listed) == bi.ICONS
+    for name in [*bi.CALL, *bi.STEP, *bi.SPLIT, *bi.PRESET, *bi.TONES]:
+        assert f'"{name}"' in guide or f"`{name}`" in guide, name
+
+
 def test_the_units_python_accepts_are_the_ones_the_kit_draws():
     line = re.search(r"export type Unit = (.+)", (bi.KIT_SOURCE / "src" / "types.ts").read_text()).group(1)
     assert set(re.findall(r'"(\w+)"', line)) == set(bi.UNITS)
@@ -210,6 +275,12 @@ def test_a_what_if_can_be_about_anything():
     ({"cells": [[1, 0, 2, 0], [1, 0, 2, 0], None, [1, 0, 2, 0, 5]]}, "whatif.*cell 3.*value, low, high, call"),
     ({"cells": [[1, 0, 2, 0], [1, 0, 2, 0], None, [1, 0, 2, 7]]}, "whatif.*cell 3.*call 7"),
     ({"chart": {"x": "days", "title": "x"}}, "whatif.*axis 'days'.*crew, hours"),
+    ({"calls": [{"title": "Do it", "why": "Yes.", "icon": "check"}]}, "whatif.*calls.*0.*name, tone, text"),
+    ({"calls": [{"name": "Do it", "tone": "good", "text": "Yes."}]}, "whatif.*tone 'good'.*go, wait, stop"),
+    ({"figures": [{"label": "Saved"}]}, "whatif.*figures.*0.*unit"),
+    ({"method": "A line."}, "whatif.*method.*list"),
+    ({"axes": [{**_whatif()["axes"][0], "control": "menu"}, _whatif()["axes"][1]]}, "whatif.*control 'menu'.*choice, slider"),
+    ({"axes": [{**_whatif()["axes"][0], "default": 5}, _whatif()["axes"][1]]}, "whatif.*crew.*default"),
 ])
 def test_a_wrong_table_of_answers_is_named(changes, words):
     with pytest.raises(ValueError, match=words):

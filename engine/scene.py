@@ -18,6 +18,7 @@ from engine.schemes import complete, contrast, mix, parse, to_hex
 WIDE, HIGH = 2000, 560  # 25 to 7, the shape the page expects unless the brand block sets scene_shape
 SIGN = [64.7, 22.9, 19.6, 36.4]  # goes into config.yaml as scene_sign
 WORDS = (0, 18, 56, 48)  # where the headline sits
+HEAVY = 60_000  # bytes
 WHITE, BLACK, SMALL_PRINT = parse("#ffffff"), parse("#000000"), parse("#45423b")
 
 
@@ -89,6 +90,8 @@ def problems(path: Path, sign: list[float], shape: float = WIDE / HIGH) -> list[
     found = []
     if abs(picture.width / picture.height / shape - 1) > 0.01:
         found.append(f"The picture is {picture.width} by {picture.height}. Draw it {'25 to 7' if shape == WIDE / HIGH else f'{shape:.2f} to 1'}, or set scene_shape.")
+    if path.stat().st_size > HEAVY:
+        found.append(f"The picture is {path.stat().st_size // 1000} KB, and it travels inside the page. Keep it under {HEAVY // 1000} KB: less grain, softer edges.")
     pixels = np.asarray(picture.resize((500, 140))) / 255
     def weakest(place, ink) -> float:
         left, top, wide, high = place

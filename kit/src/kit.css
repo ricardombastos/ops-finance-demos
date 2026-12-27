@@ -330,6 +330,6 @@ button.k-flow-row { border-top: 1px solid var(--line); }
 html body[data-scroll-locked] { position: static !important; }
 html[data-kit-theme]::view-transition-old(root), html[data-kit-theme]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* A finger needs 44px. */
-@media (pointer: coarse) { .kit :is(.k-choice, .k-time > div, .k-files) button, .kit :is(.k-tabs, .k-tools) button, .kit .k-button, .k-slack .actions button { min-height: 44px; } .k-nav { height: 56px; } .k-button.icon { width: 44px; } }
+@media (pointer: coarse) { .kit :is(.k-choice, .k-time > div, .k-files, .k-list) button, .kit :is(.k-tabs, .k-tools) button, .kit .k-button, .k-slack .actions button { min-height: 44px; } .k-nav { height: 56px; } .k-button.icon { width: 44px; } }
 /* Without movement, colors and opacity still change, so a click is still seen to do something. */
 @media (prefers-reduced-motion: reduce) { .kit *, .kit *::before, .kit *::after { transition-property: color, background-color, border-color, opacity !important; animation-duration: .01ms !important; } }

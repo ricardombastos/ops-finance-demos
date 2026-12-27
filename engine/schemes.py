@@ -171,6 +171,7 @@ def main(words: list[str]) -> None:
     if words == ["list"]:
         print("\n".join(describe(item) for item in fetch("registry")["items"] if "cssVars" in item))
     elif len(words) == 2 and words[0] == "show":
+        print("# Colors and type only. Keep your own scene and scene_sign lines under brand:")
         print(as_yaml(from_theme(fetch(f"themes/{words[1]}"))), end="")
     else:
         raise SystemExit("Use: python -m engine.schemes list | show <name>")

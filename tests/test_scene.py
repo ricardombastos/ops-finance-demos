@@ -33,3 +33,11 @@ def test_a_bright_picture_a_dark_sign_and_a_wrong_shape_are_all_named(tmp_path):
 
 def test_a_pale_sky_is_darkened_until_white_can_be_read_on_it():
     assert contrast(parse("#ffffff"), parse(scene.dark_enough("#8fd0ff"))) >= 4.5
+
+
+def test_a_heavy_picture_is_named(tmp_path):
+    """It travels inside the page, so every visitor waits for it."""
+    path = tmp_path / "scene.webp"
+    noise = scene.np.random.default_rng(1).integers(0, 90, (560, 2000, 3), dtype="uint8")
+    scene.Image.fromarray(noise).save(path, quality=90)
+    assert any("60 KB" in line for line in scene.problems(path, scene.SIGN))
