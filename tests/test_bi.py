@@ -247,7 +247,7 @@ def test_the_guide_lists_every_option():
             assert f"`{name}`" in guide, f"kit/README.md does not explain `{name}` of `{kind}`"
     listed = re.search(r"Icons, for pages and steps: `([^`]+)`", guide).group(1).split()
     assert set(listed) == bi.ICONS
-    for name in [*bi.CALL, *bi.STEP, *bi.SPLIT, *bi.PRESET, *bi.TONES]:
+    for name in [*bi.CALL, *bi.STEP, *bi.SPLIT, *bi.PRESET, *bi.ITEM, *bi.SUM, *bi.TONES]:
         assert f'"{name}"' in guide or f"`{name}`" in guide, name
 
 
@@ -285,6 +285,26 @@ def test_a_what_if_can_be_about_anything():
 def test_a_wrong_table_of_answers_is_named(changes, words):
     with pytest.raises(ValueError, match=words):
         bi.block("whatif", **_whatif(**changes))
+
+
+def _worklist(**changes) -> dict:
+    item = {"name": "Shop", "detail": "No. 1", "value": 5, "tone": "go", "status": "Pay", "facts": [{"label": "Due", "value": 5, "unit": "usd"}], "why": "It is due."}
+    return {"title": "To pay", "unit": "usd", "items": [{**item, **changes}]}
+
+
+def test_a_worklist_may_be_empty():
+    assert bi.block("worklist", **_worklist())["items"][0]["status"] == "Pay"
+    assert bi.block("worklist", title="To pay", unit="usd", items=[])["items"] == []
+
+
+@pytest.mark.parametrize("changes, words", [
+    ({"tone": "good"}, "worklist.*Shop.*tone 'good'.*go, wait, stop"),
+    ({"facts": []}, "worklist.*Shop.*facts.*empty"),
+    ({"facts": [{"label": "Due", "value": 5, "unit": "euro"}]}, "worklist.*Due.*unit 'euro'"),
+])
+def test_a_wrong_worklist_is_named(changes, words):
+    with pytest.raises(ValueError, match=words):
+        bi.block("worklist", **_worklist(**changes))
 
 
 def test_the_browser_tab_has_an_icon_in_the_demos_own_colors():

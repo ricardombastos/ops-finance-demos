@@ -41,6 +41,7 @@ BLOCKS = {
     "flow": "the steps behind one cost, drawn as a pipe that narrows where it got worse",
     "explore": "every tracked series in a list, and the picked one drawn large",
     "whatif": "inputs that look up an answer worked out ahead of time",
+    "worklist": "documents to act on, the sums behind each call, and a note to copy",
     "abtest": "whether an A/B result is strong enough to act on",
     "runs": "past runs, and a button that runs the rules again",
     "thread": "the Slack channel as the team would see it",
@@ -53,15 +54,18 @@ NEEDS = {
     "rank": ("measure", "title"),
     "flow": ("steps", "splits", "advice", "result"),
     "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
+    "worklist": ("title", "items", "unit"),
     "abtest": ("presets", "version_label"),
 }
 # What it can do without. An option in neither list is refused: the kit would ignore it and say nothing.
-MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why")}
+MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why"),
+       "worklist": ("empty", "note_title", "sub", "summary")}
 SPANS = (4, 5, 7, 8, 12)  # of 12
 # What the entries inside an option have to carry.
 AXIS, FIGURE, CALL = ("id", "label", "control", "options", "default"), ("label", "unit"), ("name", "tone", "text")
 STEP, SPLIT = ("id", "label", "detail", "icon", "unit"), ("since", "before", "after", "cause", "steps")
 PRESET = ("name", "a", "b", "rate_a", "rate_b")
+ITEM, SUM = ("name", "detail", "value", "tone", "status", "facts", "why"), ("label", "value", "unit")
 CONTROLS, TONES = ("choice", "slider"), ("go", "wait", "stop")
 ICONS = set("alert arrow budget book agent check next clock copy data download test hash home info chart moon click pause page "
             "play search limits sun table tag upload product close".split())  # the names in kit/src/icons.tsx
@@ -93,6 +97,8 @@ def block(kind: str, span: int = 12, **props) -> dict:
         _check_flow(where, props)
     if kind == "whatif":
         _check_answers(where, props)
+    if kind == "worklist":
+        _check_worklist(where, props)
     return {"kind": kind, "span": span, **props}
 
 
@@ -153,6 +159,21 @@ def _check_answers(where: str, props: dict) -> None:
             raise ValueError(f"{where}: cell {index} has {len(cell)} values. It needs value, low, high, call and one more for each figure after the first")
         if cell[3] not in range(len(calls)):
             raise ValueError(f"{where}: cell {index} asks for call {cell[3]}, and there are {len(calls)}")
+
+
+def _check_worklist(where: str, props: dict) -> None:
+    """An empty list is fine: there is nothing to do."""
+    _one_of(where, "unit", props["unit"], UNITS)
+    if props["items"]:
+        _entries(f"{where}: `items`", props["items"], ITEM)
+    figures = [(f"{where}: `summary`", props["summary"])] if "summary" in props else []
+    for item in props["items"]:
+        _one_of(f"{where}: item '{item['name']}'", "tone", item["tone"], TONES)
+        figures.append((f"{where}: item '{item['name']}': `facts`", item["facts"]))
+    for what, lines in figures:
+        _entries(what, lines, SUM)
+        for line in lines:
+            _one_of(f"{what}: '{line['label']}'", "unit", line["unit"], UNITS)
 
 
 def check_board(board: dict, rules: set[str], per_entity: set[str] = frozenset()) -> None:

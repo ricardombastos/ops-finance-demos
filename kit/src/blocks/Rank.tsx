@@ -24,11 +24,15 @@ export function Rank({ block, order }: { block: Block; order: number }) {
   const place = (value: number) => `${((value - start) / (end - start)) * 100}%`
   const share = (size: number) => `${(Math.max(size, 0) / (end - start)) * 100}%`
   const move = still ? { duration: 0 } : SPRING
-  const twice = model.entities.some((entity) => measure(pick(model, month, entity), item, raw) > measure(pick(model, month, entity), item, fixed) + 1e-9)
+  // Bars can only show what is counted too much. Dots also show what is still missing.
+  const gap = model.entities.some((entity) => {
+    const extra = measure(pick(model, month, entity), item, raw) - measure(pick(model, month, entity), item, fixed)
+    return extra > 1e-9 || (dots && extra < -1e-9)
+  })
   return (
     <Tile span={block.span} order={order}>
       <Head title={fill(title, { leader: rows[0].entity, last: rows[rows.length - 1].entity })} sub={`${item.label}, ${monthName(month)}`}>
-        {view.reading === raw && twice && <span className="k-key"><i className="ghost" />{block.ghost}</span>}
+        {view.reading === raw && gap && <span className="k-key"><i className="ghost" />{block.ghost}</span>}
       </Head>
       <div className="k-rank">
         {rule && <div className={`k-rank-zone ${rule.op === "<" ? "floor" : "ceiling"}`} aria-hidden><div style={{ left: place(from), width: share(to - from) }}><span>{rule.op === "<" ? "Floor" : "Limit"} {fmt(rule.limit, rule.unit)}</span></div></div>}

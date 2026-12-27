@@ -38,18 +38,19 @@ tweakcn.com, so they need the network.
 ## Blocks
 
 `block(kind, span, **options)`. A row is 12 wide, and 12 is the default: use 7 and 5 (or 8 and 4) for two blocks side by
-side. `hero`, `whatif` and `abtest` lay out their own tiles and always fill the row. A missing, misspelled or unknown
+side. `hero`, `whatif`, `worklist` and `abtest` lay out their own tiles and always fill the row. A missing, misspelled or unknown
 option stops the app with a message that names it and says what it could have been. It cannot tell whether a number or a
 sentence is right.
 
 | Block | Shows | Options |
 | --- | --- | --- |
 | `hero` | The answer in one line on the scene, and the key figures | `measure`, `measures` (3 or 4 ids), `headline` (`{reading id: text}`, may use `{leader}`), `board` (`{"label"}`, the words under the number on the sign) |
-| `rank` | One measure by entity, best first. Click a row to filter the page | `measure`, `title`. Optional: `rule` for the shaded limit, `ghost` names what is counted twice, `draw` (`bars` or `dots`) |
+| `rank` | One measure by entity, best first. Click a row to filter the page | `measure`, `title`. Optional: `rule` for the shaded limit, `ghost` names the gap between the two readings, `draw` (`bars` or `dots`) |
 | `attention` | What is past a limit or heading there. Opens the flag panel | none |
 | `flow` | The steps behind one cost, as a pipe that narrows where it got worse | see below |
 | `explore` | Every tracked series, one drawn large, as chart, table or CSV | none |
 | `whatif` | Choices and sliders that look up an answer worked out ahead | see below |
+| `worklist` | Documents to act on, the sums behind each call, and a note to copy | see below |
 | `abtest` | Whether an A/B result is strong enough to act on | see below |
 | `runs` | Past runs, the log, and a button that really runs the rules again | none |
 | `thread` | The Slack channel as the team would see it. Preview only | none |
@@ -70,7 +71,8 @@ top row does not depend on the reading. `{leader}` is the best row and `{last}` 
 `thresholds` per entity.
 
 **`rank` bars or dots.** Bars start at zero, which is right for money and counts. When the values sit close together far
-from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the values.
+from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the values. When the first reading is lower than
+the last, only dots can show the gap.
 
 **`whatif`.** Every answer is worked out in Python first. The browser only looks one up.
 
@@ -100,6 +102,17 @@ from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the value
 - `advice`: one sentence per step id, used after the entity's name when that step is the cause ("Meta: Fewer people
   click."). `result`: the name of the cost.
 - Optional: `note`, a few words after the two months in the small line.
+
+**`worklist`.** For documents someone has to act on: invoices, payouts, bills. The first row is open when the page loads.
+
+- `items`: `{"name", "detail", "value", "tone", "status", "facts", "why", "note", "entity"}`, most urgent first. `name` is
+  who it is about and `detail` a small line under it, and the two together differ per row. `status` is the call in one
+  to three words, `tone` picks its mark (`go`, `wait` or `stop`). `facts` are the sums behind the call, as
+  `{"label", "value", "unit"}`, with the result last. `why` is one or two sentences. `note` can be left out. With
+  `entity`, the row follows the page's entity filter.
+- `unit`: the unit of every item's `value`. Money is written in full here ($14,600).
+- Optional: `sub`, `summary` (a few totals over the list, same shape as `facts`), `note_title` and `empty` (what to say
+  when the list is empty).
 
 **`abtest`.** For two versions of a page. `presets`: `{"name", "a", "b", "rate_a", "rate_b"}`, where `a` and `b` are
 visitors and the rates are shares (0.05 is 5%). `version_label` is what the rate counts, such as "Sign up". The words on

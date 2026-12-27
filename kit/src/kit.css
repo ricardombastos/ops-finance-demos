@@ -186,6 +186,19 @@
 
 .kit .k-flags .more { color: var(--muted); }
 
+/* ---------- a list to work through ---------- */
+.k-tile:has(> .k-work) { align-self: start; }
+.k-work { display: grid; gap: 2px; margin-inline: -12px; }
+.k-work button { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 60px; padding: 8px 12px !important; border-radius: 8px; transition: background .12s; }
+.k-work button:hover { background: var(--card); } .k-work button[aria-pressed=true] { background: var(--card); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.k-work :is(.what, .much) { display: grid; min-width: 0; } .k-work .much { text-align: right; } .k-work b { font-weight: 600; font-size: 15px; }
+.kit .k-work-sum { border-top: 0; padding-top: 0 !important; margin-top: 0 !important; }
+.k-work-side { min-width: 0; scroll-margin-top: 80px; } .k-work-side > .k-tile { position: sticky; top: 80px; }
+.k-sum { display: grid; margin-bottom: 16px !important; } .k-sum > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.k-sum > div:first-child { border-top: 0; padding-top: 0; } .k-sum dt { color: var(--muted); } .k-sum dd { font-weight: 500; text-align: right; } .k-sum > div:last-child :is(dt, dd) { color: var(--text); font-weight: 600; }
+.k-work-note { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); } .k-work-note header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.k-work-note .k-prose { white-space: pre-line; }
+
 /* ---------- where the cost went ---------- */
 .k-flow { display: grid; margin-bottom: -8px; }
 .k-flow-row { display: grid; grid-template-columns: 128px 1fr 150px; gap: 16px; align-items: center; width: 100%; padding: 10px 0 !important; }
@@ -303,6 +316,7 @@ button.k-flow-row { border-top: 1px solid var(--line); }
 @media (max-width: 1180px) { .k-controls { grid-template-columns: 1fr; } .k-controls:not(.sliders) > div:first-child { justify-content: start; } .k-tabs button > span:last-child { display: none; } .k-tabs button[aria-current] > span:last-child { display: inline; } }
 @media (max-width: 960px) {
   .k-detail, .k-code { position: static; } .k-detail { order: -1; scroll-margin-top: 80px; }
+  .k-work-side > .k-tile { position: static; }
   .k-span-4, .k-span-5, .k-span-7, .k-span-8 { grid-column: span 12; }
   .k-figures { grid-template-columns: 1fr 1fr; } .k-figures > div:nth-child(3) { border-left: 0; } .k-figures > div:nth-child(n+3) { border-top: 1px solid var(--line); } .k-figures > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .k-hero-figures { position: relative; bottom: auto; } .k-hero { height: auto; padding-top: calc(var(--h) - 48px); } .k-scene, .k-hero-text { height: var(--h); bottom: auto; } .k-filters-hold { padding-top: 16px !important; }
@@ -326,6 +340,7 @@ button.k-flow-row { border-top: 1px solid var(--line); }
   .k-flow-heads svg { display: none; } .k-flow-heads > div span { font-size: 12px; } .k-flow-row { grid-template-columns: 1fr auto; gap: 4px 12px; } .k-flow-row > div { grid-column: 1 / -1; grid-row: 2; } .k-flow-heads > span { display: none; } .k-flow .cost { grid-row: 1; grid-column: 2; display: flex; gap: 8px; align-items: baseline; } .k-flow-values strong { font-size: 13px; } .k-flow:not(.single) .k-flow-values .bad small { display: none; } .k-flow.single .k-flow-values strong { font-size: 15px; }
   .k-facts { grid-template-columns: 1fr 1fr; } .k-runs i { width: 18px; }
 }
+@media (max-width: 350px) { .k-tabs, .k-tools { gap: 0; } .k-tabs button { padding: 0 6px; } .kit .k-tools button { width: 27px; } .k-nav { gap: 0; } }
 /* Radix pins the body while a panel is open. Streamlit's app is absolutely placed inside it, so a pinned, empty body hides the page. */
 html body[data-scroll-locked] { position: static !important; }
 html[data-kit-theme]::view-transition-old(root), html[data-kit-theme]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

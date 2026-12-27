@@ -74,6 +74,7 @@ The screens come from the [BI kit](kit/README.md). [docs/ADDING_A_DEMO.md](docs/
 | [Corgi](apps/corgi/README.md) | Strategic Projects Associate | [Live](https://portfolio-monitor-demo.streamlit.app) |
 | [Lance](apps/lance/README.md) | Chief of Staff | [Live](https://hotel-ops-monitor-demo.streamlit.app) |
 | [Pika](apps/pika/README.md) | Growth Analytics Intern | [Live](https://growth-monitor-demo.streamlit.app) |
+| [HUD](apps/hud/README.md) | Finance Operations Associate | Local |
 
 ## Portfolio mode
 

@@ -1,0 +1,17 @@
+{
+  "budget_used:Compute:now:01dead13c7": {
+    "text": "Compute used 123.8% of its November budget once the second cloud bill is counted, past the 110.0% limit.\nIt was 103.0% in September and 107.1% in October."
+  },
+  "days_late:Lab Birch:now:9fd4426ebc": {
+    "text": "Lab Birch's September statement was due on October 31 and is 30 days late, past the limit of 15 days.\nIt had no overdue statement in the months before."
+  },
+  "not_in_bank:Lab Cedar:now:008c2e7292": {
+    "text": "The app marks $13.8K from Lab Cedar as paid that the bank never received, past the $500 limit.\nThe gap was $0 in every earlier month."
+  },
+  "payout_wait:Seller Slate:now:03388ac9c6": {
+    "text": "Seller Slate asked for a payout 11 days ago, past the limit of 5 days.\nEarlier requests had waited 2 days at most at month end."
+  },
+  "on_account:Lab Maple:forecast:0b78410d78": {
+    "text": "Lab Maple owes $43.4K on its monthly account, up from $25.8K in June.\nAt this rate it reaches the $50.0K limit around Jan 26, and new purchases stop."
+  }
+}

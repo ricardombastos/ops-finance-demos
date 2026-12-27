@@ -1,0 +1,71 @@
+title: "Built for HUD: budget and payout monitor"
+portfolio_title: "Budget, collections and payout monitor"
+subtitle: "A working sample of the Finance Operations Associate role. All data is fictional."
+as_of: 2026-12-01  # the day the November close starts. Every figure is as of November 30.
+channel: "#finance-close"
+bot_name: "Finance monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Finance Operations Associate role. Built with Claude. The math is covered by tests."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardombastos.com"
+tables:
+  budget: [month, line, budget]
+  bills: [bill_id, month, line, vendor, amount, received_date]
+  invoices: [invoice_id, buyer, billing, issued_date, due_date, amount, app_paid_date]
+  sales: [sale_id, invoice_id, buyer, seller, billing, sold_date, amount]
+  bank: [receipt_id, invoice_id, received_date, amount]
+  payouts: [request_id, seller, requested_date, earnings, released_date]
+# Colors and corner radii read from the company's public site on 2026-12-27, so the sample feels at home there.
+# No logo, wordmark, photo or artwork of theirs is used: scene.webp is an original picture made with code.
+# Geist is the open typeface their site uses for text. Their headline typeface is not free to use, so it is left out.
+brand:
+  heading_font: "Geist"
+  heading_font_query: "Geist:wght@400..700"
+  titles: plain
+  scene: scene.webp
+  scene_sign: [66.0, 24.0, 19.0, 35.0]   # the blank part of the sign in the picture: left, top, width, height in percent
+  card_radius: "12px"
+  light:
+    page: "#fafafa"
+    tile: "#ffffff"
+    text: "#0f0e0d"
+    soft: "#2e2c2a"
+    muted: "#5a5754"
+    faint: "#696663"
+    border: "#e4e2e0"
+    border-strong: "#bfbcb8"
+    line: "#eceae8"
+    ahead: "#8a5a00"
+    brick: "#b3301a"
+    card: "#f4f3f1"
+    data: "#2e2c2a"
+    button: "#0f0e0d"
+    on-button: "#ffffff"
+    sky: "#33485a"
+    mark: "#0f0e0d"
+    on-mark: "#ffffff"
+    hot: "#fbd9c9"
+    hot-edge: "#e08a63"
+    tan: "#c9cfd4"
+  dark:
+    page: "#0d0d0d"
+    tile: "#181818"
+    text: "#fafafa"
+    soft: "#dcdad8"
+    muted: "#b3b0ad"
+    faint: "#908d8a"
+    border: "#323130"
+    border-strong: "#575553"
+    line: "#282726"
+    ahead: "#f2b84b"
+    brick: "#ff8a70"
+    card: "#222121"
+    data: "#dcdad8"
+    button: "#fafafa"
+    on-button: "#0f0e0d"
+    sky: "#33485a"
+    mark: "#fafafa"
+    on-mark: "#0f0e0d"
+    hot: "#6b3420"
+    hot-edge: "#c2643f"
+    tan: "#6f757a"

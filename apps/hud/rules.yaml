@@ -1,0 +1,61 @@
+# Limits are fictional planning limits for this demo, except the $50,000 account limit, which is DataVendor's public one.
+rules:
+  - id: budget_used
+    label: "Budget used"
+    metric: budget_used
+    unit: pct
+    op: ">"
+    threshold: 1.10
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@chief-of-staff"
+    action: "Accrue the bills that have not arrived, then agree what changes next month with the line's owner"
+    entity_label: "Budget line"
+
+  - id: not_in_bank
+    label: "Marked paid, not in the bank"
+    metric: not_in_bank
+    unit: usd
+    op: ">"
+    threshold: 500
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@finance-ops"
+    action: "Ask the buyer for the transfer receipt and hold the payouts that depend on it"
+    entity_label: "Buyer"
+
+  - id: days_late
+    label: "Oldest unpaid statement (days late)"
+    metric: days_late
+    unit: days
+    op: ">"
+    threshold: 15
+    forecast_horizon_days: 90
+    severity: high
+    owner: "@finance-ops"
+    action: "Call the buyer's accounts payable contact and get a payment date in writing"
+    entity_label: "Buyer"
+
+  - id: payout_wait
+    label: "Payout request waiting"
+    metric: payout_wait
+    unit: days
+    op: ">"
+    threshold: 5
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@finance-ops"
+    action: "Check the request against the bank today, then release it or tell the seller why not"
+    entity_label: "Seller"
+
+  - id: on_account
+    label: "Owed on account"
+    metric: on_account
+    unit: usd
+    op: ">"
+    threshold: 50000
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@marketplace-lead"
+    action: "Agree an early payment or a higher limit before purchases are blocked"
+    entity_label: "Buyer"

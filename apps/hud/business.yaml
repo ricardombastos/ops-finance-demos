@@ -1,0 +1,88 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Every number in this app except the public fees and terms is fictional. Nothing here is HUD data or a
+  view on HUD's actual results.
+groups:
+  - title: How money comes in
+    items:
+      - driver: Marketplace buyers pay by invoice or on a monthly account
+        kind: fact
+        text: >-
+          A single purchase is invoiced with 30 days to pay, and access starts once it is paid. A monthly
+          account gives access at once and gets one statement a month, due 30 days later.
+        source: DataVendor, fees and payment
+        url: https://docs.datavendor.ai/buy/fees-and-payment.md
+        date: read 2026-12-27
+        used_for: Late statements come before unpaid single purchases on Invoices.
+      - driver: Accounts have a limit and stop when a statement is late
+        kind: fact
+        text: >-
+          Purchases on account are limited to $50,000 a month, unpaid statements included. New purchases
+          are blocked while a statement is past due.
+        source: DataVendor, fees and payment
+        url: https://docs.datavendor.ai/buy/fees-and-payment.md
+        date: read 2026-12-27
+        used_for: The limit on what a buyer owes on account.
+      - driver: The platform sells credits and bills enterprise customers monthly
+        kind: fact
+        text: Credits are paid up front. Enterprise customers get a monthly invoice up to an agreed limit.
+        source: HUD billing docs
+        url: https://docs.hud.ai/platform/billing.md
+        date: read 2026-12-27
+        used_for: Left out of the sample, which covers marketplace sales only.
+  - title: How sellers get paid
+    items:
+      - driver: The fee is taken at withdrawal
+        kind: fact
+        text: >-
+          Sellers pay a 20% platform fee when they withdraw to a bank, so a $1,600 payout uses $2,000
+          of earnings.
+        source: DataVendor, fees and limits
+        url: https://docs.datavendor.ai/sell/fees-and-limits.md
+        date: read 2026-12-27
+        used_for: The sums on Payouts.
+      - driver: Earnings wait for the buyer
+        kind: fact
+        text: >-
+          Earnings can be withdrawn once the buyer has paid. Sales on a monthly account wait until that
+          statement is paid. A request is usually reviewed within three business days.
+        source: DataVendor, get paid
+        url: https://docs.datavendor.ai/sell/get-paid.md
+        date: read 2026-12-27
+        used_for: Which sellers wait on each invoice, and the five-day limit on a request.
+      - driver: Paid in the app is not the same as money in the bank
+        kind: inference
+        text: >-
+          A transfer can arrive short or be marked paid too early. Releasing a payout on the app's word
+          would then send out money that never came in.
+        source: My reasoning
+        used_for: Each request is checked against the bank, and a short invoice is split in proportion between its sellers.
+  - title: The role
+    items:
+      - driver: Billing, collections and reconciliation
+        kind: fact
+        text: The posting asks for open balances, follow-up on overdue invoices, and receipts and payout records that agree with the books.
+        source: Finance Operations Associate posting
+        url: https://jobs.ashbyhq.com/hud/bc0b0a79-36e7-4486-bb3b-851cd556ddfd
+        date: read 2026-12-27
+        used_for: Invoices and Payouts.
+      - driver: Budget against actuals
+        kind: fact
+        text: The posting asks for a basic operating budget, tracked actuals, and a flag on material differences and upcoming commitments.
+        source: Finance Operations Associate posting
+        url: https://jobs.ashbyhq.com/hud/bc0b0a79-36e7-4486-bb3b-851cd556ddfd
+        date: read 2026-12-27
+        used_for: Overview, with a switch between bills received and bills still to come.
+      - driver: A late bill can hide an overrun
+        kind: inference
+        text: On closing day a line can look fine only because its last bill has not arrived. Counting the expected bill shows the real position.
+        source: My reasoning
+        used_for: The entry to copy for each missing bill.
+  - title: Left out
+    items:
+      - driver: Sales tax, disputes and referral rewards
+        kind: inference
+        text: They need rules and history that a made-up sample would only guess at.
+        source: My choice
+        used_for: No screen shows them.
