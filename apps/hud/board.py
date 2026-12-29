@@ -4,9 +4,12 @@ The budget is added up from `facts` in the browser. The lists of bills, invoices
 """
 from __future__ import annotations
 
+import csv
+import io
+
 import pandas as pd
 
-from apps.hud.billing import Invoice, Payout, check_payouts, open_invoices
+from apps.hud.billing import FEE, Invoice, Payout, Sale, bank_statement, check_payouts, match_bank, open_invoices
 from engine.bi import block, board_page, shared_pages
 from engine.shell import Ctx
 from engine.sources import load_sql
@@ -127,9 +130,70 @@ def _payout_words(item: Payout) -> tuple[str, str]:
         return ("The sale is marked paid, but the buyer's money never arrived.",
                 f"{hello}We are holding your request for {money(item.requested)}. The buyer's transfer has not reached our bank yet. "
                 "We are chasing it and will release the payout when it lands.")
-    return (f"The app shows {money(item.requested)} as earned. The bank backs {money(item.backed)} of it.",
+    return (f"The bank backs {money(item.backed)} of {money(item.requested)}. When the rest lands, another {money(item.short * (1 - FEE))} can go out.",
             f"{hello}We can release {money(item.to_bank)} now. That is {money(item.backed)} in earnings less the 20% platform fee. "
             f"The other {money(item.short)} waits for money a buyer still owes.")
+
+
+def short_day(value) -> str:
+    return f"{pd.Timestamp(value):%b} {pd.Timestamp(value).day}"
+
+
+def _step(label: str, value: float, note: str, tone: str = "go") -> dict:
+    return {"label": label, "value": round(float(value), 4), "unit": "usd", "note": note, "tone": tone}
+
+
+def _trail(sale: Sale) -> dict:
+    """One sale from the app to the bank to the part that may be paid out."""
+    share = min(sale.in_bank / sale.billed, 1.0)
+    tone = "go" if share > 0.9999 else "wait" if share else "stop"
+    found = {"reference": "by reference", "amount": "by payer and amount"}
+    return {
+        "name": sale.buyer, "detail": sale.invoice, "tone": tone,
+        "steps": [_step("Sale", sale.amount, "this seller's part"),
+                  _step("Marked paid", sale.billed, f"{short_day(sale.marked_paid)}, whole invoice"),
+                  _step("In the bank", sale.in_bank, f"{short_day(sale.arrived)}, {found[sale.how]}" if sale.how else "no transfer found", tone),
+                  _step("Backed", sale.counts, f"{share:.0%} arrived", tone)],
+    }
+
+
+def _payout_file(rows: list[Payout]) -> str:
+    """The list someone approves before money moves, with room for who said yes and when."""
+    out = io.StringIO()
+    sheet = csv.writer(out, lineterminator="\n")
+    sheet.writerow(["request", "seller", "requested", "earnings", "in_the_bank", "held_back", "platform_fee", "to_send", "call", "invoices", "approved_by", "approved_on"])
+    for item in rows:
+        sheet.writerow([item.number, item.seller, item.asked.date(), *(f"{value:.2f}" for value in (item.requested, item.backed, item.short, item.fee, item.to_bank)),
+                        item.call, " ".join(sale.invoice for sale in item.sales), "", ""])
+    return out.getvalue()
+
+
+def payout_bridge(rows: list[Payout], as_of, go: dict | None = None) -> dict | None:
+    """From what sellers asked for to what can be sent."""
+    if not rows:
+        return None
+    asked, backed, short = (sum(getattr(item, name) for item in rows) for name in ("requested", "backed", "short"))
+    fee = sum(item.fee for item in rows)
+    return block("bridge", unit="usd", title=f"{money(short)} in payouts has no money behind it" if short > 0.01 else "The bank backs every payout",
+                 sub=f"{len(rows)} open {'request' if len(rows) == 1 else 'requests'} on {day(as_of)}",
+                 steps=[{"label": "Sellers asked for", "value": asked, "total": True}, {"label": "Not in the bank", "value": -short, "tone": "stop"},
+                        {"label": "In the bank", "value": backed, "total": True}, {"label": "Platform fee, 20%", "value": -fee},
+                        {"label": "Can go out", "value": backed - fee, "total": True}], **({"go": go} if go else {}))
+
+
+def statement_bridge(tables: dict[str, pd.DataFrame], as_of) -> dict | None:
+    """The month's bank reconciliation: what the app calls paid, walked to the bank statement."""
+    found = bank_statement(tables, as_of)
+    if not (found.marked_paid or found.in_bank):
+        return None
+    lines = match_bank(tables, as_of)
+    loose = lines[lines["invoice_id"].isna() & (lines["received_date"] >= pd.Timestamp(as_of).replace(day=1))]
+    steps = [{"label": "Marked paid in the app", "value": found.marked_paid, "total": True}, {"label": "Not in the bank", "value": -found.not_arrived, "tone": "stop"}]
+    if abs(found.other_months) > 0.01:
+        steps.append({"label": "Paid in another month", "value": found.other_months})
+    steps += [{"label": "In the bank, no invoice", "value": found.no_invoice, "tone": "wait"}, {"label": "Bank statement", "value": found.in_bank, "total": True}]
+    note = {"note": f"No invoice explains {money(found.no_invoice)} from: {names(sorted(set(loose['payer'].fillna('No name'))))}. It backs no payout until someone finds whose it is."} if len(loose) else {}
+    return block("bridge", unit="usd", title=f"{pd.Timestamp(as_of):%B} ties to the bank statement", sub="What the app calls paid, against the bank", steps=steps, **note)
 
 
 def payouts(rows: list[Payout], as_of) -> dict:
@@ -141,14 +205,12 @@ def payouts(rows: list[Payout], as_of) -> dict:
             "value": item.to_bank, "tone": TONES[item.call], "status": item.call,
             "facts": [fact("Earnings requested", item.requested), fact("Not in the bank", -item.short if item.short else 0),
                       fact("Platform fee, 20%", -item.fee if item.fee else 0), fact("Send to the seller", item.to_bank)],
-            "why": why, "note": note,
+            "why": why, "note": note, **({"trail": [_trail(sale) for sale in item.sales]} if item.sales else {}),
         })
     ready = sum(item.to_bank for item in rows)
     return block("worklist", unit="usd", items=items, title=f"{money(ready)} can go out today" if ready else "No payout to release", sub=f"Open requests on {day(as_of)}",
-                 note_title="Message to the seller", empty="No open requests.",
-                 summary=[fact("Earnings requested", sum(item.requested for item in rows)),
-                          fact("Backed by the bank", sum(item.backed for item in rows)),
-                          fact("Held back", sum(item.short for item in rows))])
+                 note_title="Message to the seller", trail_title="Sale by sale", open=next((index for index, item in enumerate(rows) if item.call != "Pay"), 0), empty="No open requests.",
+                 download={"label": "List to approve", "name": f"payouts-{pd.Timestamp(as_of):%Y-%m-%d}.csv", "text": _payout_file(rows)})
 
 
 # ---------- the board ----------
@@ -157,6 +219,7 @@ def build(ctx: Ctx) -> dict:
     frame = ctx.source.query(load_sql(APP, "budget_used"))
     frame["month"] = pd.to_datetime(frame["period"]).dt.strftime("%Y-%m-%d")
     tables, closing = ctx.source.tables, pd.to_datetime(frame["period"]).max()
+    requests = check_payouts(tables, closing)
     return {
         "facts": [{"month": row["month"], "entity": row["entity"], **{name: float(row[name]) for name in COUNTS}}
                   for row in frame.to_dict("records")],
@@ -170,6 +233,7 @@ def build(ctx: Ctx) -> dict:
                 block("hero", measure="used", measures=["actual", "budget", "used"],
                       headline={"received": "{leader} looks tightest", "all": "{leader} needs the budget talk"},
                       board={"label": "Of budget used"}),
+                payout_bridge(requests, closing, {"page": "payouts", "label": "See each payout"}),
                 block("rank", 7, measure="used", rule="budget_used", draw="dots", ghost="Still to come",
                       title={"same": "{leader} uses the most of its budget",
                              "received": "{leader} leads on the bills received so far",
@@ -177,8 +241,8 @@ def build(ctx: Ctx) -> dict:
                 block("attention", 5),
                 bills_to_come(tables, closing),
             ),
+            board_page("payouts", "Payouts", "budget", payout_bridge(requests, closing), payouts(requests, closing), statement_bridge(tables, closing)),
             board_page("invoices", "Invoices", "table", invoices(open_invoices(tables, closing), closing)),
-            board_page("payouts", "Payouts", "budget", payouts(check_payouts(tables, closing), closing)),
             *shared_pages(),
         ],
     }

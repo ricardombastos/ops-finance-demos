@@ -3,6 +3,9 @@
 Nothing here is HUD's data. The 20% seller fee, the 30-day terms and the $50,000 account limit are public DataVendor
 rules. Every budget, bill, buyer, seller, invoice and payout is made up.
 
+A bank line carries what a statement shows: who sent it, the reference they typed and the amount. Matching it to an
+invoice is the work, so no invoice number is stored here.
+
 With stories=True five problems are planted so the flags have something to find.
 With stories=False everything is calm and no rule should fire.
 """
@@ -38,6 +41,8 @@ BUYERS = {
 }
 MAPLE_STEP = 3_500  # Story: Lab Maple buys this much more every month since June.
 CEDAR_SENT = 16_400  # Story: the bank transfer for Lab Cedar's October statement.
+NO_REFERENCE = ("Lab Hazel", "2026-11-23")  # Story: a full transfer sent with the reference left blank.
+UNKNOWN = ("2026-11-25", "Unnamed sender", 4_250)  # Story: money in the bank that belongs to no invoice yet.
 
 
 def _day(month_end: pd.Timestamp, day: int) -> pd.Timestamp:
@@ -71,7 +76,8 @@ def _marketplace(rng, stories: bool) -> tuple[pd.DataFrame, pd.DataFrame, pd.Dat
         invoices.append((number, buyer, billing, issued, issued + pd.Timedelta(days=30), float(amount), paid))
         sent = amount if sent is None else sent
         if paid is not pd.NaT and sent:
-            bank.append((f"BANK-{len(bank) + 1:04d}", number, paid, float(sent)))
+            blank = stories and (buyer, str(paid.date())) == NO_REFERENCE
+            bank.append((f"BANK-{len(bank) + 1:04d}", paid, buyer, None if blank else number, float(sent)))
         return number
 
     # One month earlier than the budget, so the first month end already has a statement behind it.
@@ -104,9 +110,11 @@ def _marketplace(rng, stories: bool) -> tuple[pd.DataFrame, pd.DataFrame, pd.Dat
     if stories:  # Story: marked paid in the app, and nothing reached the bank.
         sell(bill("Lab Cedar", "purchase", pd.Timestamp("2026-11-10"), 6_200, pd.Timestamp("2026-11-27"), 0),
              "Lab Cedar", "Seller Jade", "purchase", pd.Timestamp("2026-11-10"), 6_200)
+        when, payer, amount = UNKNOWN
+        bank.append((f"BANK-{len(bank) + 1:04d}", pd.Timestamp(when), payer, None, float(amount)))
     return (pd.DataFrame(invoices, columns=["invoice_id", "buyer", "billing", "issued_date", "due_date", "amount", "app_paid_date"]),
             pd.DataFrame(sales, columns=["sale_id", "invoice_id", "buyer", "seller", "billing", "sold_date", "amount"]),
-            pd.DataFrame(bank, columns=["receipt_id", "invoice_id", "received_date", "amount"]))
+            pd.DataFrame(bank, columns=["receipt_id", "received_date", "payer", "reference", "amount"]))
 
 
 def _payouts(invoices: pd.DataFrame, sales: pd.DataFrame, stories: bool) -> pd.DataFrame:

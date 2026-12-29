@@ -7,6 +7,7 @@ from engine.config import load_app
 from engine.cycle import run_cycle
 from engine.registry import sample_source
 from engine.sources import SampleDuckDB, load_sql
+from apps.hud.billing import match_bank
 from apps.hud.seed import build_tables
 
 AS_OF = date(2026, 12, 1)
@@ -60,7 +61,7 @@ def test_every_invoice_is_the_sum_of_its_sales(source):
 
 def test_the_bank_never_shows_more_than_was_billed(source):
     billed = source.tables["invoices"].set_index("invoice_id")["amount"]
-    received = source.tables["bank"].groupby("invoice_id")["amount"].sum()
+    received = match_bank(source.tables, CLOSING).groupby("invoice_id")["amount"].sum()
     assert (received <= billed.reindex(received.index) + 0.01).all()
 
 

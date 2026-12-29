@@ -58,6 +58,21 @@ groups:
           would then send out money that never came in.
         source: My reasoning
         used_for: Each request is checked against the bank, and a short invoice is split in proportion between its sellers.
+      - driver: A transfer has to be matched to its invoice
+        kind: inference
+        text: >-
+          Invoices are paid by bank transfer, so the payer types the reference. When it is blank, the sample matches on
+          payer and exact amount, and only if one invoice fits. Anything else waits for a person.
+        source: My reasoning
+        used_for: The bank step on each payout, and the money no invoice explains.
+      - driver: Credits leave no time for a check
+        kind: fact
+        text: >-
+          Sellers can also turn earnings into credits. That happens at once, has no fee and cannot be reversed.
+        source: DataVendor, get paid
+        url: https://docs.datavendor.ai/sell/get-paid.md
+        date: read 2026-12-29
+        used_for: Not in the sample. I would ask whether the bank check runs before earnings can be used.
   - title: The role
     items:
       - driver: Billing, collections and reconciliation

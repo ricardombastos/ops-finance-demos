@@ -307,6 +307,30 @@ def test_a_wrong_worklist_is_named(changes, words):
         bi.block("worklist", **_worklist(**changes))
 
 
+def test_a_worklist_cannot_open_a_row_it_does_not_have():
+    with pytest.raises(ValueError, match="worklist.*opens row 3"):
+        bi.block("worklist", **_worklist(), open=3)
+
+
+def _bridge(*steps, **more) -> dict:
+    return {"title": "Walk", "unit": "usd", "steps": [{"label": "Start", "value": 10, "total": True}, *steps], **more}
+
+
+END = {"label": "End", "value": 7, "total": True}
+
+
+@pytest.mark.parametrize("given, words", [
+    (_bridge({"label": "Lost", "value": -2}, END), "bridge.*'End' add up to 8.00, not 7.00"),
+    (_bridge({"label": "Lost", "value": -3}), "bridge.*last.*total"),
+    (_bridge({"label": "Lost", "value": -3, "tone": "bad"}, END), "bridge.*Lost.*tone 'bad'"),
+    (_bridge({"label": "Lost", "value": -3}, END, go={"page": "x"}), "bridge.*go.*label"),
+])
+def test_a_bridge_that_does_not_add_up_is_named(given, words):
+    with pytest.raises(ValueError, match=words):
+        bi.block("bridge", **given)
+    assert bi.block("bridge", **_bridge({"label": "Lost", "value": -3}, END))["span"] == 12
+
+
 def test_the_browser_tab_has_an_icon_in_the_demos_own_colors():
     icon = bi.tab_icon({"light": {"mark": "#ff0000", "on-mark": "#00ff00"}})
     assert icon.size == (64, 64) and icon.getpixel((32, 5))[:3] == (255, 0, 0)

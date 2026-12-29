@@ -13,7 +13,7 @@ tables:
   bills: [bill_id, month, line, vendor, amount, received_date]
   invoices: [invoice_id, buyer, billing, issued_date, due_date, amount, app_paid_date]
   sales: [sale_id, invoice_id, buyer, seller, billing, sold_date, amount]
-  bank: [receipt_id, invoice_id, received_date, amount]
+  bank: [receipt_id, received_date, payer, reference, amount]
   payouts: [request_id, seller, requested_date, earnings, released_date]
 # Colors and corner radii read from the company's public site on 2026-12-27, so the sample feels at home there.
 # No logo, wordmark, photo or artwork of theirs is used: scene.webp is an original picture made with code.

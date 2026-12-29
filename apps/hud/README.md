@@ -14,8 +14,10 @@ $50,000 account limit. Nothing here is HUD's data or a view on HUD's results.
 
 - **Overview**: budget used by line, on the bills received or with the bills still to come, what needs attention, and
   the month end entry for each missing bill.
+- **Payouts**: what sellers asked for, less what never reached the bank and the 20% fee. Each request is followed sale by
+  sale from the app to the bank line behind it, then paid, paid in part or held. The list can be downloaded for approval,
+  and the month is tied to the bank statement. A short version leads the Overview.
 - **Invoices**: every open invoice, most urgent first, the sellers who wait for it, and an email to copy.
-- **Payouts**: each request against the money in the bank, less the 20% fee: pay, pay part or hold.
 - **Explore**: every series the agent watches, as a chart, a table or a CSV.
 - **Agent**: past runs, a button that runs the rules again, and the Slack messages the team would get. A preview only.
 - **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
@@ -32,5 +34,8 @@ The screens are blocks from the [BI kit](../../kit/README.md), listed in `board.
 | Marked paid, not in the bank, Lab Cedar | Past the limit now | One transfer arrived short and one never arrived |
 | Payout request waiting, Seller Slate | Past the limit now | Nobody has looked at the request for 11 days |
 | Owed on account, Lab Maple | At this rate | Purchases grow every month and near the account limit |
+
+Two bank lines test the matching and raise no flag: one full transfer with a blank reference, matched by payer and amount,
+and $4,250 that no invoice explains, which backs no payout.
 
 `build_tables(stories=False)` returns a calm company where no rule fires. Tests check both.

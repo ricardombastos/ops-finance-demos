@@ -16,6 +16,17 @@ Rules for every demo:
 - Nothing about a company's legal disputes, regulators or real customers.
 - No em dashes in any text.
 
+Rules for the one screen that should earn a reply:
+
+- **Pick one check from the posting and follow it end to end**: the record, the evidence, the decision and what happens next.
+- **Show the evidence per document.** A verdict alone asks to be trusted. Name the invoice, the bank line and how they were matched.
+- **Tie it to an outside total**, such as a bank statement, and name every difference.
+- **Leave one thing open for a person** and say why the rules do not decide it.
+- **End in something usable**: a file to approve or a message to send.
+- **Show the result on the Overview** with a button to the detail. Links to a page inside the hosted app do not work, so
+  that button is how a visitor gets there.
+- **Freeze the figures a note has quoted** with a test, so the live page still matches the message.
+
 ## 2. Start from the template
 
 ```bash

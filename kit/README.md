@@ -50,6 +50,7 @@ sentence is right.
 | `flow` | The steps behind one cost, as a pipe that narrows where it got worse | see below |
 | `explore` | Every tracked series, one drawn large, as chart, table or CSV | none |
 | `whatif` | Choices and sliders that look up an answer worked out ahead | see below |
+| `bridge` | One amount walked to another, with every difference named | see below |
 | `worklist` | Documents to act on, the sums behind each call, and a note to copy | see below |
 | `abtest` | Whether an A/B result is strong enough to act on | see below |
 | `runs` | Past runs, the log, and a button that really runs the rules again | none |
@@ -111,8 +112,21 @@ the last, only dots can show the gap.
   `{"label", "value", "unit"}`, with the result last. `why` is one or two sentences. `note` can be left out. With
   `entity`, the row follows the page's entity filter.
 - `unit`: the unit of every item's `value`. Money is written in full here ($14,600).
+- `trail`, optional per item: how the call was reached, one entry per document behind it:
+  `{"name", "detail", "tone", "steps"}`, where each step is a `facts` entry that may also have a `note` and a `tone`. Four
+  steps fill the row. With a trail on any item, the open item gets the wider side.
+- Optional: `open` (which row is open at first, from 0), `trail_title`, `download` (`{"label", "name", "text"}`, a file for
+  the whole list).
 - Optional: `sub`, `summary` (a few totals over the list, same shape as `facts`), `note_title` and `empty` (what to say
   when the list is empty).
+
+**`bridge`.** For a difference between two totals: asked for and paid out, the app and the bank.
+
+- `steps`: `{"label", "value"}`, in order, four or five of them. The first and last have `"total": True`, and one in the
+  middle may. The others are what is added or taken off, with the sign, and may have a `tone`. The app stops if the steps
+  do not add up to a total.
+- `unit`. Optional: `sub`, `note` (one or two sentences under it) and `go` (`{"page", "label"}`, a button to the page with
+  the detail).
 
 **`abtest`.** For two versions of a page. `presets`: `{"name", "a", "b", "rate_a", "rate_b"}`, where `a` and `b` are
 visitors and the rates are shares (0.05 is 5%). `version_label` is what the rate counts, such as "Sign up". The words on

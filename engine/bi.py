@@ -41,6 +41,7 @@ BLOCKS = {
     "flow": "the steps behind one cost, drawn as a pipe that narrows where it got worse",
     "explore": "every tracked series in a list, and the picked one drawn large",
     "whatif": "inputs that look up an answer worked out ahead of time",
+    "bridge": "one amount walked to another, with every difference named",
     "worklist": "documents to act on, the sums behind each call, and a note to copy",
     "abtest": "whether an A/B result is strong enough to act on",
     "runs": "past runs, and a button that runs the rules again",
@@ -54,12 +55,13 @@ NEEDS = {
     "rank": ("measure", "title"),
     "flow": ("steps", "splits", "advice", "result"),
     "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
+    "bridge": ("title", "steps", "unit"),
     "worklist": ("title", "items", "unit"),
     "abtest": ("presets", "version_label"),
 }
 # What it can do without. An option in neither list is refused: the kit would ignore it and say nothing.
 MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why"),
-       "worklist": ("empty", "note_title", "sub", "summary")}
+       "bridge": ("go", "note", "sub"), "worklist": ("download", "empty", "note_title", "open", "sub", "summary", "trail_title")}
 SPANS = (4, 5, 7, 8, 12)  # of 12
 # What the entries inside an option have to carry.
 AXIS, FIGURE, CALL = ("id", "label", "control", "options", "default"), ("label", "unit"), ("name", "tone", "text")
@@ -97,6 +99,8 @@ def block(kind: str, span: int = 12, **props) -> dict:
         _check_flow(where, props)
     if kind == "whatif":
         _check_answers(where, props)
+    if kind == "bridge":
+        _check_bridge(where, props)
     if kind == "worklist":
         _check_worklist(where, props)
     return {"kind": kind, "span": span, **props}
@@ -161,15 +165,41 @@ def _check_answers(where: str, props: dict) -> None:
             raise ValueError(f"{where}: cell {index} asks for call {cell[3]}, and there are {len(calls)}")
 
 
+def _check_bridge(where: str, props: dict) -> None:
+    """Starts and ends on a total, and every total is what the steps before it add up to."""
+    steps = props["steps"]
+    _one_of(where, "unit", props["unit"], UNITS)
+    _entries(f"{where}: `steps`", steps, ("label", "value"))
+    if "go" in props:
+        _entries(f"{where}: `go`", [props["go"]], ("page", "label"))
+    if not (steps[0].get("total") and steps[-1].get("total")):
+        raise ValueError(f"{where}: the first and the last of `steps` need `total`")
+    running = steps[0]["value"]
+    for step in steps[1:]:
+        if "tone" in step:
+            _one_of(f"{where}: step '{step['label']}'", "tone", step["tone"], TONES)
+        if not step.get("total"):
+            running += step["value"]
+        elif abs(running - step["value"]) > 0.01:
+            raise ValueError(f"{where}: the steps before '{step['label']}' add up to {running:,.2f}, not {step['value']:,.2f}")
+
+
 def _check_worklist(where: str, props: dict) -> None:
     """An empty list is fine: there is nothing to do."""
     _one_of(where, "unit", props["unit"], UNITS)
     if props["items"]:
         _entries(f"{where}: `items`", props["items"], ITEM)
+        if props.get("open", 0) not in range(len(props["items"])):
+            raise ValueError(f"{where} opens row {props['open']}, and it has {len(props['items'])}. `open` is a place in the list, from 0")
+    if "download" in props:
+        _entries(f"{where}: `download`", [props["download"]], ("label", "name", "text"))
     figures = [(f"{where}: `summary`", props["summary"])] if "summary" in props else []
     for item in props["items"]:
         _one_of(f"{where}: item '{item['name']}'", "tone", item["tone"], TONES)
         figures.append((f"{where}: item '{item['name']}': `facts`", item["facts"]))
+        for row in item.get("trail", []):
+            _entries(f"{where}: item '{item['name']}': `trail`", [row], ("name", "detail", "tone", "steps"))
+            figures.append((f"{where}: item '{item['name']}': `trail`", row["steps"]))
     for what, lines in figures:
         _entries(what, lines, SUM)
         for line in lines:
@@ -206,6 +236,8 @@ def check_board(board: dict, rules: set[str], per_entity: set[str] = frozenset()
                 raise ValueError(f"{where} asks for the rule '{item['rule']}'. rules.yaml has: {', '.join(sorted(rules))}")
             if item["kind"] == "hero":
                 every_reading(f"{where}: `headline`", item["headline"])
+            if item.get("go") and item["go"]["page"] not in [each["key"] for each in board["pages"]]:
+                raise ValueError(f"{where} opens the page '{item['go']['page']}', which the board does not have")
             if item["kind"] == "rank":
                 if item.get("draw", "bars") not in DRAWS:
                     raise ValueError(f"{where}: `draw` is one of: {', '.join(DRAWS)}")
