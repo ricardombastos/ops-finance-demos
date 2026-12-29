@@ -41,10 +41,12 @@ BLOCKS = {
     "flow": "the steps behind one cost, drawn as a pipe that narrows where it got worse",
     "explore": "every tracked series in a list, and the picked one drawn large",
     "whatif": "inputs that look up an answer worked out ahead of time",
+    "table": "a few rows of figures and a total, with the last column to look at",
     "bridge": "one amount walked to another, with every difference named",
     "worklist": "documents to act on, the sums behind each call, and a note to copy",
     "abtest": "whether an A/B result is strong enough to act on",
     "runs": "past runs, and a button that runs the rules again",
+    "stream": "one run drawn from the data through the rules to the alerts, with past runs to step through",
     "thread": "the Slack channel as the team would see it",
     "sources": "what the demo is based on, with links",
     "code": "the SQL behind each number",
@@ -55,13 +57,14 @@ NEEDS = {
     "rank": ("measure", "title"),
     "flow": ("steps", "splits", "advice", "result"),
     "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
+    "table": ("title", "columns", "rows", "unit"),
     "bridge": ("title", "steps", "unit"),
     "worklist": ("title", "items", "unit"),
     "abtest": ("presets", "version_label"),
 }
 # What it can do without. An option in neither list is refused: the kit would ignore it and say nothing.
 MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why"),
-       "bridge": ("go", "note", "sub"), "worklist": ("download", "empty", "note_title", "open", "sub", "summary", "trail_title")}
+       "table": ("go", "sub"), "bridge": ("note", "sub"), "worklist": ("download", "empty", "note_title", "open", "sub", "summary", "trail_title")}
 SPANS = (4, 5, 7, 8, 12)  # of 12
 # What the entries inside an option have to carry.
 AXIS, FIGURE, CALL = ("id", "label", "control", "options", "default"), ("label", "unit"), ("name", "tone", "text")
@@ -99,6 +102,8 @@ def block(kind: str, span: int = 12, **props) -> dict:
         _check_flow(where, props)
     if kind == "whatif":
         _check_answers(where, props)
+    if kind == "table":
+        _check_table(where, props)
     if kind == "bridge":
         _check_bridge(where, props)
     if kind == "worklist":
@@ -165,13 +170,23 @@ def _check_answers(where: str, props: dict) -> None:
             raise ValueError(f"{where}: cell {index} asks for call {cell[3]}, and there are {len(calls)}")
 
 
+def _check_table(where: str, props: dict) -> None:
+    """The first column is the name, so each row has one figure for every column after it."""
+    _one_of(where, "unit", props["unit"], UNITS)
+    _entries(f"{where}: `rows`", props["rows"], ("name", "status", "tone", "values"))
+    if "go" in props:
+        _entries(f"{where}: `go`", [props["go"]], ("page", "label"))
+    for row in props["rows"]:
+        _one_of(f"{where}: row '{row['name']}'", "tone", row["tone"], TONES)
+        if len(row["values"]) != len(props["columns"]) - 1:
+            raise ValueError(f"{where}: row '{row['name']}' has {len(row['values'])} figures for {len(props['columns']) - 1} columns after the name")
+
+
 def _check_bridge(where: str, props: dict) -> None:
     """Starts and ends on a total, and every total is what the steps before it add up to."""
     steps = props["steps"]
     _one_of(where, "unit", props["unit"], UNITS)
     _entries(f"{where}: `steps`", steps, ("label", "value"))
-    if "go" in props:
-        _entries(f"{where}: `go`", [props["go"]], ("page", "label"))
     if not (steps[0].get("total") and steps[-1].get("total")):
         raise ValueError(f"{where}: the first and the last of `steps` need `total`")
     running = steps[0]["value"]
@@ -255,11 +270,13 @@ def board_page(key: str, title: str, icon: str, *blocks: dict | None) -> dict:
     return {"key": key, "title": title, "icon": icon, "blocks": [item for item in blocks if item]}
 
 
-def shared_pages() -> list[dict]:
-    """The pages every demo needs and none has to write: the tracked series, the agent and the sources."""
+def shared_pages(agent: str = "runs") -> list[dict]:
+    """The pages every demo needs and none has to write: the tracked series, the agent and the sources.
+
+    agent: the block that draws the runs, `runs` or `stream`."""
     return [
         board_page("explore", "Explore", "chart", block("explore")),
-        board_page("agent", "Agent", "agent", block("runs", 5), block("thread", 7)),
+        board_page("agent", "Agent", "agent", block(agent, 5 if agent == "runs" else 12), block("thread", 7)),
         board_page("about", "How it works", "info", block("sources", 7), block("code", 5)),
     ]
 

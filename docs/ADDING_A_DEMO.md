@@ -25,6 +25,8 @@ Rules for the one screen that should earn a reply:
 - **End in something usable**: a file to approve or a message to send.
 - **Show the result on the Overview** with a button to the detail. Links to a page inside the hosted app do not work, so
   that button is how a visitor gets there.
+- **Prefer a short table to a chart for money that is missing.** Asked for, received, missing. A waterfall was tried here and
+  had to be decoded. Keep fees and other normal deductions out of it: they hide the one figure that matters.
 - **Freeze the figures a note has quoted** with a test, so the live page still matches the message.
 
 ## 2. Start from the template

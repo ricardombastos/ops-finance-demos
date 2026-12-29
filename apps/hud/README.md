@@ -14,12 +14,13 @@ $50,000 account limit. Nothing here is HUD's data or a view on HUD's results.
 
 - **Overview**: budget used by line, on the bills received or with the bills still to come, what needs attention, and
   the month end entry for each missing bill.
-- **Payouts**: what sellers asked for, less what never reached the bank and the 20% fee. Each request is followed sale by
+- **Payouts**: each request is followed sale by
   sale from the app to the bank line behind it, then paid, paid in part or held. The list can be downloaded for approval,
-  and the month is tied to the bank statement. A short version leads the Overview.
+  and the month is tied to the bank statement. The Overview shows what each seller asked for, what the bank received and what is
+  missing.
 - **Invoices**: every open invoice, most urgent first, the sellers who wait for it, and an email to copy.
 - **Explore**: every series the agent watches, as a chart, a table or a CSV.
-- **Agent**: past runs, a button that runs the rules again, and the Slack messages the team would get. A preview only.
+- **Agent**: a run drawn from the data through each rule to its alerts, past runs, a button that runs the rules again, and the Slack messages the team would get. A preview only.
 - **How it works**: what I read (fact or inference, with sources), the SQL and the rules file.
 
 The screens are blocks from the [BI kit](../../kit/README.md), listed in `board.py`. The invoice and payout sums are in

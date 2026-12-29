@@ -168,17 +168,16 @@ def _payout_file(rows: list[Payout]) -> str:
     return out.getvalue()
 
 
-def payout_bridge(rows: list[Payout], as_of, go: dict | None = None) -> dict | None:
-    """From what sellers asked for to what can be sent."""
+def payout_table(rows: list[Payout], as_of) -> dict | None:
+    """What each seller asked for, what the bank received for it, and what is missing. The most missing comes first."""
     if not rows:
         return None
-    asked, backed, short = (sum(getattr(item, name) for item in rows) for name in ("requested", "backed", "short"))
-    fee = sum(item.fee for item in rows)
-    return block("bridge", unit="usd", title=f"{money(short)} in payouts has no money behind it" if short > 0.01 else "The bank backs every payout",
-                 sub=f"{len(rows)} open {'request' if len(rows) == 1 else 'requests'} on {day(as_of)}",
-                 steps=[{"label": "Sellers asked for", "value": asked, "total": True}, {"label": "Not in the bank", "value": -short, "tone": "stop"},
-                        {"label": "In the bank", "value": backed, "total": True}, {"label": "Platform fee, 20%", "value": -fee},
-                        {"label": "Can go out", "value": backed - fee, "total": True}], **({"go": go} if go else {}))
+    short = sum(item.short for item in rows)
+    return block("table", unit="usd", title=f"Hold {money(short)}: the buyers' money never arrived" if short > 0.01 else "The bank backs every payout",
+                 sub=f"{len(rows)} payout {'request' if len(rows) == 1 else 'requests'} on {day(as_of)}", columns=["Seller", "Asked for", "In the bank", "Missing"],
+                 span=7, rows=[{"name": item.seller, "status": item.call, "tone": TONES[item.call], "values": [round(value, 2) for value in (item.requested, item.backed, item.short)]}
+                       for item in sorted(rows, key=lambda item: (-item.short, -item.requested))],
+                 go={"page": "payouts", "label": "See each payout"})
 
 
 def statement_bridge(tables: dict[str, pd.DataFrame], as_of) -> dict | None:
@@ -210,6 +209,8 @@ def payouts(rows: list[Payout], as_of) -> dict:
     ready = sum(item.to_bank for item in rows)
     return block("worklist", unit="usd", items=items, title=f"{money(ready)} can go out today" if ready else "No payout to release", sub=f"Open requests on {day(as_of)}",
                  note_title="Message to the seller", trail_title="Sale by sale", open=next((index for index, item in enumerate(rows) if item.call != "Pay"), 0), empty="No open requests.",
+                 summary=[fact("Asked for", sum(item.requested for item in rows)), fact("Missing", sum(item.short for item in rows)),
+                          fact("Platform fee, 20%", sum(item.fee for item in rows))],
                  download={"label": "List to approve", "name": f"payouts-{pd.Timestamp(as_of):%Y-%m-%d}.csv", "text": _payout_file(rows)})
 
 
@@ -233,16 +234,16 @@ def build(ctx: Ctx) -> dict:
                 block("hero", measure="used", measures=["actual", "budget", "used"],
                       headline={"received": "{leader} looks tightest", "all": "{leader} needs the budget talk"},
                       board={"label": "Of budget used"}),
-                payout_bridge(requests, closing, {"page": "payouts", "label": "See each payout"}),
-                block("rank", 7, measure="used", rule="budget_used", draw="dots", ghost="Still to come",
+                payout_table(requests, closing),
+                block("attention", 5),
+                block("rank", measure="used", rule="budget_used", draw="dots", ghost="Still to come",
                       title={"same": "{leader} uses the most of its budget",
                              "received": "{leader} leads on the bills received so far",
                              "all": "{leader} leads once every bill is counted"}),
-                block("attention", 5),
                 bills_to_come(tables, closing),
             ),
-            board_page("payouts", "Payouts", "budget", payout_bridge(requests, closing), payouts(requests, closing), statement_bridge(tables, closing)),
+            board_page("payouts", "Payouts", "budget", payouts(requests, closing), statement_bridge(tables, closing)),
             board_page("invoices", "Invoices", "table", invoices(open_invoices(tables, closing), closing)),
-            *shared_pages(),
+            *shared_pages(agent="stream"),
         ],
     }

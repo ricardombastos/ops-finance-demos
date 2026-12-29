@@ -186,14 +186,33 @@
 
 .kit .k-flags .more { color: var(--muted); }
 
-/* ---------- one amount walked to another ---------- */
-.kit .k-bridge { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 12px; list-style: none; }
-.k-bridge li { display: grid; grid-template-rows: 84px auto auto; min-width: 0; }
-.k-bridge .track { position: relative; border-bottom: 1px solid var(--border-strong); margin-bottom: 12px; }
-.k-bridge i { position: absolute; inset-inline: 0; bottom: var(--from); height: max(var(--size), 2px); border-radius: 4px 4px 0 0; background: var(--border-strong); }
-.k-bridge .total i { background: var(--data); } .k-bridge .stop i { background: var(--brick); } .k-bridge .wait i { background: var(--ahead); } .k-bridge li:not(.total) i { border-radius: 2px; }
-.k-bridge .label { display: flex; gap: 6px; align-items: center; color: var(--muted); } .k-bridge b { font-size: 21px; font-weight: 600; letter-spacing: -.01em; } .k-bridge .stop :is(b, .label svg) { color: var(--brick); }
-.k-bridge-note { margin-top: 20px !important; }
+/* ---------- a few rows and a total ---------- */
+.kit .k-rows { width: 100%; border-collapse: collapse; } .kit .k-rows :is(th, td) { border: 0; } .k-rows :is(th, td) { text-align: right; padding: 10px 0 10px 16px; font-weight: 400; } .k-rows :is(th:first-child) { text-align: left; padding-left: 0; }
+.k-rows thead th { color: var(--muted); padding-top: 0; font-size: 13px; } .k-rows :is(tbody, tfoot) tr { border-top: 1px solid var(--line); } .k-rows td { font-size: 15px; white-space: nowrap; }
+.kit .k-rows :is(tbody, tfoot) th { color: var(--text); } .k-rows tbody th { display: flex; gap: 12px; align-items: center; font-weight: 600; font-size: 15px; } .k-rows small { display: block; color: var(--muted); font-weight: 400; }
+.k-rows .hot { color: var(--brick); font-weight: 600; } .k-rows .none { color: var(--faint); } .k-rows tfoot :is(th, td) { font-weight: 600; font-size: 17px; }
+
+/* ---------- one run, from the data to the alerts ---------- */
+.k-stream { position: relative; } .kit .k-stream ol { list-style: none; } .k-stream small { display: block; color: var(--muted); } .k-stream b { font-weight: 600; font-size: 15px; }
+.kit .k-stream .lines { position: absolute; inset: 0; pointer-events: none; } .k-stream path { fill: none; }
+.kit .k-stream .lines { animation: k-reveal 1s ease-in-out both; } .k-stream .lines path { stroke: var(--line); } .k-stream .lines path.now { stroke: var(--brick); } .k-stream .lines path.forecast { stroke: var(--ahead); }
+.k-stream .lines path.light { stroke: var(--faint); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: .08 2; stroke-dashoffset: .1; opacity: 0; animation: k-light 1.1s ease-in-out both; } .k-stream .lines path.light:is(.now, .forecast) { stroke: var(--text); } .k-stream.busy .lines path.light { animation-iteration-count: infinite; }
+@keyframes k-reveal { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+@keyframes k-light { 0% { stroke-dashoffset: .12; opacity: .8; } 85% { opacity: .8; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+.k-stream .source { display: grid; grid-template-columns: 16px 1fr; gap: 0 10px; align-items: center; } .k-stream .source small { grid-column: 2; }
+.k-stream .out { display: grid; } .kit .k-stream .out button { display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px; gap: 12px; align-items: center; height: 56px; margin: 2px 0; padding: 0 12px !important; border-radius: 8px; text-align: left; transition: background .12s; } .k-stream .out button:hover { background: var(--card); } .k-stream .out button > svg { color: var(--faint); }
+.k-stream .out p { display: flex; gap: 12px; align-items: center; height: 60px; padding-left: 12px !important; color: var(--muted); }
+.kit .k-stream em { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: var(--card); line-height: 20px; font-style: normal; font-size: 12px; font-weight: 500; }
+.k-stream.wide .source { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 100px; } .kit .k-stream .rules { position: absolute; top: 0; left: 232px; width: 206px; display: grid; list-style: none; } .k-stream .rules li { align-self: center; } .k-stream.wide .out { position: absolute; top: 0; right: 0; width: 330px; } .k-stream.wide .out > div { position: absolute; inset: 0 0 auto; } .k-stream .out button { width: 100%; }
+.k-stream:not(.wide) li { padding: 14px 0 4px; } .k-stream:not(.wide) .source { padding-bottom: 14px; } .k-stream:not(.wide) li { border-top: 1px solid var(--line); } .k-stream:not(.wide) .rule { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .k-stream:not(.wide) .out { margin-inline: -12px; } .k-stream:not(.wide) .out p { height: 44px; }
+.k-stops { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.k-stops button { position: relative; display: grid; gap: 4px; justify-items: center; min-height: 60px; } .k-stops button + button::before { content: ""; position: absolute; top: 19px; right: 50%; width: 100%; height: 2px; background: var(--line); }
+.k-stops button > span { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; } .k-stops em { display: grid; place-items: center; width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); font-style: normal; font-size: 13px; font-weight: 600; color: var(--tile); transition: scale .12s; } .k-stops em:not(:empty) { width: 28px; height: 28px; } .k-stops em.now { background: var(--brick); } .k-stops em.forecast { background: var(--ahead); } .k-stops button:hover em { scale: 1.12; }
+.k-stops .ring { position: absolute; inset: 1px; border: 2px solid var(--text); border-radius: 50%; background: var(--tile); } .k-stops em { position: relative; } .k-stops small { color: var(--muted); white-space: nowrap; } .k-stops [aria-pressed=true] small { color: var(--text); font-weight: 600; }
+.k-start { align-self: start; } .k-log.plain { border-top: 0; padding-top: 0 !important; }
+
+/* ---------- one total walked to another ---------- */
+.k-bridge .total :is(dt, dd) { color: var(--text); font-weight: 600; } .k-bridge .stop dd { color: var(--brick); } .k-bridge .wait dd { color: var(--ahead); }
 
 /* ---------- a list to work through ---------- */
 .k-tile:has(> .k-work) { align-self: start; }
@@ -201,7 +220,7 @@
 .k-work button { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 60px; padding: 8px 12px !important; border-radius: 8px; transition: background .12s; }
 .k-work button:hover { background: var(--card); } .k-work button[aria-pressed=true] { background: var(--card); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .k-work :is(.what, .much) { display: grid; min-width: 0; } .k-work .much { text-align: right; } .k-work b { font-weight: 600; font-size: 15px; }
-.kit .k-work-sum { border-top: 0; padding-top: 0 !important; margin-top: 0 !important; }
+.kit .k-work-sum { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); border-top: 0; padding-top: 0 !important; margin-top: 0 !important; }
 .k-work-side { min-width: 0; scroll-margin-top: 80px; } .k-work-side > .k-tile { position: sticky; top: 80px; }
 .k-sum { display: grid; margin-bottom: 16px !important; } .k-sum > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .k-sum > div:first-child { border-top: 0; padding-top: 0; } .k-sum dt { color: var(--muted); } .k-sum dd { font-weight: 500; text-align: right; } .k-sum > div:last-child :is(dt, dd) { color: var(--text); font-weight: 600; }
@@ -351,7 +370,9 @@ button.k-flow-row { border-top: 1px solid var(--line); }
   .k-head { flex-wrap: wrap; } .k-title { font-size: 26px !important; padding-top: 88px !important; }
   .k-rank button { grid-template-columns: 92px 1fr 50px; gap: 8px; } .k-rank-zone { inset: 0 58px 0 100px; }
   .k-flow-heads svg { display: none; } .k-flow-heads > div span { font-size: 12px; } .k-flow-row { grid-template-columns: 1fr auto; gap: 4px 12px; } .k-flow-row > div { grid-column: 1 / -1; grid-row: 2; } .k-flow-heads > span { display: none; } .k-flow .cost { grid-row: 1; grid-column: 2; display: flex; gap: 8px; align-items: baseline; } .k-flow-values strong { font-size: 13px; } .k-flow:not(.single) .k-flow-values .bad small { display: none; } .k-flow.single .k-flow-values strong { font-size: 15px; }
-  .kit .k-bridge { grid-auto-flow: row; gap: 14px; } .k-bridge li { grid-template: "label value" auto "track track" 10px / 1fr auto; gap: 6px 12px; } .k-bridge .label { grid-area: label; } .k-bridge b { grid-area: value; font-size: 17px; } .k-bridge .track { grid-area: track; border: 0; margin: 0; background: var(--card); border-radius: 3px; } .k-bridge i, .k-bridge li:not(.total) i { inset: 0 auto 0 var(--from); width: max(var(--size), 2px); height: auto; border-radius: 3px; }
+  .k-rows .k-mark { display: none; }
+  .k-stops small { font-size: 11px; } .k-stops { margin-inline: -8px; }
+  .k-rows :is(th, td) { padding-left: 8px; } .k-rows tbody th { gap: 8px; } .k-rows td { font-size: 14px; } .k-rows tfoot :is(th, td) { font-size: 14px; }
   .kit .k-trail ol { grid-template-columns: 1fr; } .k-trail li { grid-template-columns: 1fr auto; } .k-trail li small { grid-column: 1 / -1; } .k-trail li + li { border-left: 0; border-top: 1px solid var(--line); }
   .k-facts { grid-template-columns: 1fr 1fr; } .k-runs i { width: 18px; }
 }

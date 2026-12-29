@@ -6,7 +6,7 @@ import { useBoard } from "../state"
 import type { Block, Flag } from "../types"
 import { Button, Head, Tile } from "../ui"
 
-const STEP: Record<string, string> = { Load: "data", Check: "search", Flag: "alert", Explain: "book", Draft: "copy", Hold: "pause" }
+export const STEP: Record<string, string> = { Load: "data", Check: "search", Flag: "alert", Explain: "book", Draft: "copy", Hold: "pause" }
 
 /** One square per flag, one column per run, so a new problem is a new square. */
 export function Runs({ block, order }: { block: Block; order: number }) {

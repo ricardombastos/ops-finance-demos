@@ -41,12 +41,13 @@ def tables(invoices, sales, bank, payouts=()) -> dict[str, pd.DataFrame]:
     }
 
 
-def bridges(pages, page) -> list[dict]:
-    return [item for item in pages[page]["blocks"] if item["kind"] == "bridge"]
-
-
 def test_pages_in_order(pages):
     assert list(pages) == ["overview", "payouts", "invoices", "explore", "agent", "about"]
+
+
+def test_the_run_is_drawn_as_a_flow_and_other_demos_keep_theirs(pages):
+    assert [item["kind"] for item in pages["agent"]["blocks"]] == ["stream", "thread"]
+    assert [item["kind"] for item in bi.shared_pages()[1]["blocks"]] == ["runs", "thread"]
 
 
 def test_a_payout_is_the_public_example():
@@ -86,7 +87,7 @@ def test_the_sample_shows_every_kind_of_payout(ctx):
 
 def test_the_money_held_back_is_the_money_missing_from_the_bank(ctx, pages):
     """Two screens and one rule reach the same figure by different routes."""
-    held = -next(step["value"] for step in bridges(pages, "payouts")[0]["steps"] if step["label"] == "Not in the bank")
+    held = {line["label"]: line["value"] for line in lists(pages, "payouts")["summary"]}["Missing"]
     missing = {line["label"]: line["value"] for line in lists(pages, "invoices")["summary"]}["Paid in the app, not in the bank"]
     flag = next(flag for flag in ctx.result.flags if flag.rule_id == "not_in_bank")
     assert held == pytest.approx(missing) == pytest.approx(flag.actual) == 13_800
@@ -164,9 +165,12 @@ def test_a_request_that_is_not_whole_sales_shows_no_trail():
 
 def test_the_figures_in_the_note_to_the_founder(pages):
     """The email quotes these, so a change to the sample may not move them."""
-    asked, short, backed, fee, out = [step["value"] for step in bridges(pages, "overview")[0]["steps"]]
-    assert (short, out) == (-13_800, pytest.approx(90_936)) and asked + short == backed and fee == pytest.approx(-backed * FEE)
-    assert bridges(pages, "overview")[0]["steps"] == bridges(pages, "payouts")[0]["steps"]
+    table = next(item for item in pages["overview"]["blocks"] if item["kind"] == "table")
+    asked, backed, short = [sum(column) for column in zip(*(row["values"] for row in table["rows"]))]
+    assert short == 13_800 == asked - backed and "$13,800" in table["title"]
+    assert table["rows"][0]["name"] == "Seller Jade" and lists(pages, "payouts")["title"].startswith("$90,936")
+    statement = {step["label"]: step["value"] for step in next(item for item in pages["payouts"]["blocks"] if item["kind"] == "bridge")["steps"]}
+    assert statement["Not in the bank"] == -13_800
 
 
 def test_the_month_ties_to_the_bank_statement(ctx):

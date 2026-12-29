@@ -50,10 +50,12 @@ sentence is right.
 | `flow` | The steps behind one cost, as a pipe that narrows where it got worse | see below |
 | `explore` | Every tracked series, one drawn large, as chart, table or CSV | none |
 | `whatif` | Choices and sliders that look up an answer worked out ahead | see below |
-| `bridge` | One amount walked to another, with every difference named | see below |
+| `table` | A few rows of figures and a total | see below |
+| `bridge` | One total walked to another, line by line | see below |
 | `worklist` | Documents to act on, the sums behind each call, and a note to copy | see below |
 | `abtest` | Whether an A/B result is strong enough to act on | see below |
 | `runs` | Past runs, the log, and a button that really runs the rules again | none |
+| `stream` | One run as a flow from the data through each rule to its alerts, then past runs and the log. Same button as `runs`. Use it with `shared_pages(agent="stream")` | none |
 | `thread` | The Slack channel as the team would see it. Preview only | none |
 | `sources` | What the demo is based on, from `business.yaml` | none |
 | `code` | The SQL and rules behind each number | none |
@@ -125,8 +127,14 @@ the last, only dots can show the gap.
 - `steps`: `{"label", "value"}`, in order, four or five of them. The first and last have `"total": True`, and one in the
   middle may. The others are what is added or taken off, with the sign, and may have a `tone`. The app stops if the steps
   do not add up to a total.
-- `unit`. Optional: `sub`, `note` (one or two sentences under it) and `go` (`{"page", "label"}`, a button to the page with
-  the detail).
+- `unit`. Optional: `sub` and `note` (one or two sentences under it).
+
+**`table`.** For a short list on the Overview that has to be read in seconds. Three figures a row fit a phone.
+
+- `columns`: the name's heading, then one per figure. Put the figure that matters last: it is red where it is not zero.
+- `rows`: `{"name", "status", "tone", "values"}`, the worst first. `status` is the call in one to three words. The total
+  row is added up for you.
+- `unit`. Optional: `sub` and `go` (`{"page", "label"}`, a button to the page with the detail).
 
 **`abtest`.** For two versions of a page. `presets`: `{"name", "a", "b", "rate_a", "rate_b"}`, where `a` and `b` are
 visitors and the rates are shares (0.05 is 5%). `version_label` is what the rate counts, such as "Sign up". The words on

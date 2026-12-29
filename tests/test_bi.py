@@ -312,6 +312,18 @@ def test_a_worklist_cannot_open_a_row_it_does_not_have():
         bi.block("worklist", **_worklist(), open=3)
 
 
+@pytest.mark.parametrize("changes, words", [
+    ({"rows": []}, "table.*rows.*empty"),
+    ({"go": {"page": "x"}}, "table.*go.*label"),
+    ({"columns": ["Shop", "Due"]}, "table.*Shop.*2 figures for 1"),
+])
+def test_a_wrong_table_is_named(changes, words):
+    given = {"title": "Due", "unit": "usd", "columns": ["Shop", "Due", "Missing"], "rows": [{"name": "Shop", "status": "Pay", "tone": "go", "values": [5, 0]}]}
+    assert bi.block("table", **given)["span"] == 12
+    with pytest.raises(ValueError, match=words):
+        bi.block("table", **{**given, **changes})
+
+
 def _bridge(*steps, **more) -> dict:
     return {"title": "Walk", "unit": "usd", "steps": [{"label": "Start", "value": 10, "total": True}, *steps], **more}
 
@@ -323,7 +335,6 @@ END = {"label": "End", "value": 7, "total": True}
     (_bridge({"label": "Lost", "value": -2}, END), "bridge.*'End' add up to 8.00, not 7.00"),
     (_bridge({"label": "Lost", "value": -3}), "bridge.*last.*total"),
     (_bridge({"label": "Lost", "value": -3, "tone": "bad"}, END), "bridge.*Lost.*tone 'bad'"),
-    (_bridge({"label": "Lost", "value": -3}, END, go={"page": "x"}), "bridge.*go.*label"),
 ])
 def test_a_bridge_that_does_not_add_up_is_named(given, words):
     with pytest.raises(ValueError, match=words):
