@@ -76,6 +76,7 @@ The screens come from the [BI kit](kit/README.md). [docs/ADDING_A_DEMO.md](docs/
 | [Pika](apps/pika/README.md) | Growth Analytics Intern | [Live](https://growth-monitor-demo.streamlit.app) |
 | [HUD](apps/hud/README.md) | Finance Operations Associate | [Live](https://budget-monitor-demo.streamlit.app) |
 | [AgentMail](apps/agentmail/README.md) | Founding Strategy & Operations Associate | [Live](https://pricing-monitor-demo.streamlit.app) |
+| [SnapMagic](apps/snapmagic/README.md) | Business Operations Lead | [Live](https://close-monitor-demo.streamlit.app) |
 
 ## Portfolio mode
 

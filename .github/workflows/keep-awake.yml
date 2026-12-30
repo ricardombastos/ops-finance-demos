@@ -19,4 +19,5 @@ jobs:
             https://hotel-ops-monitor-demo.streamlit.app,
             https://growth-monitor-demo.streamlit.app,
             https://pricing-monitor-demo.streamlit.app,
-            https://budget-monitor-demo.streamlit.app
+            https://budget-monitor-demo.streamlit.app,
+            https://close-monitor-demo.streamlit.app
