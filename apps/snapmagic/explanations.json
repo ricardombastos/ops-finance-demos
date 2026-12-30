@@ -1,0 +1,14 @@
+{
+  "days_late:Distributor Heron:now:54ca05edb3": {
+    "text": "Distributor Heron's September invoice is 62 days late, past the limit of 60 days.\nIt waits for a purchase order number. The two invoices after it were paid on time."
+  },
+  "not_billed:Supplier Cedar:now:f7be40787e": {
+    "text": "Supplier Cedar's December campaign, $14.3K, is on no invoice.\nThe gap was $0 in every earlier month."
+  },
+  "software_cost:All tools:forecast:e7a0732685": {
+    "text": "Software costs $8.5K a month, up from $7.3K in July, because two tools add a seat every month that nobody uses.\nAt this rate it reaches the $9.0K limit around Mar 4."
+  },
+  "receipts_missing:Sales:now:3c90b1067e": {
+    "text": "The sales team spent $1.5K in December that has no receipt, past the $500 limit.\nThe gap was $0 in every earlier month."
+  }
+}

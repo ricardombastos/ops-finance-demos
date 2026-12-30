@@ -30,7 +30,7 @@ export function Hero({ block }: { block: Block }) {
       </div>
       <div className="k-hero-text k-wrap">
         <p>{[model.app.badge, model.app.fictional].filter(Boolean).join(" · ")}</p>
-        <h1>{words}</h1>
+        <h1>{words.split("*").map((part, index) => (index % 2 ? <em key={index}>{part}</em> : part))}</h1>
       </div>
       <div className="k-wrap k-hero-figures">
         <dl className="k-figures" style={{ "--n": block.measures.length } as CSSProperties}>

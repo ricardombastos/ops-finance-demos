@@ -1,0 +1,69 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Every number in this app is fictional. Nothing here is SnapMagic data or a view on SnapMagic's actual results.
+groups:
+  - title: The role
+    items:
+      - driver: Run the monthly finance cycle
+        kind: fact
+        text: >-
+          The posting asks for customer invoices, an aging report every two weeks, answers to billing questions, payroll,
+          and expense receipts closed out each month.
+        source: Business Operations Lead posting
+        url: https://jobs.ashbyhq.com/snapmagic/7ce772c0-5e1f-49c8-a108-bf40ebddaad4
+        date: read 2026-12-29
+        used_for: The aging report on the Overview and the four checks on Close.
+      - driver: Review spend and cut what is not needed
+        kind: fact
+        text: The same posting asks for a review of spending.
+        source: Business Operations Lead posting
+        url: https://jobs.ashbyhq.com/snapmagic/7ce772c0-5e1f-49c8-a108-bf40ebddaad4
+        date: read 2026-12-29
+        used_for: Seats paid against seats used, and the limit on software spend.
+      - driver: Automate the repeat work
+        kind: fact
+        text: The posting asks for automations and AI tools that take manual work away, such as one between the CRM and Slack.
+        source: Business Operations Lead posting
+        url: https://jobs.ashbyhq.com/snapmagic/7ce772c0-5e1f-49c8-a108-bf40ebddaad4
+        date: read 2026-12-29
+        used_for: The Agent page. The Slack messages are a preview and nothing is sent.
+  - title: Who pays
+    items:
+      - driver: Customers are component makers and distributors
+        kind: fact
+        text: >-
+          Engineers are the users. The company mainly works with marketing, digital and commercial leaders at manufacturers
+          and distributors.
+        source: Head of Sales posting
+        url: https://jobs.ashbyhq.com/snapmagic/78873176-9801-4ff3-9a5f-88c9320781a9
+        date: read 2026-12-30
+        used_for: The made-up customers are suppliers and distributors.
+      - driver: Media campaigns restart on the 1st of the month
+        kind: fact
+        text: The customer success role watches campaigns daily and restarts them on the 1st.
+        source: Founding Customer Success Manager posting
+        url: https://jobs.ashbyhq.com/snapmagic/f9f0ae18-0b15-4cf3-a03e-755ab2f024aa
+        date: read 2026-12-30
+        used_for: Sample work is a monthly campaign plus part listings.
+      - driver: Large customers can hold an invoice for a purchase order number
+        kind: inference
+        text: >-
+          Big companies often pay only against a purchase order. An invoice without the number can sit for weeks with nobody
+          refusing to pay it.
+        source: My reasoning
+        used_for: The oldest invoice on Collections, and why its email asks for a number and not for a payment date.
+      - driver: A campaign can run and never be billed
+        kind: inference
+        text: >-
+          Campaigns are run by one team and invoiced by another. If a campaign is not passed on, no invoice is late, so no
+          aging report shows it.
+        source: My reasoning
+        used_for: The first check on Close compares work delivered with invoices.
+  - title: Left out
+    items:
+      - driver: Single parts and credits bought by engineers
+        kind: inference
+        text: Those are paid by card up front, so there is nothing to collect.
+        source: My choice
+        used_for: No screen covers them.

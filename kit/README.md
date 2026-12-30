@@ -151,6 +151,7 @@ Everything comes from `brand:` in the demo's `config.yaml`. What is left out com
   nudged until they pass 4.5 to 1.
 - The top bar, menus, search and the flag panel are glass in the color of `tile`. How clear it may be is worked out from
   `tile` and `text`, so labels can be read over anything. Everything on the page itself is solid.
+- `headline_colors`: two light colors, for the part of the headline written between stars, such as `*Call {leader}* first`.
 - `heading_font` with `heading_font_query` (Google Fonts). `titles: wide` or `plain`. `card_radius`.
 - `scene`: an original picture with a blank sign in it. The live number is written on the sign. A new demo starts with
   hills in its own `sky` color. Draw something from the company's world with `engine/scene.py`, and keep the script in

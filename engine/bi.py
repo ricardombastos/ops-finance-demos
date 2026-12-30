@@ -388,7 +388,7 @@ def _theme(brand: dict) -> dict:
     return {**modes, "scene": brand.get("scene", ""), "sign": brand.get("scene_sign", [60, 24, 24, 40]),
             "shape": brand.get("scene_shape", 25 / 7), "font": font, "titles": brand.get("titles", "wide" if font == "Archivo" else "plain"),
             "font_url": "" if font == "Archivo" or not query else f"https://fonts.googleapis.com/css2?family={query}&display=swap",
-            "radius": brand.get("card_radius", "10px")}
+            "radius": brand.get("card_radius", "10px"), "headline": brand.get("headline_colors")}
 
 
 def view_model(ctx: Ctx, board: dict) -> dict:

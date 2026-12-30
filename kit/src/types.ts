@@ -99,7 +99,7 @@ export interface Model {
     source: string
     problem: string
   }
-  theme: { light: Record<string, string>; dark: Record<string, string>; scene: string; sign: [number, number, number, number]; shape: number; font: string; font_url: string; titles: "wide" | "plain"; radius: string }
+  theme: { light: Record<string, string>; dark: Record<string, string>; scene: string; sign: [number, number, number, number]; shape: number; font: string; font_url: string; titles: "wide" | "plain"; radius: string; headline: [string, string] | null }
   months: string[]
   facts: Fact[]
   measures: Measure[]

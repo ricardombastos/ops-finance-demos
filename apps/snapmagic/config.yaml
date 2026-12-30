@@ -1,0 +1,70 @@
+title: "Built for SnapMagic: collections and close monitor"
+portfolio_title: "Collections and month-end close monitor"
+subtitle: "A working sample of the Business Operations Lead role. All data is fictional."
+as_of: 2026-12-31
+channel: "#biz-ops"
+bot_name: "Close monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Business Operations Lead role. Built with Claude. The math is covered by tests."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardombastos.com"
+tables:
+  work: [work_id, month, customer, service, amount, invoice_id]
+  invoices: [invoice_id, customer, issued_date, due_date, amount, paid_date, paid_amount, waiting_on]
+  software: [month, tool, seats_paid, seats_used, seat_price]
+  expenses: [expense_id, month, team, amount, spent_date, receipt_date]
+  payroll: [month, people_on_team, people_paid]
+# Colors, font and corner radii read from the company's public sites on 2026-12-30, so the sample feels at home there.
+# No logo, wordmark, photo or artwork of theirs is used: scene.webp is an original drawing made with code.
+brand:
+  heading_font: "Poppins"
+  heading_font_query: "Poppins:wght@400;500;600;700"
+  titles: plain
+  headline_colors: ["#5cc8ea", "#4a9bee"]
+  scene: scene.webp
+  scene_sign: [69.0, 23.0, 19.0, 35.0]   # the blank label on the chip: left, top, width, height in percent
+  card_radius: "6px"
+  light:
+    page: "#f3f5f8"
+    tile: "#ffffff"
+    text: "#0b1b2e"
+    soft: "#22364d"
+    muted: "#4b5d72"
+    faint: "#5d6d80"
+    border: "#dce2ea"
+    border-strong: "#b3bfcd"
+    line: "#e7ebf1"
+    ahead: "#8a5a00"
+    brick: "#b3261e"
+    card: "#eef2f7"
+    data: "#2f4a6b"
+    button: "#c44a00"
+    on-button: "#ffffff"
+    sky: "#05172c"
+    mark: "#0f3a68"
+    on-mark: "#ffffff"
+    hot: "#d3ecf9"
+    hot-edge: "#4aa8dc"
+    tan: "#b9c9da"
+  dark:
+    page: "#05172c"
+    tile: "#0a2240"
+    text: "#f5f9fd"
+    soft: "#d6e1ee"
+    muted: "#a9bbd0"
+    faint: "#8ba0b8"
+    border: "#1c3a5e"
+    border-strong: "#3b5d86"
+    line: "#15304f"
+    ahead: "#f5b942"
+    brick: "#ff8f7d"
+    card: "#0f2b4e"
+    data: "#cfe0f2"
+    button: "#ff7a2b"
+    on-button: "#05172c"
+    sky: "#05172c"
+    mark: "#5cc8ea"
+    on-mark: "#05172c"
+    hot: "#17507d"
+    hot-edge: "#4aa8dc"
+    tan: "#5b7797"

@@ -191,7 +191,7 @@ function Frame() {
     return {
       ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--${name}`, value])),
       "--sign-x": x / 100, "--sign-y": y / 100, "--sign-w": wide / 100, "--sign-h": high / 100, "--shape": model.theme.shape,
-      "--card-radius": model.theme.radius, "--font": model.theme.font === "Archivo" ? '"Archivo Kit"' : `"${model.theme.font}"`, colorScheme: dark ? "dark" : "light",
+      "--card-radius": model.theme.radius, "--h1-from": model.theme.headline?.[0] ?? "#fff", "--h1-to": model.theme.headline?.[1] ?? "#fff", "--font": model.theme.font === "Archivo" ? '"Archivo Kit"' : `"${model.theme.font}"`, colorScheme: dark ? "dark" : "light",
     } as CSSProperties
   }, [dark, model.theme])
   useEffect(() => { // Archivo is inside the kit. Any other family comes from the address in the demo's config.

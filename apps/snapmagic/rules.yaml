@@ -1,0 +1,46 @@
+# Limits are fictional planning limits for this demo, not SnapMagic's.
+rules:
+  - id: days_late
+    label: "Oldest unpaid invoice"
+    metric: days_late
+    unit: days
+    op: ">"
+    threshold: 60
+    severity: high
+    owner: "@biz-ops"
+    action: "Ask for the purchase order number today and resend the invoice with it"
+    entity_label: "Customer"
+
+  - id: not_billed
+    label: "Work done, not billed"
+    metric: not_billed
+    unit: usd
+    op: ">"
+    threshold: 500
+    severity: high
+    owner: "@biz-ops"
+    action: "Send the missing invoice before the month closes"
+    entity_label: "Customer"
+
+  - id: software_cost
+    label: "Software spend a month"
+    metric: software_cost
+    unit: usd
+    op: ">"
+    threshold: 9000
+    forecast_horizon_days: 90
+    severity: medium
+    owner: "@biz-ops"
+    action: "Remove the unused seats before the next renewal"
+    entity_label: "Software"
+
+  - id: receipts_missing
+    label: "Spending with no receipt"
+    metric: receipts_missing
+    unit: usd
+    op: ">"
+    threshold: 500
+    severity: watch
+    owner: "@biz-ops"
+    action: "Send each person the list of what is missing"
+    entity_label: "Team"
