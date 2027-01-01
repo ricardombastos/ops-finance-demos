@@ -1,0 +1,79 @@
+title: "Built for ARQ: Brazil offers"
+portfolio_title: "Customer offers monitor"
+subtitle: "A working sample of the Strategy & Operations role. All data is fictional."
+as_of: 2027-03-31
+channel: "#brazil-offers"
+bot_name: "Offer monitor"
+about: "Built by Ricardo Bastos, Minerva University, graduating May 2027, as a working sample of the Strategy & Operations role. Built with Claude. The math is covered by tests."
+links:
+  LinkedIn: "https://www.linkedin.com/in/ricardo-martins-de-bastos/"
+  Portfolio: "https://ricardombastos.com"
+tables:
+  customers: [customer_id, offer, joined_date, check_date, converted_usd, fee_usd, changed_back_date, changed_back_usd, card_spend_usd, held_usd]
+  offers: [offer, points, points_per_usd, most_points, usd_per_1000_points]
+  bill: [line_id, customer_id, offer, points, credited_date, amount_usd]
+  activity: [month, customer_id]
+# Colors, the black bar and the square corners were read from the company's public site on 2026-12-31 and 2027-01-01, so the
+# sample feels at home there. Its first screen is a cream panel with a black headline beside a flat block.
+# That block is sky blue on their site and sand here, a darker step of their cream: blue behind the number took over the page.
+# Panels are plain white, or a gray with no tint. Green is left for the card and for the one offer the page is about.
+# Their typeface is a paid one. Libre Franklin in its light weight is the closest free one of 14 compared.
+# No logo, wordmark, photo or artwork of theirs is used: both scenes are an original drawing made with code.
+brand:
+  heading_font: "Libre Franklin"
+  heading_font_query: "Libre Franklin:wght@300..600"
+  heading_weight: 300
+  titles: plain
+  corners: square
+  card_radius: "0px"
+  bar: "#000000"
+  scene: scene.webp
+  scene_dark: scene-dark.webp
+  scene_words: dark        # the picture is pale, so the headline is black. In dark mode both turn around
+  scene_block: "#e3d3c6"   # the sign is a flat block down the right edge, drawn by the page
+  light:
+    page: "#f4ece6"
+    tile: "#ffffff"
+    text: "#000000"
+    soft: "#2b2622"
+    muted: "#665b53"
+    faint: "#73675e"
+    border: "#e0d3c8"
+    border-strong: "#b9a898"
+    line: "#eadfd6"
+    ahead: "#7a5a00"
+    brick: "#a5310f"
+    card: "#f9f3ee"
+    data: "#00301c"
+    button: "#000000"
+    on-button: "#ffffff"
+    sky: "#f4ece6"
+    mark: "#000000"
+    on-mark: "#ffffff"
+    hot: "#f1e6dc"
+    hot-edge: "#a8917f"
+    tan: "#d6c7ba"
+    tan-edge: "#9c8674"
+  dark:
+    page: "#0a0a0a"
+    tile: "#171717"
+    text: "#fafafa"
+    soft: "#dedede"
+    muted: "#a8a8a8"
+    faint: "#9a9a9a"
+    border: "#2b2b2b"
+    border-strong: "#565656"
+    line: "#262626"
+    ahead: "#f0bd4e"
+    brick: "#ff9a7a"
+    card: "#1f1f1f"
+    data: "#4b9a74"
+    button: "#ffffff"
+    on-button: "#000000"
+    sky: "#0a0a0a"
+    mark: "#ffffff"
+    on-mark: "#000000"
+    hot: "#2e2e2e"
+    hot-edge: "#8c8c8c"
+    tan: "#6e6259"
+    tan-edge: "#c4b5a6"

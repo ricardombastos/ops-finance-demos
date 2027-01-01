@@ -1,0 +1,90 @@
+intro: >-
+  Facts carry their source. Inferences are mine and marked.
+closing: >-
+  Every number in this app is fictional. Nothing here is ARQ data or a view on ARQ's actual results.
+groups:
+  - title: The role
+    items:
+      - driver: Own a project from the business case to the result
+        kind: fact
+        text: >-
+          The posting asks for initiatives owned from the business case to measured results, with unit economics,
+          partnerships and AI automation along the way.
+        source: Strategy & Operations posting
+        url: https://jobs.ashbyhq.com/ARQ/d2ec29d9-1bca-44e4-99d9-a3acb1a875e9
+        date: read 2027-01-01
+        used_for: The Overview is the result, Next offer is the business case, and Points bill is the partner side.
+      - driver: Brazil is meant to be at least half the business
+        kind: fact
+        text: The general manager for Brazil said the goal is at least half of users, revenue and volume.
+        source: startups.com.br, March 11, 2026
+        url: https://startups.com.br/negocios/fintech/apos-rodada-arq-mira-em-ser-o-banco-do-dia-a-dia-da-alta-renda-no-brasil/
+        date: read 2026-12-31
+        used_for: All four offers are for new customers in Brazil.
+  - title: The offers
+    items:
+      - driver: Four points offers in one autumn
+        kind: fact
+        text: >-
+          New customers convert at least $100 within 30 days. The standard offer pays 3,500 points. October 27 to
+          November 3 paid 5,500, November 25 and 26 paid 1 per dollar up to 10,000, and December 17 to 24 paid 10,000.
+        source: ARQ help center, updated December 21, 2026
+        url: https://www.arqfinance.com/en-BR/help/articles/campanhas-livelo
+        date: read 2027-01-01
+        used_for: The four rows on the Overview, with the same dates.
+      - driver: Only money still held counts, and once per person
+        kind: fact
+        text: >-
+          Dollars converted back do not count, offers cannot be combined, and points are credited once per person,
+          within 30 days.
+        source: ARQ help center, updated December 21, 2026
+        url: https://www.arqfinance.com/en-BR/help/articles/campanhas-livelo
+        date: read 2027-01-01
+        used_for: The rules that Points bill checks each line against, and the 30-day limit.
+      - driver: Converting costs the customer 0.5%
+        kind: fact
+        text: The fee applies each time reais are changed into dollars in Brazil.
+        source: ARQ help center, updated October 29, 2026
+        url: https://www.arqfinance.com/en-BR/help/articles/understanding-the-difference-between-global-and-local-cards-brazil
+        date: read 2026-12-31
+        used_for: The fee is taken off the cost of the points. ARQ may keep less than all of it.
+      - driver: Points sold to the public for about R$30 per 1,000
+        kind: fact
+        text: That was the sale price in December 2026.
+        source: Melhores Cartões
+        url: https://www.melhorescartoes.com.br/livelo-pontos-55-off-5-pix-dez26.html
+        date: read 2026-12-31
+        used_for: The price on Next offer starts at R$29. What ARQ pays is not public, so it is a slider.
+      - driver: ARQ already ties a reward to steps
+        kind: fact
+        text: Some referral rewards are paid only after steps such as a card application or a certain amount of spending.
+        source: ARQ help center, updated November 4, 2026
+        url: https://www.arqfinance.com/en-BR/help/articles/requirements-to-receive-a-reward-for-referrals
+        date: read 2027-01-01
+        used_for: Paying points in two steps asks for nothing new.
+  - title: My reasoning
+    items:
+      - driver: 10,000 points cost about 100 times the fee
+        kind: inference
+        text: At R$29 per 1,000 and R$5.70 a dollar, 10,000 points cost about $51. The fee on $100 is $0.50.
+        source: My arithmetic
+        used_for: Cost per customer kept is the main figure, not sign-ups.
+      - driver: One point per dollar roughly pays for itself
+        kind: inference
+        text: A point costs about half a cent, the same as the fee on the dollar that earned it.
+        source: My arithmetic
+        used_for: The second step of the suggested offer.
+      - driver: Using the card early can lose the points
+        kind: inference
+        text: >-
+          The rule counts money still held. Someone who spends part of the $100 on the card before the check could end up
+          with no points, and is the customer ARQ wants.
+        source: My reading of the rule
+        used_for: The question left open on Points bill.
+  - title: Left out
+    items:
+      - driver: Who really stays, and what a customer brings in
+        kind: inference
+        text: Neither is public. The shares still active and the $7 a month are invented.
+        source: My choice
+        used_for: Both can be changed, with a slider and in Limits.

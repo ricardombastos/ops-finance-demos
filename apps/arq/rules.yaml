@@ -1,0 +1,35 @@
+# Limits are fictional planning limits for this demo, not ARQ's.
+rules:
+  - id: cost_per_kept
+    label: "Cost per customer kept"
+    metric: cost_per_kept
+    unit: usd
+    op: ">"
+    threshold: 84   # twelve months of what an active customer brings in, at a made-up $7 a month
+    forecast_horizon_days: 60
+    severity: high
+    owner: "@strategy-ops"
+    action: "Pay the next offer in two steps, so most of the points go to people who stay"
+    entity_label: "Offer"
+
+  - id: not_owed
+    label: "Charged but not owed"
+    metric: not_owed
+    unit: usd
+    op: ">"
+    threshold: 5000
+    severity: high
+    owner: "@strategy-ops"
+    action: "Send the points partner the list, and make the next one after the check"
+    entity_label: "Offer"
+
+  - id: on_time
+    label: "Share credited within 30 days"
+    metric: on_time
+    unit: pct
+    op: "<"
+    threshold: 0.95
+    severity: watch
+    owner: "@support"
+    action: "Ask the points partner what held up the late credits"
+    entity_label: "Offer"
