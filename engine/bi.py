@@ -23,7 +23,7 @@ from engine.config import app_dir, repo_root
 from engine.cycle import CycleResult
 from engine.explain import explain
 from engine.rules import Flag, Rule, evaluate, limit_word
-from engine.schemes import complete, glass, parse
+from engine.schemes import complete, contrast, glass, mix, parse, to_hex
 from engine.shell import Ctx, SavedSample
 from engine.slack import build_payload
 from engine.sources import CsvUpload, SchemaError, list_sql
@@ -41,6 +41,8 @@ BLOCKS = {
     "flow": "the steps behind one cost, drawn as a pipe that narrows where it got worse",
     "explore": "every tracked series in a list, and the picked one drawn large",
     "whatif": "inputs that look up an answer worked out ahead of time",
+    "bubble": "two measures against each other, with a third as the size of the circle",
+    "pie": "how one total splits up, and a second total beside it",
     "table": "a few rows of figures and a total, with the last column to look at",
     "bridge": "one amount walked to another, with every difference named",
     "worklist": "documents to act on, the sums behind each call, and a note to copy",
@@ -57,14 +59,16 @@ NEEDS = {
     "rank": ("measure", "title"),
     "flow": ("steps", "splits", "advice", "result"),
     "whatif": ("axes", "cells", "calls", "chart", "figures", "method"),
+    "bubble": ("x", "y", "size", "title"),
+    "pie": ("measure", "title"),
     "table": ("title", "columns", "rows", "unit"),
     "bridge": ("title", "steps", "unit"),
     "worklist": ("title", "items", "unit"),
     "abtest": ("presets", "version_label"),
 }
 # What it can do without. An option in neither list is refused: the kit would ignore it and say nothing.
-MAY = {"rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why"),
-       "table": ("go", "sub"), "bridge": ("note", "sub"), "worklist": ("download", "empty", "note_title", "open", "sub", "summary", "trail_title")}
+MAY = {"hero": ("go", "line"), "rank": ("draw", "ghost", "rule"), "flow": ("note",), "whatif": ("empty", "month", "range_label", "why"),
+       "pie": ("against",), "table": ("go", "sub"), "bridge": ("note", "sub"), "worklist": ("download", "empty", "note_title", "open", "sub", "summary", "trail_title")}
 SPANS = (4, 5, 7, 8, 12)  # of 12
 # What the entries inside an option have to carry.
 AXIS, FIGURE, CALL = ("id", "label", "control", "options", "default"), ("label", "unit"), ("name", "tone", "text")
@@ -76,6 +80,10 @@ ICONS = set("alert arrow budget book agent check next clock copy data download t
             "play search limits sun table tag upload product close".split())  # the names in kit/src/icons.tsx
 UNITS = ("pct", "ratio", "usd", "price", "count", "rate", "days", "weeks")  # kit/README.md shows one of each
 DRAWS = ("bars", "dots")
+MEASURED = {"bubble": ("x", "y", "size"), "pie": ("measure", "against")}  # the options that name a measure, where it is not only `measure`
+CORNERS = ("round", "square")
+INKS = {"light": "#ffffff", "dark": "#000000"}
+SCALES = ("steps", "value")  # how a what-if chart spaces its options
 MAX_UPLOAD = 6_000_000  # characters, all files together
 REPLAY = 8
 
@@ -96,6 +104,8 @@ def block(kind: str, span: int = 12, **props) -> dict:
         raise ValueError(f"{where} has no option '{extra[0]}'. It takes {', '.join(sorted(takes(kind))) or 'none'}")
     if kind == "hero":
         _entries(f"{where}: `board`", [props["board"]], ("label",))
+        if "go" in props:
+            _entries(f"{where}: `go`", [props["go"]], ("page", "label"))
     if kind == "abtest":
         _entries(f"{where}: `presets`", props["presets"], PRESET)
     if kind == "flow":
@@ -158,6 +168,12 @@ def _check_answers(where: str, props: dict) -> None:
     known = [axis["id"] for axis in axes]
     if props["chart"]["x"] not in known:
         raise ValueError(f"{where} draws axis '{props['chart']['x']}', but its axes are: {', '.join(known)}")
+    if not isinstance(props["chart"].get("limit", 0), (int, float)):
+        raise ValueError(f"{where}: the `limit` of `chart` is a number, in the unit of the first figure")
+    _one_of(f"{where}: `chart`", "scale", scale := props["chart"].get("scale", "steps"), SCALES)
+    along = [option["value"] for option in axes[known.index(props["chart"]["x"])]["options"]]
+    if scale == "value" and not (all(isinstance(value, (int, float)) for value in along) and along == sorted(set(along))):
+        raise ValueError(f"{where}: to space axis '{props['chart']['x']}' by value, its options have to be numbers that rise")
     need, wide = math.prod(len(axis["options"]) for axis in axes), 3 + len(props["figures"])
     if len(cells) != need:
         raise ValueError(f"{where} has {len(cells)} cells, and its axes make {need} combinations")
@@ -221,6 +237,14 @@ def _check_worklist(where: str, props: dict) -> None:
             _one_of(f"{what}: '{line['label']}'", "unit", line["unit"], UNITS)
 
 
+def _check_title(where: str, title: dict, readings: list[str], months: list[str]) -> None:
+    """`same`, or one for each reading or each month. No page may come up without a title, or with one it never shows."""
+    if "same" not in title and not set(readings) <= set(title) and not (months and set(months) <= set(title)):
+        raise ValueError(f"{where}: `title` needs `same`, or an entry for every reading ({', '.join(readings)}) or month")
+    if months and (unknown := [name for name in title if name not in ("same", *readings, *months)]):
+        raise ValueError(f"{where}: `title` has words for {unknown[0]}. The months are: {', '.join(months)}")
+
+
 def check_board(board: dict, rules: set[str], per_entity: set[str] = frozenset()) -> None:
     """Name a mistake here. In the browser it would only be an empty page. per_entity: the rules that use `thresholds`."""
     readings = [reading["id"] for reading in board["readings"]]
@@ -241,18 +265,28 @@ def check_board(board: dict, rules: set[str], per_entity: set[str] = frozenset()
                 for field in item[part].values():
                     if fields is not None and field not in fields:
                         raise ValueError(f"Measure '{item['id']}' adds up '{field}', which is not in the facts")
+    months = sorted({row["month"] for row in board["facts"]})
+    if board.get("focus"):
+        _one_of("The board's `focus`", "entity", board["focus"], board["entities"])
     for page in board["pages"]:
         for item in page["blocks"]:
             where = f"The '{item['kind']}' block"
-            for name in [item[key] for key in ("measure",) if key in item] + list(item.get("measures", [])):
+            drawn = [item[key] for key in MEASURED.get(item["kind"], ("measure",)) if key in item]
+            for name in drawn + list(item.get("measures", [])):
                 if name not in measures:
                     raise ValueError(f"{where} asks for the measure '{name}'. The board has: {', '.join(measures)}")
             if item.get("rule") and item["rule"] not in rules:
                 raise ValueError(f"{where} asks for the rule '{item['rule']}'. rules.yaml has: {', '.join(sorted(rules))}")
             if item["kind"] == "hero":
                 every_reading(f"{where}: `headline`", item["headline"])
+                if months and (unknown := [month for month in item.get("line", {}) if month not in months]):
+                    raise ValueError(f"{where}: `line` has words for {unknown[0]}. The months are: {', '.join(months)}")
             if item.get("go") and item["go"]["page"] not in [each["key"] for each in board["pages"]]:
                 raise ValueError(f"{where} opens the page '{item['go']['page']}', which the board does not have")
+            if item["kind"] in ("bubble", "pie"):
+                _check_title(where, item["title"], readings, months)
+            if item["kind"] == "pie" and (rates := [name for name in drawn if "den" in measures[name]]):
+                raise ValueError(f"{where}: '{rates[0]}' is a rate, and a pie shows the parts of a whole. Use a measure without `den`")
             if item["kind"] == "rank":
                 if item.get("draw", "bars") not in DRAWS:
                     raise ValueError(f"{where}: `draw` is one of: {', '.join(DRAWS)}")
@@ -380,22 +414,47 @@ def _tables(ctx: Ctx) -> list[dict]:
              "sample": tables[name].head(5).to_csv(index=False)} for name, columns in ctx.cfg.tables.items()]
 
 
+def _ink(ground: str) -> str:
+    """Pure white or black, whichever reads better. On any color one of the two passes 4.5 to 1, which near-black does not."""
+    return max(INKS.values(), key=lambda ink: contrast(parse(ink), parse(ground)))
+
+
 def _theme(brand: dict) -> dict:
-    """scene: a picture with a blank sign in it. scene_sign: where the sign is, as left, top, width and height in percent."""
+    """scene: a picture with a blank sign in it. scene_sign: where the sign is, as left, top, width and height in percent.
+    With scene_block, a color, the page draws the sign itself: a flat block down the right edge.
+    scene_words: dark for a pale picture. scene_dark: another picture for dark mode, which has to be a dark one."""
     font = brand.get("heading_font", "Archivo")
     query = brand.get("heading_font_query", "").replace(" ", "+")
-    modes = {mode: {**colors, "glass": f"{glass(parse(colors['tile']), parse(colors['text'])):.0%}"} for mode, colors in complete(brand).items()}
-    return {**modes, "scene": brand.get("scene", ""), "sign": brand.get("scene_sign", [60, 24, 24, 40]),
+    corners, flat = brand.get("corners", "round"), brand.get("scene_block", "")
+    words, night, bar = brand.get("scene_words", "light"), brand.get("scene_dark", ""), brand.get("bar", "")
+    _one_of("The brand's `corners`", "value", corners, CORNERS)
+    _one_of("The brand's `scene_words`", "value", words, INKS)
+    modes = {mode: {**colors, "glass": f"{glass(parse(colors['tile']), parse(colors['text'])):.0%}",
+                    "on-scene": INKS["light" if mode == "dark" and night else words]} for mode, colors in complete(brand).items()}
+    return {**modes, "scene": brand.get("scene", ""), "scene_dark": night, "bar": bar, "on_bar": _ink(bar) if bar else "", "block": flat, "sign": [78, 0, 22, 100] if flat else brand.get("scene_sign", [60, 24, 24, 40]),
             "shape": brand.get("scene_shape", 25 / 7), "font": font, "titles": brand.get("titles", "wide" if font == "Archivo" else "plain"),
             "font_url": "" if font == "Archivo" or not query else f"https://fonts.googleapis.com/css2?family={query}&display=swap",
-            "radius": brand.get("card_radius", "10px"), "headline": brand.get("headline_colors")}
+            "radius": brand.get("card_radius", "10px"), "corners": corners, "weight": brand.get("heading_weight", 600),
+            "headline": brand.get("headline_colors")}
+
+
+def _shades(colors: dict[str, str], entities: list[str], focus: str = "") -> dict[str, list[str]]:
+    """One fill per entity, the same in every chart, and the ink that can be read on it. `focus` gets the strong color, the
+    others steps of the color of ordinary data, `tan` to `tan-edge` in the order of `entities`."""
+    rest = [name for name in entities if name != focus]
+    first, last = parse(colors["tan"]), parse(colors["tan-edge"])
+    fills = {name: mix(last, first, at / max(len(rest) - 1, 1)) for at, name in enumerate(rest)}
+    if focus:
+        fills[focus] = parse(colors["data"])
+    return {name: [to_hex(fill), _ink(to_hex(fill))] for name, fill in fills.items()}
 
 
 def view_model(ctx: Ctx, board: dict) -> dict:
-    """board: {"facts", "measures", "entities", "entity_label", "readings", "pages"} from the demo's own board.py."""
+    """board: {"facts", "measures", "entities", "entity_label", "readings", "pages"} from the demo's own board.py, and `focus`."""
     check_board(board, {rule.id for rule in ctx.rules}, {rule.id for rule in ctx.rules if rule.thresholds})
     cfg, brand = ctx.cfg, ctx.cfg.brand
     months = sorted({row["month"] for row in board["facts"]})
+    theme, focus = _theme(brand), board.get("focus", "")
     company, name = cfg.title.split(":")[0], cfg.display_title.split(":")[-1].strip()
     named = cfg.names_company
     return {
@@ -405,7 +464,9 @@ def view_model(ctx: Ctx, board: dict) -> dict:
             "links": cfg.links, "as_of": _iso(cfg.as_of), "channel": cfg.channel, "bot": cfg.bot_name,
             "source": ctx.source.name, "problem": ctx.problem,
         },
-        "theme": _theme(brand),
+        "theme": theme,
+        "focus": focus,
+        "shades": {mode: _shades(theme[mode], board["entities"], focus) for mode in ("light", "dark")},
         "months": months,
         "facts": board["facts"],
         "measures": board["measures"],

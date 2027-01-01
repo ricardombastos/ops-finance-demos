@@ -6,6 +6,8 @@ import { useBoard } from "./state"
 import type { Status } from "./types"
 
 export const SPRING = { type: "spring", stiffness: 380, damping: 36, mass: 0.9 } as const
+/** For a mark whose place or size is a value: it goes straight there and never past it, as a spring can. */
+export const GLIDE = { duration: 0.3, ease: "easeInOut" } as const
 
 /** A tile arrives once, when its page opens. After Magic UI's blur-fade; never tied to scrolling. */
 export function Tile({ children, order = 0, className = "", span = 12, bare = false }: {

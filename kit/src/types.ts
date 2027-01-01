@@ -99,12 +99,14 @@ export interface Model {
     source: string
     problem: string
   }
-  theme: { light: Record<string, string>; dark: Record<string, string>; scene: string; sign: [number, number, number, number]; shape: number; font: string; font_url: string; titles: "wide" | "plain"; radius: string; headline: [string, string] | null }
+  theme: { light: Record<string, string>; dark: Record<string, string>; scene: string; scene_dark: string; bar: string; on_bar: string; block: string; sign: [number, number, number, number]; shape: number; font: string; font_url: string; titles: "wide" | "plain"; radius: string; corners: "round" | "square"; weight: number; headline: [string, string] | null }
   months: string[]
   facts: Fact[]
   measures: Measure[]
   entities: string[]
   entity_label: string
+  focus: string // the entity the page is about, or ""
+  shades: Record<"light" | "dark", Record<string, [fill: string, ink: string]>>
   readings: { id: string; label: string }[]
   rules: Rule[]
   series: Series[]

@@ -190,8 +190,8 @@ function Frame() {
     const [x, y, wide, high] = model.theme.sign
     return {
       ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--${name}`, value])),
-      "--sign-x": x / 100, "--sign-y": y / 100, "--sign-w": wide / 100, "--sign-h": high / 100, "--shape": model.theme.shape,
-      "--card-radius": model.theme.radius, "--h1-from": model.theme.headline?.[0] ?? "#fff", "--h1-to": model.theme.headline?.[1] ?? "#fff", "--font": model.theme.font === "Archivo" ? '"Archivo Kit"' : `"${model.theme.font}"`, colorScheme: dark ? "dark" : "light",
+      "--sign-x": x / 100, "--sign-y": y / 100, "--sign-w": wide / 100, "--sign-h": high / 100, "--shape": model.theme.shape, "--block": model.theme.block || undefined,
+      "--card-radius": model.theme.radius, "--display": model.theme.weight, "--title": Math.max(model.theme.weight, 400), "--h1-from": model.theme.headline?.[0] ?? "var(--on-scene)", "--h1-to": model.theme.headline?.[1] ?? "var(--on-scene)", "--bar": model.theme.bar || undefined, "--on-bar": model.theme.on_bar || undefined, "--font": model.theme.font === "Archivo" ? '"Archivo Kit"' : `"${model.theme.font}"`, colorScheme: dark ? "dark" : "light",
     } as CSSProperties
   }, [dark, model.theme])
   useEffect(() => { // Archivo is inside the kit. Any other family comes from the address in the demo's config.
@@ -199,7 +199,7 @@ function Frame() {
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: model.theme.font_url }))
   }, [model.theme.font_url])
   return (
-    <div className={`kit ${dark ? "dark" : ""}`} style={style} data-titles={model.theme.titles} ref={setRoot}>
+    <div className={`kit ${dark ? "dark" : ""}`} style={style} data-titles={model.theme.titles} data-corners={model.theme.corners} data-thin={model.theme.weight < 500 || undefined} data-bar={model.theme.bar ? "" : undefined} ref={setRoot}>
       <PortalProvider value={root}>
         <Nav /><Body /><FlagDrawer /><Search />
       </PortalProvider>

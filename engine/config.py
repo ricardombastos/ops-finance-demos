@@ -50,9 +50,10 @@ def load_app(app: str) -> AppConfig:
         if brand.get(name):
             text = (app_dir(app) / brand[name]).read_text(encoding="utf-8")
             brand[name] = re.sub(r"/\*.*?\*/", "", text, flags=re.S)  # comments stay out of the public page
-    if brand.get("scene"):  # a picture we made for the top panel, carried inside the page
-        picture = base64.b64encode((app_dir(app) / brand["scene"]).read_bytes()).decode()
-        brand["scene"] = f"data:image/webp;base64,{picture}"
+    for name in ("scene", "scene_dark"):  # pictures we made for the top panel, carried inside the page
+        if brand.get(name):
+            picture = base64.b64encode((app_dir(app) / brand[name]).read_bytes()).decode()
+            brand[name] = f"data:image/webp;base64,{picture}"
     as_of = raw["as_of"]
     if not isinstance(as_of, date):
         as_of = date.fromisoformat(str(as_of))

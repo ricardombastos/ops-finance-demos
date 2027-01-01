@@ -44,12 +44,14 @@ sentence is right.
 
 | Block | Shows | Options |
 | --- | --- | --- |
-| `hero` | The answer in one line on the scene, and the key figures | `measure`, `measures` (3 or 4 ids), `headline` (`{reading id: text}`, may use `{leader}`), `board` (`{"label"}`, the words under the number on the sign) |
+| `hero` | The answer in one line on the scene, and the key figures | `measure`, `measures` (3 or 4 ids), `headline` (`{reading id: text}`, may use `{leader}`), `board` (`{"label"}`, the words under the number on the sign). Optional: `line`, `go` (see below) |
 | `rank` | One measure by entity, best first. Click a row to filter the page | `measure`, `title`. Optional: `rule` for the shaded limit, `ghost` names the gap between the two readings, `draw` (`bars` or `dots`) |
 | `attention` | What is past a limit or heading there. Opens the flag panel | none |
 | `flow` | The steps behind one cost, as a pipe that narrows where it got worse | see below |
 | `explore` | Every tracked series, one drawn large, as chart, table or CSV | none |
 | `whatif` | Choices and sliders that look up an answer worked out ahead | see below |
+| `bubble` | Two measures against each other, one circle per entity, with a third measure as its size. The circles move with the month | `x`, `y`, `size` (measure ids), `title` |
+| `pie` | How one total splits up, and optionally a second total beside it. Click a part to filter the page | `measure`, `title`. Optional: `against` |
 | `table` | A few rows of figures and a total | see below |
 | `bridge` | One total walked to another, line by line | see below |
 | `worklist` | Documents to act on, the sums behind each call, and a note to copy | see below |
@@ -67,6 +69,13 @@ Icons, for pages and steps: `agent alert arrow book budget chart check click clo
 info limits moon next page pause play product search sun table tag test upload`. A new one goes in `kit/src/icons.tsx`
 and in `ICONS`.
 
+**`hero`.** The headline may name `{leader}`, the best row, or `{last}`, the worst. The sign shows the row the headline is
+about, so a headline with only `{last}` puts the last row's number on it.
+
+- `line`, optional: `{month: text}`, one short line under the headline. A month without one shows none, and it is left
+  out while the page is filtered to another row, because it is not about that row.
+- `go`, optional: `{"page", "label"}`, a link to the page with the detail, beside the line.
+
 **`rank` titles.** `title={"same": "{leader} delivers the most on time"}` is enough with one way of counting. When the
 measure is counted differently per reading, add one title for each reading id too: `same` is then used when the order's
 top row does not depend on the reading. `{leader}` is the best row and `{last}` the worst. A title with `{last}` and no
@@ -76,6 +85,23 @@ top row does not depend on the reading. `{leader}` is the best row and `{last}` 
 **`rank` bars or dots.** Bars start at zero, which is right for money and counts. When the values sit close together far
 from zero (91% to 96% on time), use `draw="dots"`: the scale then fits the values. When the first reading is lower than
 the last, only dots can show the gap.
+
+**`bubble`.** For a cause and its effect: what was paid per person against how many stayed. Every month is on the same
+scales, so the play button shows where each circle came from. Three to eight circles, each with its name beside it. A name
+that has no free place shows when the circle is pointed at, like the three figures.
+
+**`pie`.** For a split that is read at a glance: two to six parts, and best when one part is far larger than the rest. To
+compare close values use `rank`. `measure` and `against` are plain totals (no `den`), because a rate has no parts. With
+`against` the same colors are drawn a second time: 61% of the money beside 27% of the customers.
+
+**Titles of `bubble` and `pie`.** `{"same": text}`, or one for each reading or each month. Work out a month's title in
+Python when it is only true for that month. `bubble` may use `{leader}` and `{last}`, by the measure in `y`. `pie` may use
+`{name}`, `{share}` and `{against}`: the picked entity, or else the board's `focus`, and its share of each total. Those are
+filled in from the data, so they are right for any month and any filter.
+
+**`focus`.** An optional key of the board itself, beside `entities`: the one the page is about. It keeps the strong color
+(`data`) in `rank`, `bubble` and `pie`, and the others get steps of the color of ordinary data (`tan` to `tan-edge`) in the
+order of `entities`. The same color then means the same entity in every chart.
 
 **`whatif`.** Every answer is worked out in Python first. The browser only looks one up.
 
@@ -91,7 +117,10 @@ the last, only dots can show the gap.
   formatted.
 - `figures`: `{"label", "unit", "signed"}`. `signed` puts a plus or minus in front. The first one names and formats
   `value`, `low`, `high` and the chart. Each further one takes one number from `more`.
-- `chart`: `{"x": axis id, "title"}`. `method`: a list of lines on how it is worked out.
+- `chart`: `{"x": axis id, "title"}`. Add `"limit"` for an answer that has to stay under a number: the part past it is
+  shaded. Add `"scale": "value"` when the options are numbers with uneven steps (1,000, 2,000, 5,500): equal spacing would
+  bend a straight line.
+- `method`: a list of lines on how it is worked out.
 - Optional: `range_label`, `empty` (what to say for a `None`, `{axis id}` allowed), `why` (a sentence that opens the
   note) and `month` (the month the answer is based on, in small print under it).
 
@@ -145,22 +174,33 @@ the page say "visitors", so a trial of routes or shifts needs that word made an 
 Everything comes from `brand:` in the demo's `config.yaml`. What is left out comes from the neutral scheme.
 
 - Colors: the names in `NAMES` in `engine/schemes.py`, for `light` and `dark`. `mark` is the active tab and filter,
-  `hot` is the tint of a picked filter and the highlight in charts, `sky` is the area behind the white headline.
+  `hot` is the tint of a picked filter and the highlight in charts, `sky` is the area behind the headline, `tan` is ordinary
+  data and `tan-edge` its strongest step. Keep panels plain: white in light mode and a gray without a tint in dark mode.
 - `python -m engine.schemes list` shows every tweakcn.com theme with its colors and font, and `show <name>` prints one
   as a ready block. It holds colors and type only, so keep your own `scene` and `scene_sign` lines. Text colors are
   nudged until they pass 4.5 to 1.
 - The top bar, menus, search and the flag panel are glass in the color of `tile`. How clear it may be is worked out from
   `tile` and `text`, so labels can be read over anything. Everything on the page itself is solid.
-- `headline_colors`: two light colors, for the part of the headline written between stars, such as `*Call {leader}* first`.
+- `bar`, a color: the top bar is then a solid strip across the page, for a company whose own site has one. Its words are
+  black or white, whichever reads better. Menus, search and the flag panel are then solid as well.
+- `headline_colors`: two colors, for the part of the headline written between stars, such as `*Call {leader}* first`.
 - `heading_font` with `heading_font_query` (Google Fonts). `titles: wide` or `plain`. `card_radius`.
+- `corners`: `round`, or `square` for a company that has none. Dots, slider handles and the Slack preview stay round.
+- `heading_weight`: 600 unless you say otherwise. Under 500 the headline, the sign and the key figures are set larger and
+  tighter, and nothing small goes below 400. Ask for the weight in `heading_font_query` too.
 - `scene`: an original picture with a blank sign in it. The live number is written on the sign. A new demo starts with
   hills in its own `sky` color. Draw something from the company's world with `engine/scene.py`, and keep the script in
   the demo.
   - 25 to 7 (or set `scene_shape`), under 60 KB as webp. `scene_sign` is the blank part: left, top, width, height in
     percent.
   - Keep the left 56 percent dark, for the white headline, and the sign light, for the dark number.
+  - For a company whose site is pale, draw a pale picture and set `scene_words` to `dark`: the headline is then black.
+    Add `scene_dark`, the same drawing on a dark ground (`scene-dark.webp`), or dark mode opens on a bright panel.
   - The key figures cover the bottom strip, so the sign has to end above 72 percent. A phone shows only the part around
     the sign.
+  - `scene_block`, a color, instead of `scene_sign`: the page draws the sign itself, as a flat block down the right edge
+    (on a phone, in the bottom right corner). The picture then has no sign. Draw it to the edge all the same: the block
+    covers its right 22 percent on a wide screen, and on a phone part of that shows above the block.
   - `python -m apps.<slug>.draw_scene` draws it and says what is hard to read. A test checks every demo's scene.
 
 ## Add a block

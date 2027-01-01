@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Spark } from "../charts/Spark"
 import { Trend } from "../charts/Trend"
-import { changeText, dayName, fmt, monthName, monthYear, shortLabel } from "../format"
+import { changeText, dayName, fmt, monthName, monthYear, shortLabel, toLimit } from "../format"
 import { Icon } from "../icons"
 import { useBoard } from "../state"
 import type { Block, Series } from "../types"
@@ -20,12 +20,12 @@ export function Explore({ block, order }: { block: Block; order: number }) {
   const [mode, setMode] = useState("chart")
   const picked = model.series.find((item) => item.id === view.series) ?? model.series[0]
   if (!picked) return null
-  const room = picked.headroom
   const flag = model.runs[model.runs.length - 1].flags.find((item) => item.series === picked.id)
+  const now = picked.points[picked.points.length - 1][1]
   const facts: [string, string][] = [
-    ["Now", fmt(picked.points[picked.points.length - 1][1], picked.unit)],
+    ["Now", fmt(now, picked.unit)],
     [picked.op === ">" ? "Limit" : "Floor", fmt(picked.limit, picked.unit)],
-    [room < 0 ? "Past by" : "Room left", room < -1 ? `${(1 - room).toFixed(0)}x limit` : `${Math.abs(room * 100).toFixed(0)}%`],
+    toLimit(now, picked.limit, picked.unit, picked.headroom < 0),
     ...(flag ? [] : [["Owner", picked.owner] as [string, string]]), // with a flag, the owner stands beside the action
   ]
   const file = () => save(`${picked.id.replace(/\W+/g, "-").toLowerCase()}.csv`, `month,value\n${picked.points.map((point) => point.join(",")).join("\n")}\n`)

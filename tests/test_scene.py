@@ -1,4 +1,4 @@
-"""The picture behind the headline: white words on its left, a black number on its sign."""
+"""The picture behind the headline: words on its left, white unless the demo says dark, and a black number on its sign."""
 import pytest
 
 from engine import scene
@@ -11,7 +11,10 @@ WITH_A_SCENE = sorted(path.parent.name for path in (repo_root() / "apps").glob("
 @pytest.mark.parametrize("app", WITH_A_SCENE)
 def test_every_demos_scene_can_be_written_on(app):
     brand = load_app(app).brand
-    assert scene.problems(app_dir(app) / "scene.webp", brand["scene_sign"]) == []
+    sign, face = brand.get("scene_sign"), brand.get("scene_block")
+    assert scene.problems(app_dir(app) / "scene.webp", sign, face=face, words=brand.get("scene_words", "light")) == []
+    if brand.get("scene_dark"):
+        assert scene.problems(app_dir(app) / "scene-dark.webp", sign, face=face) == []
 
 
 @pytest.mark.parametrize("sky", [NEUTRAL["light"]["sky"], "#24435d", "#7a2d12"])
@@ -29,6 +32,22 @@ def test_a_bright_picture_a_dark_sign_and_a_wrong_shape_are_all_named(tmp_path):
     assert any("sign" in line for line in scene.problems(path, scene.SIGN))
     scene.Scene("#101010", "#101010").image(100, 100).save(path)
     assert any("25 to 7" in line for line in scene.problems(path, scene.SIGN))
+
+
+def test_a_sign_drawn_by_the_page_is_checked_by_its_own_color(tmp_path):
+    path = tmp_path / "scene.webp"
+    scene.Scene("#101010", "#101010").save(path)
+    assert scene.problems(path, None, face="#74b2e4") == []
+    assert any("sign" in line for line in scene.problems(path, None, face="#333333"))
+
+
+def test_a_pale_picture_takes_dark_words(tmp_path):
+    path = tmp_path / "scene.webp"
+    scene.Scene("#f4ece6", "#f4ece6").save(path)
+    assert scene.problems(path, None, face="#74b2e4", words="dark") == []
+    assert any("darker left side" in line for line in scene.problems(path, None, face="#74b2e4"))
+    scene.Scene("#101010", "#101010").save(path)
+    assert any("lighter left side" in line for line in scene.problems(path, None, face="#74b2e4", words="dark"))
 
 
 def test_a_pale_sky_is_darkened_until_white_can_be_read_on_it():

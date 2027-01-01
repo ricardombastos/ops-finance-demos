@@ -4,6 +4,7 @@ import { scaleLinear } from "d3-scale"
 import { line } from "d3-shape"
 import { motion } from "motion/react"
 import { dayName, fmt, monthName, stamp } from "../format"
+import { clearest, reach, seats, type Spot } from "../measures"
 import { useBoard } from "../state"
 import type { Series } from "../types"
 import { useWidth } from "./useWidth"
@@ -24,10 +25,7 @@ export function Trend({ series, height = 260 }: { series: Series; height?: numbe
   const zoneWidth = width - inset.left * 2
   const ends = series.expected ? stamp(series.expected) : stamp(last[0])
   const x = scaleLinear([stamp(points[0][0]), ends], [inset.left, width - inset.right])
-  const low = Math.min(...values, limit)
-  const high = Math.max(...values, limit)
-  const gap = (high - low || high || 1) * 0.22
-  const y = scaleLinear([op === "<" ? Math.max(low - gap, 0) : Math.max(low - gap / 2, 0), high + gap], [height - inset.bottom, inset.top])
+  const y = scaleLinear(reach(values, series), [height - inset.bottom, inset.top])
   const edge = y(limit)
   const zone = op === ">" ? { y: inset.top - 14, height: Math.max(edge - inset.top + 14, 0) } : { y: edge, height: Math.max(height - inset.bottom - edge, 0) }
   const path = line<[string, number]>().x((point) => x(stamp(point[0]))).y((point) => y(point[1]))(points) ?? ""
@@ -44,12 +42,17 @@ export function Trend({ series, height = 260 }: { series: Series; height?: numbe
     event.preventDefault()
     setAt((old) => Math.min(Math.max((old ?? points.length - 1) + step, 0), points.length - 1))
   }
-  // The limit's name goes to whichever end the line is further from.
-  const nameLeft = Math.abs(y(values[0]) - edge) > 22
   // The value goes where the line is not: after a fall that is to the right (or below, at the chart's edge), after a rise above.
   const falling = values.length > 1 && last[1] < values[values.length - 2]
   const beside = falling && !!series.expected
   const valueAt = beside ? { dx: 7, dy: -7 } : falling ? { dx: 4, dy: 21 } : { dx: 4, dy: -11 }
+  // The limit's name sits inside its zone, at the end where neither the line nor the latest value is in the way.
+  const name = `${word} ${fmt(limit, unit)}`
+  const drawn: Spot[] = [...points.map((point): Spot => [x(stamp(point[0])), y(point[1])]), ...(series.expected ? [[x(ends), edge] as Spot] : [])]
+  const told = y(last[1]) + valueAt.dy - 5
+  const value: Spot[] = [[x(stamp(last[0])) + valueAt.dx - (beside ? 0 : 56), told], [x(stamp(last[0])) + valueAt.dx + (beside ? 56 : 0), told]]
+  const places = seats(name, { left: inset.left + 6, right: inset.left + zoneWidth - 6, y: edge, under: op === "<" })
+  const seat = places[clearest([drawn, value], places)]
   return (
     <div className="k-trend" ref={ref}>
       <svg
@@ -60,8 +63,7 @@ export function Trend({ series, height = 260 }: { series: Series; height?: numbe
         <clipPath id={clip}><rect x={0} y={zone.y} width={width} height={zone.height} /></clipPath>
         <rect className={`k-zone ${zone.height > height / 2 ? "most" : ""}`} x={inset.left} y={zone.y} width={zoneWidth} height={zone.height} rx={3} />
         <line className="k-edge" x1={inset.left} x2={inset.left + zoneWidth} y1={edge} y2={edge} />
-        <text className="k-edge-name" x={nameLeft ? inset.left + 6 : inset.left + zoneWidth - 6} textAnchor={nameLeft ? "start" : "end"}
-          y={op === ">" ? edge - 7 : edge + 15}>{word} {fmt(limit, unit)}</text>
+        <text className="k-edge-name" x={seat.x} textAnchor={seat.anchor} y={seat.baseline}>{name}</text>
         <motion.path key={series.id} className="k-line" d={path} initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }}
           transition={{ duration: 0.45, ease: "easeOut" }} />
         <path className="k-line past" d={path} clipPath={`url(#${CSS.escape(clip)})`} />

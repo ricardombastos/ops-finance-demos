@@ -1,7 +1,7 @@
 """Ready-made color schemes: every one has to end up readable, whatever the theme's author chose."""
 import pytest
 
-from engine import schemes
+from engine import bi, schemes
 from engine.config import load_app, repo_root
 from engine.schemes import NAMES, NEUTRAL, complete, contrast, from_theme, mix, parse, to_hex
 
@@ -45,10 +45,13 @@ ON_THE_KIT = sorted(path.parent.name for path in (repo_root() / "apps").glob("*/
 
 @pytest.mark.parametrize("brand", [{}, *(load_app(name).brand for name in ON_THE_KIT)], ids=["neutral", *ON_THE_KIT])
 def test_what_is_written_on_a_color_can_be_read(brand):
+    theme = bi._theme(brand)
     for mode, colors in complete(brand).items():
         for ink, ground in (("on-button", "button"), ("on-mark", "mark"), ("text", "hot"), ("muted", "tile"), ("muted", "page")):
             assert contrast(parse(colors[ink]), parse(colors[ground])) >= 4.5, (mode, ink, ground)
-        assert contrast(parse("#fff"), parse(colors["sky"])) >= 4.5, "the headline is white on this"
+        assert contrast(parse(theme[mode]["on-scene"]), parse(colors["sky"])) >= 4.5, "the headline is written on this"
+    if theme["bar"]:
+        assert contrast(parse(theme["on_bar"]), parse(theme["bar"])) >= 4.5
 
 
 @pytest.mark.parametrize("brand", [{}, *(load_app(name).brand for name in ON_THE_KIT)], ids=["neutral", *ON_THE_KIT])

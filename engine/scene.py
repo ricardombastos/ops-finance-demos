@@ -2,8 +2,8 @@
 
     python -m apps.<slug>.draw_scene      # draws apps/<slug>/scene.webp, then checks it
 
-The page writes white words over the left 56 percent and a dark number on the sign. The key figures cover the bottom
-strip, and a phone shows only the part around the sign. All positions are percent of the picture: left, top, width, height.
+The page writes white words over the left 56 percent (black ones with `scene_words: dark`) and a dark number on the sign.
+The key figures cover the bottom strip, and a phone shows only the part around the sign. All positions are percent of the picture: left, top, width, height.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ WIDE, HIGH = 2000, 560  # 25 to 7, the shape the page expects unless the brand b
 SIGN = [64.7, 22.9, 19.6, 36.4]  # goes into config.yaml as scene_sign
 WORDS = (0, 18, 56, 48)  # where the headline sits
 HEAVY = 60_000  # bytes
-WHITE, BLACK, SMALL_PRINT = parse("#ffffff"), parse("#000000"), parse("#45423b")
+WHITE, BLACK, SMALL_PRINT, INK = parse("#ffffff"), parse("#000000"), parse("#45423b"), parse("#111111")
 
 
 class Scene:
@@ -83,8 +83,11 @@ def starter(brand: dict) -> Scene:
     return scene.ridge(90, ground(0.5), [(74.5, 24, 21), (8, 24, 4)], blur=1)
 
 
-def problems(path: Path, sign: list[float], shape: float = WIDE / HIGH) -> list[str]:
-    """What would make the words on this picture hard to read. Empty when it is fine."""
+def problems(path: Path, sign: list[float] | None, shape: float = WIDE / HIGH, face: str | None = None, words: str = "light") -> list[str]:
+    """What would make the words on this picture hard to read. Empty when it is fine.
+
+    face: the color of a sign the page draws itself (scene_block). Then the picture has none.
+    words: `light` or `dark`, the demo's scene_words."""
     with Image.open(path) as opened:
         picture = opened.convert("RGB")
     found = []
@@ -97,10 +100,11 @@ def problems(path: Path, sign: list[float], shape: float = WIDE / HIGH) -> list[
         left, top, wide, high = place
         part = pixels[round(top * 1.4):round((top + high) * 1.4), round(left * 5):round((left + wide) * 5)].reshape(-1, 3)
         return float(np.percentile([contrast(tuple(pixel), ink) for pixel in part[::7]], 10))  # a few stars or edges are fine
-    if (words := weakest(WORDS, WHITE)) < 4.5:
-        found.append(f"White words need a darker left side: {words:.1f} to 1 under the headline, 4.5 is the least.")
-    if (number := weakest(sign, SMALL_PRINT)) < 4.5:
+    if (least := weakest(WORDS, WHITE if words == "light" else BLACK)) < 4.5:
+        need = "White words need a darker left side" if words == "light" else "Dark words need a lighter left side"
+        found.append(f"{need}: {least:.1f} to 1 under the headline, 4.5 is the least.")
+    if (number := contrast(parse(face), INK) if face else weakest(sign, SMALL_PRINT)) < 4.5:
         found.append(f"The sign is too dark for its number, or scene_sign points beside it: {number:.1f} to 1, 4.5 is the least.")
-    if sign[1] + sign[3] > 72:
+    if not face and sign[1] + sign[3] > 72:
         found.append("The sign reaches into the strip that the key figures cover. End it above 72 percent.")
     return found

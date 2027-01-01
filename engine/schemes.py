@@ -17,19 +17,19 @@ import yaml
 
 SITE = "https://tweakcn.com/r"
 NAMES = ("page", "tile", "card", "text", "soft", "muted", "faint", "border", "border-strong", "line", "data", "button",
-         "on-button", "sky", "mark", "on-mark", "hot", "hot-edge", "tan", "brick", "ahead")
+         "on-button", "sky", "mark", "on-mark", "hot", "hot-edge", "tan", "tan-edge", "brick", "ahead")
 NEUTRAL = {
     "light": {
         "page": "#fafafa", "tile": "#ffffff", "card": "#f5f5f5", "text": "#0a0a0a", "soft": "#262626", "muted": "#525252",
         "faint": "#666666", "border": "#e5e5e5", "border-strong": "#b8b8b8", "line": "#ededed", "data": "#262626",
         "button": "#171717", "on-button": "#ffffff", "sky": "#0a0a0a", "mark": "#0a0a0a", "on-mark": "#ffffff",
-        "hot": "#ffd58a", "hot-edge": "#d9a23c", "tan": "#d4d4d4", "brick": "#b0301c", "ahead": "#8a6500",
+        "hot": "#ffd58a", "hot-edge": "#d9a23c", "tan": "#d4d4d4", "tan-edge": "#8a8a8a", "brick": "#b0301c", "ahead": "#8a6500",
     },
     "dark": {
         "page": "#0a0a0a", "tile": "#171717", "card": "#262626", "text": "#fafafa", "soft": "#d9d9d9", "muted": "#a1a1a1",
         "faint": "#8f8f8f", "border": "#2e2e2e", "border-strong": "#525252", "line": "#262626", "data": "#e5e5e5",
         "button": "#fafafa", "on-button": "#0a0a0a", "sky": "#0a0a0a", "mark": "#fafafa", "on-mark": "#0a0a0a",
-        "hot": "#7a5a1e", "hot-edge": "#c08f34", "tan": "#737373", "brick": "#f2917f", "ahead": "#e5c76b",
+        "hot": "#7a5a1e", "hot-edge": "#c08f34", "tan": "#737373", "tan-edge": "#b5b5b5", "brick": "#f2917f", "ahead": "#e5c76b",
     },
 }
 Color = tuple[float, float, float]  # red, green, blue from 0 to 1
@@ -125,7 +125,7 @@ def _mode(theme: dict[str, str], mode: str) -> dict[str, str]:
         "faint": readable(mix(muted, tile, 0.85), grounds, text), "border": mix(text, tile, 0.13), "border-strong": mix(text, tile, 0.34),
         "line": mix(text, tile, 0.09), "data": mix(text, tile, 0.88), "button": button, "on-button": ink_on(button),
         "sky": sky, "mark": mark, "on-mark": ink_on(mark),
-        "hot": hot, "hot-edge": mix(mark, text, 0.75), "tan": mix(muted, tile, 0.42),
+        "hot": hot, "hot-edge": mix(mark, text, 0.75), "tan": mix(muted, tile, 0.42), "tan-edge": mix(muted, tile, 0.85),
         "brick": readable(parse(status["brick"]), grounds, text), "ahead": readable(parse(status["ahead"]), grounds, text),
     }
     return {name: to_hex(colors[name]) for name in NAMES}

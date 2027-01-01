@@ -49,6 +49,12 @@ export function changeText(before: number, after: number, unit: Unit): string {
   return before ? signedPct(after / before - 1, 1) : ""
 }
 
+/** How far a value is from its limit, in the value's own unit. */
+export function toLimit(value: number, limit: number, unit: Unit, past: boolean): [string, string] {
+  const gap = Math.abs(value - limit)
+  return [past ? "Past by" : "Room left", unit === "pct" ? `${round(gap * 100, 1)} pts` : fmt(gap, unit)]
+}
+
 /** A figure of a what-if: whole dollars instead of $1.2K, and a plus sign when it is a change. */
 export function amount(value: number, unit: Unit, signed = false): string {
   const text = unit === "usd" ? money(value) : fmt(value, unit)
@@ -72,3 +78,12 @@ export const monthYear = (day: string) => `${monthLong(day)} ${parts(day)[0]}`
 export const dayName = (day: string) => `${monthName(day)}\u00a0${parts(day)[2]}`
 export const stamp = (day: string) => Date.UTC(parts(day)[0], parts(day)[1] - 1, parts(day)[2])
 export const shortLabel = (label: string) => label.replace(/ \(.*\)$/, "")
+
+/** A share of a whole, in whole percent. A small part is never called nothing, and a large one never all. */
+export const portion = (share: number) => (share > 0 && share < 0.005 ? "<1%" : share < 1 && share >= 0.995 ? ">99%" : `${Math.round(share * 100)}%`)
+/** A value on an axis: 40% and not 40.0%, $20 and not $20.00. */
+export const tick = (value: number, unit: Unit) => fmt(value, unit).replace(/\.0+(?!\d)/, "")
+/** A short name stays on one line inside a headline. */
+export const whole = (name: string) => (name.length <= 14 ? name.replaceAll(" ", "\u00a0") : name)
+/** A label inside a sentence. An abbreviation keeps its capitals. */
+export const inline = (label: string) => (/^[A-Z][A-Z0-9]/.test(label) ? label : label[0].toLowerCase() + label.slice(1))

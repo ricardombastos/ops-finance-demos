@@ -3,7 +3,7 @@ import { scaleLinear } from "d3-scale"
 import { area, line } from "d3-shape"
 import { useWidth } from "../charts/useWidth"
 import { amount } from "../format"
-import { cellIndex, fill, picked } from "../measures"
+import { cellIndex, clearest, fill, picked, places, roomy, seats, type Spot } from "../measures"
 import { useBoard } from "../state"
 import type { Axis, Block, Unit } from "../types"
 import { Button, Call, Choice, Head, Slide, Tile } from "../ui"
@@ -34,18 +34,28 @@ export function WhatIf({ block, order }: { block: Block; order: number }) {
   const call = cell && block.calls[cell[3]]
   const note = cell && call.note && fill(call.note, { ...words, value: show(cell[0]), low: show(cell[1]), high: show(cell[2]) })
   const height = 270
-  const inset = { top: 16, right: 14, bottom: 28, left: 58 }
-  const ends = curve.flatMap((point) => [point.cell[1], point.cell[2]])
-  const x = scaleLinear([0, axes[along].options.length - 1], [inset.left, width - inset.right])
+  const inset = { top: 16, right: 20, bottom: 28, left: 58 }
+  const limit: number | undefined = block.chart.limit
+  const ends = [...curve.flatMap((point) => [point.cell[1], point.cell[2]]), ...(limit === undefined ? [] : [limit])]
+  const spots = places(axes[along].options, block.chart.scale)
+  const x = scaleLinear([spots[0], spots[spots.length - 1]], [inset.left, width - inset.right])
+  const across = (index: number) => x(spots[index])
   const y = scaleLinear([Math.min(...ends, 0), Math.max(...ends, 0)], [height - inset.bottom, inset.top]).nice(4)
-  const band = area<(typeof curve)[0]>().x((point) => x(point.index)).y0((point) => y(point.cell[1])).y1((point) => y(point.cell[2]))(curve) ?? ""
-  const middle = line<(typeof curve)[0]>().x((point) => x(point.index)).y((point) => y(point.cell[0]))(curve) ?? ""
-  const every = Math.ceil(axes[along].options.length / Math.max(Math.floor(width / 90), 2)) // as many labels as fit
+  const band = area<(typeof curve)[0]>().x((point) => across(point.index)).y0((point) => y(point.cell[1])).y1((point) => y(point.cell[2]))(curve) ?? ""
+  const middle = line<(typeof curve)[0]>().x((point) => across(point.index)).y((point) => y(point.cell[0]))(curve) ?? ""
+  const every = Math.ceil(spots.length / Math.max(Math.floor(width / 90), 2)) // as many labels as fit
+  const fitting = roomy(spots.map((_, index) => across(index)), 44)
+  const named = curve.filter((point) => (block.chart.scale === "value" ? fitting.includes(point.index) : point.index % every === 0))
+  // The limit's name stands where neither the line nor the picked point is in the way.
+  const drawn = [0, 1, 2].map((part) => curve.map((point): Spot => [across(point.index), y(point.cell[part])]))
+  const pin: Spot[] = cell ? [[across(at[along]) - 6, y(cell[0])], [across(at[along]) + 6, y(cell[0])]] : []
+  const standing = limit === undefined ? [] : seats(`Limit ${show(limit)}`, { left: inset.left + 6, right: width - inset.right - 6, y: y(limit), under: false, first: "right" })
+  const seat = standing[clearest([...drawn, pin], standing)]
   const drag = (event: PointerEvent<SVGSVGElement>) => {
     if (event.type === "pointermove" && !event.buttons) return
     const box = event.currentTarget.getBoundingClientRect()
-    const near = Math.round(x.invert(event.clientX - box.left))
-    change(along, Math.min(Math.max(near, curve[0].index), curve[curve.length - 1].index))
+    const away = (index: number) => Math.abs(across(index) - (event.clientX - box.left))
+    change(along, curve.reduce((best, point) => (away(point.index) < away(best.index) ? point : best)).index)
   }
   return (
     <>
@@ -60,14 +70,16 @@ export function WhatIf({ block, order }: { block: Block; order: number }) {
             </dl>
           </>
         ) : <Call tone="wait" name="Not possible" text={fill(block.empty ?? "There is no answer for this combination.", words)} />}
-        <div className="k-controls">
-          <div>
-            {axes.map((axis, index) => axis.control === "choice" && (
-              <div key={axis.id}><h3>{axis.label}</h3>
-                <Choice label={axis.label} value={String(at[index])} onChange={(id) => change(index, Number(id))} options={axis.options.map((option, position) => ({ id: String(position), label: option.label }))} />
-              </div>
-            ))}
-          </div>
+        <div className={`k-controls ${axes.some((axis) => axis.control === "choice") ? "" : "sliders"}`}>
+          {axes.some((axis) => axis.control === "choice") && (
+            <div>
+              {axes.map((axis, index) => axis.control === "choice" && (
+                <div key={axis.id}><h3>{axis.label}</h3>
+                  <Choice label={axis.label} value={String(at[index])} onChange={(id) => change(index, Number(id))} options={axis.options.map((option, position) => ({ id: String(position), label: option.label }))} />
+                </div>
+              ))}
+            </div>
+          )}
           <div>
             {axes.map((axis, index) => axis.control === "slider" && (
               <Slide key={axis.id} label={axis.label} shown={axis.options[at[index]].label} value={at[index]} min={0} max={axis.options.length - 1} step={1} onChange={(next) => change(index, next)} />
@@ -80,12 +92,19 @@ export function WhatIf({ block, order }: { block: Block; order: number }) {
             <div ref={ref}>
               <svg className="k-curve" width={width} height={height} onPointerDown={drag} onPointerMove={drag} role="img" aria-label={`${block.chart.title}: ${show(cell[0])} at ${words[axes[along].id]}`}>
                 {y.ticks(4).map((tick) => <text key={tick} className="k-tick" x={inset.left - 10} y={y(tick) + 4} textAnchor="end">{show(tick)}</text>)}
+                {limit !== undefined && (
+                  <>
+                    <rect className="k-zone" x={inset.left} y={inset.top} width={width - inset.left - inset.right} height={Math.max(y(limit) - inset.top, 0)} />
+                    <line className="k-edge" x1={inset.left} x2={width - inset.right} y1={y(limit)} y2={y(limit)} />
+                  </>
+                )}
                 <path className="k-band" d={band} />
                 <line className="k-zero" x1={inset.left} x2={width - inset.right} y1={y(0)} y2={y(0)} />
                 <path className="k-line" d={middle} />
-                {curve.filter((point) => point.index % every === 0).map((point) => <text key={point.index} className="k-tick" x={x(point.index)} y={height - 7} textAnchor="middle">{axes[along].options[point.index].short ?? axes[along].options[point.index].label}</text>)}
-                <line className="k-reach" x1={x(at[along])} x2={x(at[along])} y1={y(cell[1])} y2={y(cell[2])} />
-                <circle className="k-dot" cx={x(at[along])} cy={y(cell[0])} r={5} />
+                {named.map((point) => <text key={point.index} className="k-tick" x={across(point.index)} y={height - 7} textAnchor="middle">{axes[along].options[point.index].short ?? axes[along].options[point.index].label}</text>)}
+                <line className="k-reach" x1={across(at[along])} x2={across(at[along])} y1={y(cell[1])} y2={y(cell[2])} />
+                <circle className="k-dot" cx={across(at[along])} cy={y(cell[0])} r={5} />
+                {seat && <text className="k-edge-name" x={seat.x} y={seat.baseline} textAnchor={seat.anchor}>Limit {show(limit!)}</text>}
               </svg>
             </div>
           </>

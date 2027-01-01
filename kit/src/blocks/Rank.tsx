@@ -1,13 +1,14 @@
 import { motion } from "motion/react"
 import { fmt, monthName } from "../format"
-import { fill, guarded, measure, pick, ranked, spread } from "../measures"
+import { fill, guarded, measure, pick, ranked, spread, subject } from "../measures"
 import { useBoard } from "../state"
 import type { Block } from "../types"
 import { Head, SPRING, Tile } from "../ui"
 
 /** Who leads, and whether that is still true once the counting is fixed. Rows move to their new place. */
 export function Rank({ block, order }: { block: Block; order: number }) {
-  const { model, view, set, month, still } = useBoard()
+  const { model, view, set, month, still, dark } = useBoard()
+  const shades = model.focus ? model.shades[dark ? "dark" : "light"] : null // one color per entity, if the page is about one of them
   const item = model.measures.find((each) => each.id === block.measure)!
   const rule = model.rules.find((each) => each.id === block.rule)
   const raw = model.readings[0].id
@@ -15,7 +16,7 @@ export function Rank({ block, order }: { block: Block; order: number }) {
   const rows = ranked(model, item, month, view.reading)
   const leaders = { [raw]: ranked(model, item, month, raw)[0].entity, [fixed]: ranked(model, item, month, fixed)[0].entity }
   const title: string = leaders[raw] === leaders[fixed] ? block.title.same : block.title[view.reading]
-  const point = title.includes("{last}") && !title.includes("{leader}") ? rows.length - 1 : 0 // the row the title is about
+  const point = subject(title, rows.length)
   const dots = block.draw === "dots"
   // One scale for every month and both readings, so a longer bar always means more.
   const every = model.runs.flatMap((run) => model.entities.flatMap((entity) => [raw, fixed].map((reading) => measure(pick(model, run.month, entity), item, reading))))
@@ -51,7 +52,7 @@ export function Rank({ block, order }: { block: Block; order: number }) {
                 </span>
               ) : (
                 <span className="track">
-                  <motion.i className="solid" initial={false} animate={{ width: share(solid) }} transition={move} />
+                  <motion.i className="solid" initial={false} animate={{ width: share(solid) }} transition={move} style={shades ? { background: shades[row.entity][0] } : undefined} />
                   <motion.i className="ghost" initial={false} animate={{ width: share(row.value - solid) }} transition={move} />
                 </span>
               )}
