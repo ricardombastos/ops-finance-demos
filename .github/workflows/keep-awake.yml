@@ -20,4 +20,5 @@ jobs:
             https://growth-monitor-demo.streamlit.app,
             https://pricing-monitor-demo.streamlit.app,
             https://budget-monitor-demo.streamlit.app,
-            https://close-monitor-demo.streamlit.app
+            https://close-monitor-demo.streamlit.app,
+            https://offer-monitor-demo.streamlit.app
